@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "./cn";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -17,10 +17,12 @@ export function Input({
   id,
   ...props
 }: InputProps) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
   return (
     <div className={cn("flex flex-col gap-1", containerClassName)}>
       {label && (
-        <label htmlFor={id} className="text-xs font-medium text-text-secondary">
+        <label htmlFor={inputId} className="text-xs font-medium text-text-secondary">
           {label}
         </label>
       )}
@@ -34,7 +36,7 @@ export function Input({
           </span>
         )}
         <input
-          id={id}
+          id={inputId}
           className={cn(
             "h-8 w-full rounded-md border bg-bg text-xs text-text placeholder:text-text-muted transition-colors focus:border-border-strong focus:outline-none",
             leadingIcon ? "pl-8 pr-3" : "px-3",

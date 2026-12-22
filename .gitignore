@@ -18,6 +18,7 @@ frontend/dist-ssr/
 frontend/.vite/
 frontend/playwright-report/
 frontend/test-results/
+frontend/coverage/
 *.local
 
 # Environment & Secrets (NEVER commit real secrets)

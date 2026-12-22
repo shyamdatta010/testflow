@@ -105,3 +105,19 @@ export async function updateUserProfile(
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as AuthUser;
 }
+
+export async function changeUserPassword(
+  accessToken: string,
+  payload: { current_password: string; new_password: string },
+): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}/auth/change-password`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw await parseError(res);
+}

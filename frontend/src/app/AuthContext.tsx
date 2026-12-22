@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   loginUser,
   logoutUser,
@@ -12,6 +20,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   accessToken: string | null;
   isAuthenticated: boolean;
+  isInitializing: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
   register: (payload: {
     full_name: string;
@@ -30,6 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // In-memory access token only (refresh token stays in HttpOnly cookie).
   const [user, setUser] = useState<AuthUser | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [isInitializing, setIsInitializing] = useState<boolean>(true);
+  const attemptedMountRefresh = useRef(false);
 
   const login = useCallback(async (email: string, password: string) => {
     const data = await loginUser({ email, password });
@@ -63,16 +74,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [accessToken]);
 
   const refresh = useCallback(async () => {
-    const data = await refreshSession();
-    if (!data) {
+    try {
+      const data = await refreshSession();
+      if (!data) {
+        setAccessToken(null);
+        setUser(null);
+        return false;
+      }
+      setAccessToken(data.access_token);
+      setUser(data.user);
+      return true;
+    } catch {
       setAccessToken(null);
       setUser(null);
       return false;
     }
-    setAccessToken(data.access_token);
-    setUser(data.user);
-    return true;
   }, []);
+
+  // Automatically restore session across browser reloads using HttpOnly refresh cookie.
+  // Guarded with a ref so React StrictMode double-mount does not race token rotation.
+  useEffect(() => {
+    if (attemptedMountRefresh.current) return;
+    attemptedMountRefresh.current = true;
+    void refresh().finally(() => setIsInitializing(false));
+  }, [refresh]);
 
   const updateProfile = useCallback(
     async (full_name: string) => {
@@ -90,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         accessToken,
         isAuthenticated: Boolean(user && accessToken),
+        isInitializing,
         login,
         register,
         logout,

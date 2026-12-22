@@ -111,6 +111,7 @@ export function ProjectsPage() {
         notify({ tone: "pass", title: `Created project ${created.key}` });
       }
       setModalOpen(false);
+      window.dispatchEvent(new Event("testflow:projects-changed"));
       await loadProjects();
     } catch (err) {
       notify({
@@ -126,6 +127,7 @@ export function ProjectsPage() {
     try {
       await workspaceApi.archiveProject(accessToken, project.id);
       notify({ tone: "warn", title: `Archived ${project.key}` });
+      window.dispatchEvent(new Event("testflow:projects-changed"));
       await loadProjects();
     } catch (err) {
       notify({

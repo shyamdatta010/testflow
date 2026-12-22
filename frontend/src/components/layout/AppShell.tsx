@@ -101,10 +101,15 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
       setRecentProjects([]);
       return;
     }
-    void workspaceApi
-      .listProjects(accessToken, 1, 4)
-      .then((r) => setRecentProjects(r.items))
-      .catch(() => undefined);
+    const fetchRecent = () => {
+      void workspaceApi
+        .listProjects(accessToken, 1, 4)
+        .then((r) => setRecentProjects(r.items))
+        .catch(() => undefined);
+    };
+    fetchRecent();
+    window.addEventListener("testflow:projects-changed", fetchRecent);
+    return () => window.removeEventListener("testflow:projects-changed", fetchRecent);
   }, [accessToken]);
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window === "undefined" ? true : window.innerWidth >= 768,
@@ -377,12 +382,16 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
                   icon: <RefreshCw className="h-3.5 w-3.5" />,
                   onSelect: () => onRefreshHealth?.(),
                 },
-                {
-                  id: "login",
-                  label: "Login Screen",
-                  icon: <LogIn className="h-3.5 w-3.5" />,
-                  onSelect: () => navigate("/login"),
-                },
+                ...(!isAuthenticated
+                  ? [
+                      {
+                        id: "login",
+                        label: "Login Screen",
+                        icon: <LogIn className="h-3.5 w-3.5" />,
+                        onSelect: () => navigate("/login"),
+                      },
+                    ]
+                  : []),
               ]}
             />
           </div>

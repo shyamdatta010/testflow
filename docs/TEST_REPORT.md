@@ -166,3 +166,28 @@
 ## 9. Post-Release UX & Demo Hygiene Fixes (2026-12-22)
 - **`UX-001` (`TestCasesPage.tsx`):** Swapped CSV action icons to match data-flow intuition (`Import CSV` → `Download` arrow *into* app; `Export CSV` → `Upload` arrow *out of* app).
 - **`DEMO-001` (`seed_demo.py`, `start-demo.ps1`, `DEPLOYMENT.md`):** Fixed `@testflow.local` → `@demo.testflow.org` (RFC 6762 compliance with Pydantic `EmailStr`), restored `_ensure_sqlite_schema()` in `seed_demo.py`, and removed PostgreSQL-only `alembic upgrade head` from the SQLite demo launcher.
+
+---
+
+## 10. Cycle 2 Independent Functional Audit & Coverage Re-Baseline (2026-12-22)
+
+Full defect register, screenshot evidence, and live matrix: [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md).
+
+| Metric | Previous Baseline (`v1.0.0`) | Cycle 2 Verified Result |
+| :--- | :---: | :---: |
+| Backend Code Coverage (`pytest-cov`) | `71.9%` (`3,153 / 4,388`, no greenlet concurrency) | **`87.5%` (`3,842 / 4,390`, displayed `88%`)** via `concurrency = ["greenlet", "thread"]` |
+| Backend Tests & Static Checks | `43/43` passed | **`43 passed, 10 warnings in 33.40s`**, Ruff `0` errors (`98` files formatted), mypy `0` errors (`73` files) |
+| Frontend Tests & v8 Coverage | `6/6` passed (`NOT MEASURED`) | **`13/13` passed (`2` files)** · **`65.38%` stmts/lines · `64.35%` branches · `26.37%` funcs** (`@vitest/coverage-v8@2.1.9`) |
+| Frontend Build & Lint | `310.65 kB` initial JS | **`311.21 kB` initial JS (`96.32 kB` gzip)**, ESLint `0` errors / `0` warnings, `tsc -b` `0` errors |
+| Live Browser Audit (`qa_functional_audit.py`) | Route smoke check | **`26 / 26` PASS** (auth refresh persistence, CRUD, PDF download, restart persistence, RBAC isolation, `390×844` overflow `0`, `0` page errors, `0` dead links) |
+| Python CVE Audit (`pip-audit 2.10.1`) | Not measured | **`1` advisory: `pillow 13.0.0` (`CVE-2026-137940`, no fix released; unreachable — TIFF blocked & `ImageMath` unused)** |
+
+**Defects Fixed in Cycle 2:**
+- `QA-FUNC-001` (High): `AuthContext.tsx` now restores sessions via `HttpOnly` refresh cookie on mount (`F5`).
+- `QA-UI-001` (High Visual): Fixed overlapping Step #1 row in `WebAutomationPage.tsx` (re-verified clean in [03_web_automation.png](assets/audit/03_web_automation.png)).
+- `QA-A11Y-001` (High A11y): Added React `useId()` auto-association in `Input.tsx`.
+- `QA-FUNC-002` (Med): Honest SQLite/PostgreSQL dialect detection in `database.py` + real Profile Update & Change Password cards in `SettingsPage.tsx`.
+- `QA-FUNC-003` (Med): Sidebar `Recent Projects` auto-refreshes via `testflow:projects-changed` event.
+- `QA-FUNC-004` (Low): Header `...` menu hides `"Login Screen"` while authenticated.
+
+**Open Minor Items Logged:** `QA-UX-001` (expected `401` console log on logged-out `/register` refresh probe), `QA-A11Y-002` (`Dropdown.tsx` nested trigger role), `QA-UI-002` (API assertion placeholder truncation), `QA-UI-003` (decorative breadcrumb star), `QA-SEC-006` (`pillow 13.0.0` advisory), and `QA-COV-001` (frontend `65.38%` vs `70%` stretch target).

@@ -649,24 +649,85 @@ export function WebAutomationPage() {
                     key={step.localId}
                     className={`space-y-2 p-3 ${rowIssues.length > 0 ? "bg-status-fail/5" : ""}`}
                   >
-                    <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-12">
-                      <div className="flex items-center gap-1 pt-1.5 lg:col-span-1">
-                        <span className="font-mono text-xs text-text-muted">#{idx + 1}</span>
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex min-w-0 flex-1 items-start gap-2">
+                          <span className="pt-1.5 font-mono text-xs text-text-muted">
+                            #{idx + 1}
+                          </span>
+                          <div className="min-w-[180px] max-w-xs flex-1">
+                            <Select
+                              aria-label={`Action step ${idx + 1}`}
+                              value={step.action}
+                              onChange={(e) => updateStep(step.localId, { action: e.target.value })}
+                              options={actions.map((a) => ({ value: a.id, label: a.label }))}
+                            />
+                            {spec && (
+                              <p className="mt-1 text-[10px] leading-snug text-text-muted">
+                                {spec.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Input
+                            aria-label={`Timeout ms step ${idx + 1}`}
+                            type="number"
+                            min={500}
+                            max={30000}
+                            step={500}
+                            placeholder="ms"
+                            value={step.timeout_ms ?? ""}
+                            onChange={(e) =>
+                              updateStep(step.localId, {
+                                timeout_ms: e.target.value ? Number(e.target.value) : null,
+                              })
+                            }
+                            containerClassName="w-20"
+                            className="px-2 text-center font-mono text-[11px]"
+                          />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label="Move up"
+                            onClick={() => moveStep(idx, -1)}
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label="Move down"
+                            onClick={() => moveStep(idx, 1)}
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label="Duplicate step"
+                            onClick={() => duplicateStep(idx)}
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label="Remove step"
+                            disabled={steps.length <= 1}
+                            onClick={() =>
+                              setSteps((prev) =>
+                                prev
+                                  .filter((s) => s.localId !== step.localId)
+                                  .map((s, i) => ({ ...s, step_order: i + 1 })),
+                              )
+                            }
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-text-muted hover:text-status-fail" />
+                          </Button>
+                        </div>
                       </div>
-                      <div className="lg:col-span-3">
-                        <Select
-                          aria-label={`Action step ${idx + 1}`}
-                          value={step.action}
-                          onChange={(e) => updateStep(step.localId, { action: e.target.value })}
-                          options={actions.map((a) => ({ value: a.id, label: a.label }))}
-                        />
-                        {spec && (
-                          <p className="mt-1 text-[10px] leading-snug text-text-muted">
-                            {spec.description}
-                          </p>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:col-span-6">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <Input
                           aria-label={`Selector step ${idx + 1}`}
                           placeholder={spec?.selector_placeholder || "Selector (optional)"}
@@ -697,63 +758,6 @@ export function WebAutomationPage() {
                           className="font-mono"
                           disabled={spec ? !spec.requires_expected : false}
                         />
-                      </div>
-                      <div className="flex items-center justify-end gap-1 lg:col-span-2">
-                        <Input
-                          aria-label={`Timeout ms step ${idx + 1}`}
-                          type="number"
-                          min={500}
-                          max={30000}
-                          step={500}
-                          placeholder="ms"
-                          value={step.timeout_ms ?? ""}
-                          onChange={(e) =>
-                            updateStep(step.localId, {
-                              timeout_ms: e.target.value ? Number(e.target.value) : null,
-                            })
-                          }
-                          containerClassName="w-16"
-                          className="px-1.5 text-center font-mono text-[11px]"
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label="Move up"
-                          onClick={() => moveStep(idx, -1)}
-                        >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label="Move down"
-                          onClick={() => moveStep(idx, 1)}
-                        >
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label="Duplicate step"
-                          onClick={() => duplicateStep(idx)}
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label="Remove step"
-                          disabled={steps.length <= 1}
-                          onClick={() =>
-                            setSteps((prev) =>
-                              prev
-                                .filter((s) => s.localId !== step.localId)
-                                .map((s, i) => ({ ...s, step_order: i + 1 })),
-                            )
-                          }
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-text-muted hover:text-status-fail" />
-                        </Button>
                       </div>
                     </div>
                   </div>

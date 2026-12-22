@@ -4,6 +4,23 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-22 — Cycle 2 Independent Functional Audit & Tooling Baseline
+- Installed approved QA tooling: **`@vitest/coverage-v8@2.1.9`** (`frontend/`, added `coverage/` ignore in `eslint.config.js` and `.gitignore`) and **`pip-audit 2.10.1`** (`backend/.venv`, keeping `uv.lock` clean).
+- Enabled `concurrency = ["greenlet", "thread"]` in `backend/pyproject.toml` so async SQLAlchemy coroutine coverage is traced accurately (**`87.5%` / `3,842 / 4,390` statements, displayed `88%`**, up from under-counted `71.9%`; `43 passed, 10 warnings`).
+- Executed `pip-audit 2.10.1`: **`1` advisory (`pillow 13.0.0`, `CVE-2026-137940`)**, no PyPI fix yet; **unreachable** in TestFlow (`ImageMath` unused, TIFF rejected by magic-byte check).
+- Fixed confirmed defects without changing the dark monochrome theme:
+  - `QA-FUNC-001` (High): `AuthContext.tsx` restores session on mount via `/auth/refresh` cookie.
+  - `QA-UI-001` (High Visual): Fixed overlapping Step #1 layout in `WebAutomationPage.tsx` (re-verified clean in `docs/assets/audit/03_web_automation.png`).
+  - `QA-A11Y-001` (High A11y): `Input.tsx` auto-associates `<label htmlFor>` with React `useId()`.
+  - `QA-FUNC-002` (Med): Honest DB dialect reporting in `database.py` + real Profile Update & Change Password cards in `SettingsPage.tsx`.
+  - `QA-FUNC-003` (Med): Sidebar `Recent Projects` syncs immediately via `testflow:projects-changed`.
+  - `QA-FUNC-004` (Low): Header `...` menu hides `"Login Screen"` when already authenticated.
+- Added `frontend/src/__tests__/FunctionalPages.test.tsx` (**`13/13` passing Vitest tests**, **`65.38%` v8 statement coverage**, up from `23.99%` baseline).
+- Executed live headless Playwright audit (`qa_functional_audit.py`): **`26 / 26` PASS**, `0` failures, `0` page errors, `0` dead links, PDF download (`QALIVE-RPT-001.pdf`), restart persistence, and tester RBAC isolation verified.
+- Created [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) and updated [TEST_REPORT.md](TEST_REPORT.md), [TASKS.md](TASKS.md), and [HANDOFF.md](HANDOFF.md).
+
+---
+
 ## 2026-12-22 — Phase 12 Approved Installs & Local Git Attachment
 - Installed **Git for Windows `2.56.1.2`** (`D:\Git\cmd\git.exe`), **Playwright bundled Chromium `v1260`** (+ Headless Shell, FFmpeg, Winldd), and **Docker Desktop `4.103.0`** (`Docker 29.10.2`, `Compose v5.8.1`). Skipped native PostgreSQL 16 intentionally to prevent port `5432` conflict with Docker PG16.
 - Safely attached local workspace to `https://github.com/shyamdatta010/testflow.git` (`git init -b main` → `git fetch origin` → `git reset --mixed origin/main` → `git branch --set-upstream-to=origin/main main`), preserving full commit history and all untracked runtime files (`.gitignore` verified with `git check-ignore -v`).

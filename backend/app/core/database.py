@@ -50,13 +50,15 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def check_database_connectivity() -> tuple[bool, str]:
-    """Execute a lightweight SELECT 1 query to verify PostgreSQL readiness."""
+    """Execute a lightweight SELECT 1 query and report the actual DB dialect honestly."""
+    engine = get_engine()
+    dialect = "SQLite" if engine.url.drivername.startswith("sqlite") else "PostgreSQL"
     try:
-        async with get_engine().connect() as conn:
+        async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
-        return True, "PostgreSQL connection verified."
+        return True, f"{dialect} connection verified."
     except Exception as exc:  # noqa: BLE001
-        return False, f"PostgreSQL unavailable ({type(exc).__name__})."
+        return False, f"{dialect} unavailable ({type(exc).__name__})."
 
 
 async def dispose_engine() -> None:

@@ -79,6 +79,10 @@
 - [x] `T-100` Idempotent `[DEMO]` data seeder (`backend/scripts/seed_demo.py`) + Windows 11 scripts (`install.ps1`, `migrate.ps1`, `start-demo.ps1`, `start-prod-local.ps1`, `backup.ps1`, `restore.ps1`).
 - [x] `T-101` Finalize `docs/DEPLOYMENT.md`, `README.md` (with 6 live screenshots), `docs/PROJECT_REPORT.md` (26 sections), `docs/VIVA_QA.md` (50 Q&A), `docs/PROGRESS.md`, `docs/HANDOFF.md`.
 
+## Cycle 2: Functional Audit & Environment Hardening
+- [x] `T-110` Independent live Playwright functional audit (`26/26` PASS), fixed `QA-FUNC-001`–`004`, `QA-A11Y-001`, `QA-UI-001`, installed `@vitest/coverage-v8@2.1.9` & `pip-audit 2.10.1`, measured backend `87.5%` & frontend `65.38%` coverage (`docs/FUNCTIONAL_AUDIT.md`).
+- [!] `T-111` Complete Phase 12 Docker image builds, PostgreSQL 16 `alembic upgrade head` (`0001→0008`), `EXPLAIN ANALYZE`, and Docker backup/restore. *(Blocked on elevated `wsl --install --no-distribution` + Windows reboot)*
+
 ## Optional Future Enhancements
 - [ ] `T-110` Add read-only `Viewer` role (`QA-BUG-006`) if required by supervisor.
 - [ ] `T-111` Add JSON import/export alongside CSV (`QA-BUG-007` / `FR-016`).
