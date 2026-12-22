@@ -113,8 +113,8 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 - **Minor polish:** Revoke blob URLs on page unmount in screenshot preview modals; `smoke.log` file stayed empty during quiet smoke run because no WARNING/ERROR fired on root logger.
 
 ## 14. Current Blockers
-- **Phase 12 Docker/PG/Git blocked on host installs:** `git`, `wsl --install` (WSL 2), `docker` (Docker Desktop), and `psql` are missing (see `docs/ENVIRONMENT_VERIFICATION.md`). RAM `15.71 GB` (`6.72 GB` free), `C:` `54.08 GB` free, `D:` `209.43 GB` free.
-- **Host tooling:** Git for Windows (local clone/push), Docker Desktop (WSL 2), and PostgreSQL 16/17 are not yet installed locally (initial 244-file upload was pushed via GitHub REST Git Data API).
+- **Phase 12 Docker/PG16 blocked on WSL 2 + reboot:** Git, Playwright Chromium, and Docker Desktop are installed. Only elevated `wsl --install --no-distribution` + reboot + starting Docker Desktop remain (native PG16 skipped intentionally to avoid port `5432` conflict).
+- **Host tooling:** Git `2.56.1.windows.2` (`D:\Git\cmd\git.exe`, attached cleanly to `origin/main`), Playwright Chromium `v1260`, and Docker Desktop (`29.10.2` / Compose `v5.8.1`) are **installed**; **WSL 2 install (Admin PowerShell) + Windows reboot** required before Docker engine & PG16 steps `5.1–5.8` can run.
 - **Optional AI live call:** No `GEMINI_API_KEY` configured in local `.env` (core platform works 100% without it; demo credentials are documented solely in `docs/DEPLOYMENT.md` — never here).
 
 ## 15. Security Concerns (Residual / Production Deployment)
@@ -131,8 +131,8 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 4. **Live Gemini key / AI test run:** Optional — confirm if you want to configure a key locally to test live Gemini generation.
 
 ## 17. Recommended Next Task
-1. **Approve Host Installs (Phase 12):** Install Git for Windows, WSL 2 (+ reboot), and Docker Desktop (see [ENVIRONMENT_VERIFICATION.md](ENVIRONMENT_VERIFICATION.md) for exact `winget` commands & official links).
-2. **Complete Phase 12 Verification:** Safely attach local folder to `origin/main` via `git reset --mixed origin/main`, build Docker images, start PostgreSQL 16, run Alembic `0001→0008`, run `EXPLAIN ANALYZE`, verify Docker backup/restore & prod smoke tests, then create a verified local Git checkpoint.
+1. **Run Admin `wsl --install --no-distribution` + Reboot:** Then launch Docker Desktop until Engine is running.
+2. **Complete Phase 12 Steps `5.1–5.8`:** Build Docker images, start PG16, run Alembic `0001→0008`, check `pg_indexes`, run `EXPLAIN ANALYZE`, test Docker backup/restore & prod smoke tests, then commit & push via local `git`.
 
 ---
 

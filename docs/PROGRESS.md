@@ -4,6 +4,13 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-22 — Phase 12 Approved Installs & Local Git Attachment
+- Installed **Git for Windows `2.56.1.2`** (`D:\Git\cmd\git.exe`), **Playwright bundled Chromium `v1260`** (+ Headless Shell, FFmpeg, Winldd), and **Docker Desktop `4.103.0`** (`Docker 29.10.2`, `Compose v5.8.1`). Skipped native PostgreSQL 16 intentionally to prevent port `5432` conflict with Docker PG16.
+- Safely attached local workspace to `https://github.com/shyamdatta010/testflow.git` (`git init -b main` → `git fetch origin` → `git reset --mixed origin/main` → `git branch --set-upstream-to=origin/main main`), preserving full commit history and all untracked runtime files (`.gitignore` verified with `git check-ignore -v`).
+- Remaining blocker for Docker image builds & live PG16 steps `5.1–5.8`: elevated `wsl --install --no-distribution` + Windows reboot + launching Docker Desktop.
+
+---
+
 ## 2026-12-22 — Phase 12 Baseline Environment & Repository Verification (Cycle 2)
 - Saved all **17 permanent Cycle 2 engineering rules** in `AGENTS.md`.
 - Inspected Windows 11 host (`Build 26300`, `12` logical cores, `15.71 GB` RAM / `6.72 GB` free, `C:` `54.08 GB` free, `D:` `209.43 GB` free): `node v22.1.0`, `npm 10.7.0`, `python 3.12.10`, `uv 0.12.10`, `winget`, `gh`, and Chrome ready; **`git`, WSL 2 (`wsl --install`), Docker Desktop, and PostgreSQL (`psql`) missing** (awaiting user approval before installing).
