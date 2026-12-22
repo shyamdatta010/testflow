@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Archive, ExternalLink, LogIn, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ExternalLink,
+  LogIn,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 import {
   Badge,
@@ -162,7 +171,9 @@ export function ProjectsPage() {
       header: "Status",
       className: "w-28",
       render: (row) => (
-        <Badge tone={row.status === "active" ? "pass" : row.status === "paused" ? "warn" : "neutral"}>
+        <Badge
+          tone={row.status === "active" ? "pass" : row.status === "paused" ? "warn" : "neutral"}
+        >
           {row.status}
         </Badge>
       ),

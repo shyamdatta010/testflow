@@ -68,9 +68,12 @@ export function RegisterPage() {
           <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface">
             <FlaskConical className="h-5 w-5 text-status-warn" aria-hidden="true" />
           </div>
-          <h1 className="text-lg font-semibold tracking-tight text-text">Create TestFlow account</h1>
+          <h1 className="text-lg font-semibold tracking-tight text-text">
+            Create TestFlow account
+          </h1>
           <p className="text-xs text-text-secondary">
-            Register as a Tester or Developer. Administrator roles are assigned by an existing admin.
+            Register as a Tester or Developer. Administrator roles are assigned by an existing
+            admin.
           </p>
         </div>
 

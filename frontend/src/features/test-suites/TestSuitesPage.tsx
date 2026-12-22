@@ -17,7 +17,12 @@ import {
   useNotification,
   type TableColumn,
 } from "../../components/ui";
-import { workspaceApi, type ApiProject, type ApiSuiteRun, type ApiTestSuite } from "../../lib/workspaceApi";
+import {
+  workspaceApi,
+  type ApiProject,
+  type ApiSuiteRun,
+  type ApiTestSuite,
+} from "../../lib/workspaceApi";
 
 export function TestSuitesPage() {
   const { accessToken, isAuthenticated } = useAuth();
@@ -139,7 +144,15 @@ export function TestSuitesPage() {
       className: "w-28",
       render: (s) =>
         s.last_run_status ? (
-          <Badge tone={s.last_run_status === "completed" ? "pass" : s.last_run_status === "failed" ? "fail" : "warn"}>
+          <Badge
+            tone={
+              s.last_run_status === "completed"
+                ? "pass"
+                : s.last_run_status === "failed"
+                  ? "fail"
+                  : "warn"
+            }
+          >
             {s.last_run_status}
           </Badge>
         ) : (
@@ -152,10 +165,20 @@ export function TestSuitesPage() {
       className: "w-24 text-right",
       render: (s) => (
         <div className="flex items-center justify-end gap-1">
-          <Button variant="ghost" size="sm" aria-label={`History for ${s.name}`} onClick={() => void openHistory(s)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`History for ${s.name}`}
+            onClick={() => void openHistory(s)}
+          >
             <History className="h-3.5 w-3.5 text-text-secondary" />
           </Button>
-          <Button variant="ghost" size="sm" aria-label={`Delete ${s.name}`} onClick={() => setDeleteTarget(s)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Delete ${s.name}`}
+            onClick={() => setDeleteTarget(s)}
+          >
             <Trash2 className="h-3.5 w-3.5 text-text-muted hover:text-status-fail" />
           </Button>
         </div>
@@ -172,7 +195,12 @@ export function TestSuitesPage() {
             Group related test cases and inspect suite execution history.
           </p>
         </div>
-        <Button variant="primary" disabled={!projectId} leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => setModalOpen(true)}>
+        <Button
+          variant="primary"
+          disabled={!projectId}
+          leftIcon={<Plus className="h-3.5 w-3.5" />}
+          onClick={() => setModalOpen(true)}
+        >
           New Suite
         </Button>
       </div>
@@ -224,14 +252,30 @@ export function TestSuitesPage() {
         }
       >
         <form id="suite-form" onSubmit={(e) => void handleCreate(e)} className="space-y-3">
-          <Input label="Suite name" required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
-          <Textarea label="Description" rows={3} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
+          <Input
+            label="Suite name"
+            required
+            value={form.name}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+          />
+          <Textarea
+            label="Description"
+            rows={3}
+            value={form.description}
+            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+          />
         </form>
       </Modal>
 
-      <Modal open={Boolean(historySuite)} onClose={() => setHistorySuite(null)} title={`Execution History — ${historySuite?.name ?? ""}`}>
+      <Modal
+        open={Boolean(historySuite)}
+        onClose={() => setHistorySuite(null)}
+        title={`Execution History — ${historySuite?.name ?? ""}`}
+      >
         {runs.length === 0 ? (
-          <p className="py-4 text-center text-xs text-text-muted">No executions recorded for this suite yet.</p>
+          <p className="py-4 text-center text-xs text-text-muted">
+            No executions recorded for this suite yet.
+          </p>
         ) : (
           <div className="divide-y divide-border rounded-md border border-border">
             {runs.map((r) => (
@@ -239,10 +283,15 @@ export function TestSuitesPage() {
                 <div>
                   <p className="font-medium text-text">{r.name}</p>
                   <p className="font-mono text-[11px] text-text-muted">
-                    {r.passed_count}P / {r.failed_count}F / {r.flaky_count}W · {(r.duration_ms / 1000).toFixed(1)}s
+                    {r.passed_count}P / {r.failed_count}F / {r.flaky_count}W ·{" "}
+                    {(r.duration_ms / 1000).toFixed(1)}s
                   </p>
                 </div>
-                <Badge tone={r.status === "completed" ? "pass" : r.status === "failed" ? "fail" : "warn"}>{r.status}</Badge>
+                <Badge
+                  tone={r.status === "completed" ? "pass" : r.status === "failed" ? "fail" : "warn"}
+                >
+                  {r.status}
+                </Badge>
               </div>
             ))}
           </div>

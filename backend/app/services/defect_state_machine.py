@@ -69,4 +69,3 @@ class DefectStateMachine:
     @staticmethod
     def serialize_map() -> dict[str, list[str]]:
         return {k.value: [v.value for v in vals] for k, vals in ALLOWED_DEFECT_TRANSITIONS.items()}
-

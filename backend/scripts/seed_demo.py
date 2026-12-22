@@ -90,7 +90,9 @@ async def _get_or_create_project(
     owner: User,
     members: list[tuple[User, UserRole]],
 ) -> Project:
-    existing = (await session.execute(select(Project).where(Project.key == key))).scalar_one_or_none()
+    existing = (
+        await session.execute(select(Project).where(Project.key == key))
+    ).scalar_one_or_none()
     if existing:
         return existing
     project = Project(
@@ -291,7 +293,7 @@ async def seed_demo_data() -> None:
             creator=tester,
             code="DEMOSHOP-TC-001",
             title="[DEMO] Login with valid demo credentials",
-            description="Submits valid credentials on demo_target /login and verifies welcome banner.",
+            description="Submits valid demo credentials on /login and checks welcome banner.",
             case_type=TestCaseType.WEB,
             category=TestCategory.SMOKE,
             execution_type=ExecutionType.AUTOMATED,
@@ -302,10 +304,22 @@ async def seed_demo_data() -> None:
             steps=[
                 {"action": "goto", "input_value": f"{DEMO_TARGET_URL}/login"},
                 {"action": "assert_title", "expected_value": "Demo Shop Login"},
-                {"action": "fill", "selector": "input[name='email']", "input_value": "demo@testflow.org"},
-                {"action": "fill", "selector": "input[name='password']", "input_value": "DemoPass1"},
+                {
+                    "action": "fill",
+                    "selector": "input[name='email']",
+                    "input_value": "demo@testflow.org",
+                },
+                {
+                    "action": "fill",
+                    "selector": "input[name='password']",
+                    "input_value": "DemoPass1",
+                },
                 {"action": "click", "selector": "button[type='submit']"},
-                {"action": "assert_text", "selector": "#welcome", "expected_value": "Welcome Demo Tester"},
+                {
+                    "action": "assert_text",
+                    "selector": "#welcome",
+                    "expected_value": "Welcome Demo Tester",
+                },
             ],
         )
         tc_login_bad = await _get_or_create_case(
@@ -325,10 +339,22 @@ async def seed_demo_data() -> None:
             expected_result="Error element #error displays 'Invalid demo credentials'.",
             steps=[
                 {"action": "goto", "input_value": f"{DEMO_TARGET_URL}/login"},
-                {"action": "fill", "selector": "input[name='email']", "input_value": "demo@testflow.org"},
-                {"action": "fill", "selector": "input[name='password']", "input_value": "WrongPass!"},
+                {
+                    "action": "fill",
+                    "selector": "input[name='email']",
+                    "input_value": "demo@testflow.org",
+                },
+                {
+                    "action": "fill",
+                    "selector": "input[name='password']",
+                    "input_value": "WrongPass!",
+                },
                 {"action": "click", "selector": "button[type='submit']"},
-                {"action": "assert_text", "selector": "#error", "expected_value": "Invalid demo credentials"},
+                {
+                    "action": "assert_text",
+                    "selector": "#error",
+                    "expected_value": "Invalid demo credentials",
+                },
             ],
         )
         tc_order_ok = await _get_or_create_case(
@@ -353,7 +379,11 @@ async def seed_demo_data() -> None:
                 {"action": "check", "selector": "#accept-terms"},
                 {"action": "click", "selector": "#place-order"},
                 {"action": "wait_for", "selector": "#order-status", "timeout_ms": 3000},
-                {"action": "assert_text", "selector": "#order-status", "expected_value": "Order confirmed for Ananya via express shipping"},
+                {
+                    "action": "assert_text",
+                    "selector": "#order-status",
+                    "expected_value": "Order confirmed for Ananya via express shipping",
+                },
             ],
         )
         tc_order_terms = await _get_or_create_case(
@@ -376,7 +406,11 @@ async def seed_demo_data() -> None:
                 {"action": "fill", "selector": "#customer-name", "input_value": "Rohan"},
                 {"action": "click", "selector": "#place-order"},
                 {"action": "wait_for", "selector": "#order-status", "timeout_ms": 3000},
-                {"action": "assert_text", "selector": "#order-status", "expected_value": "Please accept the terms"},
+                {
+                    "action": "assert_text",
+                    "selector": "#order-status",
+                    "expected_value": "Please accept the terms",
+                },
             ],
         )
         tc_summary_nav = await _get_or_create_case(
@@ -463,7 +497,11 @@ async def seed_demo_data() -> None:
                 "url": f"{DEMO_TARGET_URL}/api/items",
                 "assertions": [
                     {"field": "status_code", "operator": "eq", "expected": 200},
-                    {"field": "content_type", "operator": "contains", "expected": "application/json"},
+                    {
+                        "field": "content_type",
+                        "operator": "contains",
+                        "expected": "application/json",
+                    },
                     {"field": "json_key", "operator": "exists", "key": "items"},
                 ],
             },
@@ -657,11 +695,20 @@ async def seed_demo_data() -> None:
         # 6. Historical Test Runs & Results (spread across last 7 days for trend charts)
         run_specs = [
             (
-                shop, auth_suite, "[DEMO] Nightly Auth Regression #1", 6,
-                [(tc_login_ok, ResultStatus.PASSED, 1420), (tc_login_bad, ResultStatus.PASSED, 1180)],
+                shop,
+                auth_suite,
+                "[DEMO] Nightly Auth Regression #1",
+                6,
+                [
+                    (tc_login_ok, ResultStatus.PASSED, 1420),
+                    (tc_login_bad, ResultStatus.PASSED, 1180),
+                ],
             ),
             (
-                shop, order_suite, "[DEMO] Order Playground Batch #2", 4,
+                shop,
+                order_suite,
+                "[DEMO] Order Playground Batch #2",
+                4,
                 [
                     (tc_order_ok, ResultStatus.PASSED, 2140),
                     (tc_order_terms, ResultStatus.FLAKY, 2650),
@@ -669,7 +716,10 @@ async def seed_demo_data() -> None:
                 ],
             ),
             (
-                shop, auth_suite, "[DEMO] Release Candidate Smoke #3", 1,
+                shop,
+                auth_suite,
+                "[DEMO] Release Candidate Smoke #3",
+                1,
                 [
                     (tc_login_ok, ResultStatus.PASSED, 1310),
                     (tc_login_bad, ResultStatus.PASSED, 1090),
@@ -677,11 +727,20 @@ async def seed_demo_data() -> None:
                 ],
             ),
             (
-                api_proj, smoke_suite, "[DEMO] API Smoke Gate #1", 5,
-                [(tc_api_health, ResultStatus.PASSED, 18), (tc_api_auth_fail, ResultStatus.PASSED, 14)],
+                api_proj,
+                smoke_suite,
+                "[DEMO] API Smoke Gate #1",
+                5,
+                [
+                    (tc_api_health, ResultStatus.PASSED, 18),
+                    (tc_api_auth_fail, ResultStatus.PASSED, 14),
+                ],
             ),
             (
-                api_proj, api_suite, "[DEMO] Catalog API Suite #2", 2,
+                api_proj,
+                api_suite,
+                "[DEMO] Catalog API Suite #2",
+                2,
                 [
                     (tc_api_items, ResultStatus.PASSED, 24),
                     (tc_api_create, ResultStatus.PASSED, 31),
@@ -690,7 +749,10 @@ async def seed_demo_data() -> None:
                 ],
             ),
             (
-                api_proj, api_suite, "[DEMO] Pre-Demo Verification Run #3", 0,
+                api_proj,
+                api_suite,
+                "[DEMO] Pre-Demo Verification Run #3",
+                0,
                 [
                     (tc_api_health, ResultStatus.PASSED, 15),
                     (tc_api_items, ResultStatus.PASSED, 22),
@@ -758,40 +820,88 @@ async def seed_demo_data() -> None:
         # 7. Defects across ALL 7 Kanban Lifecycle States
         defect_defs = [
             (
-                api_proj, "DEMOAPI-BUG-001", "[DEMO] /api/fail returns HTTP 500 during regression",
-                DefectSeverity.HIGH, DefectPriority.P1, DefectStatus.NEW,
-                tc_api_fail.id, latest_failed_run.id if latest_failed_run else None,
-                latest_failed_result.id if latest_failed_result else None, dev.id,
+                api_proj,
+                "DEMOAPI-BUG-001",
+                "[DEMO] /api/fail returns HTTP 500 during regression",
+                DefectSeverity.HIGH,
+                DefectPriority.P1,
+                DefectStatus.NEW,
+                tc_api_fail.id,
+                latest_failed_run.id if latest_failed_run else None,
+                latest_failed_result.id if latest_failed_result else None,
+                dev.id,
             ),
             (
-                shop, "DEMOSHOP-BUG-001", "[DEMO] Intermittent timing delay on #order-status banner",
-                DefectSeverity.MEDIUM, DefectPriority.P2, DefectStatus.OPEN,
-                tc_order_terms.id, None, None, dev.id,
+                shop,
+                "DEMOSHOP-BUG-001",
+                "[DEMO] Intermittent timing delay on #order-status banner",
+                DefectSeverity.MEDIUM,
+                DefectPriority.P2,
+                DefectStatus.OPEN,
+                tc_order_terms.id,
+                None,
+                None,
+                dev.id,
             ),
             (
-                shop, "DEMOSHOP-BUG-002", "[DEMO] Focus ring subtle on dark modal close button",
-                DefectSeverity.LOW, DefectPriority.P3, DefectStatus.IN_PROGRESS,
-                tc_manual.id, None, None, dev.id,
+                shop,
+                "DEMOSHOP-BUG-002",
+                "[DEMO] Focus ring subtle on dark modal close button",
+                DefectSeverity.LOW,
+                DefectPriority.P3,
+                DefectStatus.IN_PROGRESS,
+                tc_manual.id,
+                None,
+                None,
+                dev.id,
             ),
             (
-                api_proj, "DEMOAPI-BUG-002", "[DEMO] Missing Cache-Control header on /health response",
-                DefectSeverity.LOW, DefectPriority.P4, DefectStatus.RESOLVED,
-                tc_api_health.id, None, None, dev.id,
+                api_proj,
+                "DEMOAPI-BUG-002",
+                "[DEMO] Missing Cache-Control header on /health response",
+                DefectSeverity.LOW,
+                DefectPriority.P4,
+                DefectStatus.RESOLVED,
+                tc_api_health.id,
+                None,
+                None,
+                dev.id,
             ),
             (
-                shop, "DEMOSHOP-BUG-003", "[DEMO] Express shipping label truncated on narrow screens",
-                DefectSeverity.MEDIUM, DefectPriority.P2, DefectStatus.RETEST,
-                tc_order_ok.id, None, None, tester.id,
+                shop,
+                "DEMOSHOP-BUG-003",
+                "[DEMO] Express shipping label truncated on narrow screens",
+                DefectSeverity.MEDIUM,
+                DefectPriority.P2,
+                DefectStatus.RETEST,
+                tc_order_ok.id,
+                None,
+                None,
+                tester.id,
             ),
             (
-                shop, "DEMOSHOP-BUG-004", "[DEMO] Legacy redirect loop when trailing slash omitted",
-                DefectSeverity.CRITICAL, DefectPriority.P1, DefectStatus.CLOSED,
-                tc_login_ok.id, None, None, dev.id,
+                shop,
+                "DEMOSHOP-BUG-004",
+                "[DEMO] Legacy redirect loop when trailing slash omitted",
+                DefectSeverity.CRITICAL,
+                DefectPriority.P1,
+                DefectStatus.CLOSED,
+                tc_login_ok.id,
+                None,
+                None,
+                dev.id,
             ),
             (
-                api_proj, "DEMOAPI-BUG-003", "[DEMO] Empty JSON body allowed on POST /api/items",
-                DefectSeverity.HIGH, DefectPriority.P2, DefectStatus.REOPENED,
-                tc_api_create.id, None, None, dev.id,
+                api_proj,
+                "DEMOAPI-BUG-003",
+                "[DEMO] Empty JSON body allowed on POST /api/items",
+                DefectSeverity.HIGH,
+                DefectPriority.P2,
+                DefectStatus.REOPENED,
+                tc_api_create.id,
+                None,
+                None,
+                dev.id,
             ),
         ]
         for proj, code, title, sev, prio, dstat, tc_id, run_id, res_id, assignee in defect_defs:
@@ -800,7 +910,7 @@ async def seed_demo_data() -> None:
                 code=code,
                 title=title,
                 description=f"Seeded demonstration defect showcasing Kanban state '{dstat.value}'.",
-                steps_to_reproduce="1. Run the linked demo test case.\n2. Inspect execution output.",
+                steps_to_reproduce="1. Run linked demo case.\n2. Inspect execution output.",
                 expected_behavior="Endpoint or UI completes cleanly without unexpected errors.",
                 actual_behavior=f"Tracked in lifecycle state '{dstat.value}' for viva walkthrough.",
                 severity=sev.value,
@@ -818,7 +928,7 @@ async def seed_demo_data() -> None:
                 DefectComment(
                     defect_id=defect.id,
                     author_id=admin.id,
-                    body=f"[DEMO] Triaged and moved to {dstat.value} for Software Engineering viva demo.",
+                    body=f"[DEMO] Triaged to {dstat.value} for Software Engineering viva demo.",
                     created_at=now - timedelta(hours=4),
                 )
             )
@@ -829,7 +939,7 @@ async def seed_demo_data() -> None:
                 project_id=shop.id,
                 user_id=tester.id,
                 input_type="user_story",
-                source_summary="[DEMO] As a shopper, I want email validation before submitting login.",
+                source_summary="[DEMO] Shopper email validation before login submission.",
                 model_name="gemini-4-hydrogen",
                 techniques_json=["equivalence_partitioning", "boundary_value_analysis"],
                 scenario_types_json=["positive", "negative", "boundary"],
@@ -880,12 +990,40 @@ async def seed_demo_data() -> None:
         # 10. Activity Logs
         for mins_ago, actor, action, etype, eid, meta in [
             (180, admin, "project.created", "project", shop.id, {"key": "DEMOSHOP", "demo": True}),
-            (165, admin, "project.created", "project", api_proj.id, {"key": "DEMOAPI", "demo": True}),
+            (
+                165,
+                admin,
+                "project.created",
+                "project",
+                api_proj.id,
+                {"key": "DEMOAPI", "demo": True},
+            ),
             (140, tester, "suite.created", "test_suite", auth_suite.id, {"name": auth_suite.name}),
-            (110, tester, "test_case.created", "test_case", tc_login_ok.id, {"code": tc_login_ok.code}),
-            (95, tester, "test_case.created", "test_case", tc_order_ok.id, {"code": tc_order_ok.code}),
+            (
+                110,
+                tester,
+                "test_case.created",
+                "test_case",
+                tc_login_ok.id,
+                {"code": tc_login_ok.code},
+            ),
+            (
+                95,
+                tester,
+                "test_case.created",
+                "test_case",
+                tc_order_ok.id,
+                {"code": tc_order_ok.code},
+            ),
             (70, tester, "ai.generated", "project", shop.id, {"generated": 2, "accepted": 1}),
-            (55, tester, "run.completed", "test_run", latest_failed_run.id if latest_failed_run else None, {"failed": 1}),
+            (
+                55,
+                tester,
+                "run.completed",
+                "test_run",
+                latest_failed_run.id if latest_failed_run else None,
+                {"failed": 1},
+            ),
             (35, admin, "report.generated", "project", api_proj.id, {"code": "DEMO-RPT-001"}),
         ]:
             session.add(
@@ -913,4 +1051,3 @@ if __name__ == "__main__":
         asyncio.run(seed_demo_data())
     finally:
         asyncio.run(dispose_engine())
-

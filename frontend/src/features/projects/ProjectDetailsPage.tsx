@@ -108,7 +108,13 @@ export function ProjectDetailsPage() {
 
   if (loading && !project) return <LoadingState label="Loading project details…" />;
   if (error) return <ErrorState message={error} onRetry={() => void loadAll()} />;
-  if (!project) return <EmptyState title="Project not found" description="Select a project from the Projects directory." />;
+  if (!project)
+    return (
+      <EmptyState
+        title="Project not found"
+        description="Select a project from the Projects directory."
+      />
+    );
 
   const memberColumns: TableColumn<ApiProjectMember>[] = [
     {
@@ -141,13 +147,24 @@ export function ProjectDetailsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <Link to="/projects" className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text">
+          <Link
+            to="/projects"
+            className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text"
+          >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Projects
           </Link>
           <div className="flex items-center gap-2">
             <h1 className="text-base font-semibold text-text">{project.name}</h1>
             <Badge tone="neutral">{project.key}</Badge>
-            <Badge tone={project.status === "active" ? "pass" : project.status === "paused" ? "warn" : "neutral"}>
+            <Badge
+              tone={
+                project.status === "active"
+                  ? "pass"
+                  : project.status === "paused"
+                    ? "warn"
+                    : "neutral"
+              }
+            >
               {project.status}
             </Badge>
           </div>
@@ -155,7 +172,11 @@ export function ProjectDetailsPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="secondary" leftIcon={<UserPlus className="h-3.5 w-3.5" />} onClick={() => setInviteOpen(true)}>
+          <Button
+            variant="secondary"
+            leftIcon={<UserPlus className="h-3.5 w-3.5" />}
+            onClick={() => setInviteOpen(true)}
+          >
             Assign Member
           </Button>
           {project.status !== "archived" && (
@@ -177,9 +198,21 @@ export function ProjectDetailsPage() {
       </div>
 
       <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <KpiCard value={stats?.total_cases ?? 0} label={`Test Cases (${stats?.automated_cases ?? 0} Auto / ${stats?.manual_cases ?? 0} Manual)`} tone="pass" />
-        <KpiCard value={`${stats?.pass_rate ?? 0}%`} label={`Pass Rate (${stats?.total_runs ?? 0} Runs · ${stats?.total_suites ?? 0} Suites)`} tone="warn" />
-        <KpiCard value={stats?.open_defects ?? 0} label={`Open Defects (${stats?.member_count ?? 0} Members)`} tone="fail" />
+        <KpiCard
+          value={stats?.total_cases ?? 0}
+          label={`Test Cases (${stats?.automated_cases ?? 0} Auto / ${stats?.manual_cases ?? 0} Manual)`}
+          tone="pass"
+        />
+        <KpiCard
+          value={`${stats?.pass_rate ?? 0}%`}
+          label={`Pass Rate (${stats?.total_runs ?? 0} Runs · ${stats?.total_suites ?? 0} Suites)`}
+          tone="warn"
+        />
+        <KpiCard
+          value={stats?.open_defects ?? 0}
+          label={`Open Defects (${stats?.member_count ?? 0} Members)`}
+          tone="fail"
+        />
       </section>
 
       <Card className="flex flex-wrap items-center justify-between gap-2 p-4">
@@ -195,7 +228,11 @@ export function ProjectDetailsPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-2">
           <h2 className="text-xs font-medium text-text-secondary">Assigned Members</h2>
-          <DataTable columns={memberColumns} rows={members} rowKey={(m) => `${m.project_id}-${m.user_id}`} />
+          <DataTable
+            columns={memberColumns}
+            rows={members}
+            rowKey={(m) => `${m.project_id}-${m.user_id}`}
+          />
         </div>
 
         <div className="space-y-2">
@@ -237,7 +274,11 @@ export function ProjectDetailsPage() {
           </>
         }
       >
-        <form id="assign-member-form" onSubmit={(e) => void handleAddMember(e)} className="space-y-3">
+        <form
+          id="assign-member-form"
+          onSubmit={(e) => void handleAddMember(e)}
+          className="space-y-3"
+        >
           <Input
             label="User UUID"
             required

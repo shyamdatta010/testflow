@@ -54,4 +54,3 @@ class AIGenerationJob(UUIDPrimaryKeyMixin, Base):
         nullable=False,
         index=True,
     )
-

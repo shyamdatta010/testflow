@@ -70,9 +70,7 @@ def _date_bounds(
     date_from: date | None,
     date_to: date | None,
 ) -> tuple[datetime | None, datetime | None]:
-    start_dt = (
-        datetime.combine(date_from, time.min, tzinfo=UTC) if date_from is not None else None
-    )
+    start_dt = datetime.combine(date_from, time.min, tzinfo=UTC) if date_from is not None else None
     end_dt = (
         datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=UTC)
         if date_to is not None
@@ -390,11 +388,11 @@ async def next_report_code(session: AsyncSession, project_key: str) -> str:
     existing = list(
         (
             await session.execute(
-                select(func.count()).select_from(
-                    select(TestRun.id).limit(0).subquery()
-                )
+                select(func.count()).select_from(select(TestRun.id).limit(0).subquery())
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
     del existing
     from app.models.report import Report
@@ -408,4 +406,3 @@ async def next_report_code(session: AsyncSession, project_key: str) -> str:
         if suffix.isdigit():
             max_num = max(max_num, int(suffix))
     return f"{prefix}{max_num + 1:03d}"
-

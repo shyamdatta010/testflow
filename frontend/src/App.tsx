@@ -6,7 +6,9 @@ import { fetchSystemHealth } from "./lib/apiClient";
 import type { SystemHealthSnapshot } from "./types/health";
 
 const ActivityLogsPage = lazy(() =>
-  import("./features/activity-logs/ActivityLogsPage").then((m) => ({ default: m.ActivityLogsPage })),
+  import("./features/activity-logs/ActivityLogsPage").then((m) => ({
+    default: m.ActivityLogsPage,
+  })),
 );
 const AiTestGeneratorPage = lazy(() =>
   import("./features/ai-generator/AiTestGeneratorPage").then((m) => ({

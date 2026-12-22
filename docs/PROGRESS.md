@@ -4,6 +4,14 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-22 — Initial Private GitHub Upload (`shyamdatta010/testflow`)
+- Created private repository https://github.com/shyamdatta010/testflow (`main` branch).
+- Verified clean manifest (`244` files, `2.66 MB`) honoring `.gitignore` (excluded `.venv`, `node_modules`, `dist`, caches, `.db`, `backups/`, `backend/logs/`, `.env*` secrets; retained `.env.example`, `.env.production.example`, and `backend/storage/.gitkeep`).
+- Content secret scan returned `0` hits across all 244 files.
+- Uploaded all 236 text files + 8 binary images atomically via GitHub Git Data API (`gh.cmd api`) as commit `9dd22d16a0a6f4e14ad33cec4832566b2153a436` (local `git` binary not installed).
+
+---
+
 ## 2026-12-22 — Academic Project Report (`TF-REPORT-001`) & 50 Viva Q&A Complete
 - Created comprehensive 26-section academic Software Engineering report in [PROJECT_REPORT.md](PROJECT_REPORT.md) with Appendix A mapping SDLC, requirements engineering, Agile, software design patterns, modularity, coupling, cohesion, testing, QA, configuration management, and maintenance directly to implemented code.
 - Created 50 project-specific viva questions with detailed, code-grounded answers in [VIVA_QA.md](VIVA_QA.md).

@@ -345,4 +345,3 @@ async def list_activity_logs(
         for log, name, role in rows
     ]
     return {"items": items, "total": total, "page": page, "page_size": page_size}
-

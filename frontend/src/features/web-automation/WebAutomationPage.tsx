@@ -91,7 +91,9 @@ function toPayloadSteps(steps: BuilderStep[]): ApiTestStep[] {
 function parseStepResults(result: ApiTestResult | null): StepExecutionResult[] {
   const raw = result?.actual_output?.steps;
   if (!Array.isArray(raw)) return [];
-  return raw.filter((item): item is StepExecutionResult => typeof item === "object" && item !== null);
+  return raw.filter(
+    (item): item is StepExecutionResult => typeof item === "object" && item !== null,
+  );
 }
 
 export function WebAutomationPage() {
@@ -365,7 +367,9 @@ export function WebAutomationPage() {
       notify({
         tone: "info",
         title: `Running ${saved.code} on Chromium`,
-        description: headless ? "Isolated headless BrowserContext started." : "Headed Chromium started.",
+        description: headless
+          ? "Isolated headless BrowserContext started."
+          : "Headed Chromium started.",
       });
     } catch (err) {
       setRunning(false);
@@ -429,7 +433,8 @@ export function WebAutomationPage() {
         <div>
           <h1 className="text-base font-semibold text-text">Web Automation</h1>
           <p className="text-xs text-text-secondary">
-            Low-code Playwright Chromium builder — isolated contexts, authorized origins, zero code required.
+            Low-code Playwright Chromium builder — isolated contexts, authorized origins, zero code
+            required.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -439,7 +444,11 @@ export function WebAutomationPage() {
             disabled={!projectId || saving}
             onClick={() => void saveTestCase()}
           >
-            {saving ? "Saving..." : selectedCaseId ? `Save ${caseCode ?? "Case"}` : "Save as Test Case"}
+            {saving
+              ? "Saving..."
+              : selectedCaseId
+                ? `Save ${caseCode ?? "Case"}`
+                : "Save as Test Case"}
           </Button>
           <Button
             variant="primary"
@@ -457,8 +466,15 @@ export function WebAutomationPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Card className="flex flex-col overflow-hidden xl:col-span-3">
           <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2.5">
-            <span className="text-xs font-medium text-text">Saved Web Tests ({webCases.length})</span>
-            <Button variant="ghost" size="sm" leftIcon={<Plus className="h-3 w-3" />} onClick={startNewDraft}>
+            <span className="text-xs font-medium text-text">
+              Saved Web Tests ({webCases.length})
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              leftIcon={<Plus className="h-3 w-3" />}
+              onClick={startNewDraft}
+            >
               New
             </Button>
           </div>
@@ -555,7 +571,9 @@ export function WebAutomationPage() {
                 containerClassName="md:col-span-6"
               />
               <div className="flex flex-col justify-end gap-1.5 md:col-span-4">
-                <span className="text-[11px] font-medium text-text-secondary">Authorized Origin</span>
+                <span className="text-[11px] font-medium text-text-secondary">
+                  Authorized Origin
+                </span>
                 <div className="flex items-center gap-1.5 rounded-md border border-border bg-bg px-2.5 py-1.5">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-status-pass" />
                   <span className="truncate font-mono text-xs text-text-secondary">
@@ -564,7 +582,11 @@ export function WebAutomationPage() {
                 </div>
               </div>
               <div className="flex items-end md:col-span-2">
-                <Button variant="secondary" className="w-full" onClick={() => setHeadless((h) => !h)}>
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => setHeadless((h) => !h)}
+                >
                   {headless ? "Headless" : "Headed"}
                 </Button>
               </div>
@@ -599,10 +621,20 @@ export function WebAutomationPage() {
                 Low-Code Step Builder ({steps.length})
               </div>
               <div className="flex items-center gap-1.5">
-                <Button variant="secondary" size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => addStep("click")}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Plus className="h-3.5 w-3.5" />}
+                  onClick={() => addStep("click")}
+                >
                   Add Step
                 </Button>
-                <Button variant="ghost" size="sm" leftIcon={<Camera className="h-3.5 w-3.5" />} onClick={() => addStep("screenshot")}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={<Camera className="h-3.5 w-3.5" />}
+                  onClick={() => addStep("screenshot")}
+                >
                   + Screenshot
                 </Button>
               </div>
@@ -647,15 +679,21 @@ export function WebAutomationPage() {
                           aria-label={`Input step ${idx + 1}`}
                           placeholder={spec?.input_placeholder || "Input value (optional)"}
                           value={step.input_value}
-                          onChange={(e) => updateStep(step.localId, { input_value: e.target.value })}
+                          onChange={(e) =>
+                            updateStep(step.localId, { input_value: e.target.value })
+                          }
                           className="font-mono"
-                          disabled={spec ? !spec.requires_input && step.action !== "screenshot" : false}
+                          disabled={
+                            spec ? !spec.requires_input && step.action !== "screenshot" : false
+                          }
                         />
                         <Input
                           aria-label={`Expected step ${idx + 1}`}
                           placeholder={spec?.expected_placeholder || "Expected (optional)"}
                           value={step.expected_value}
-                          onChange={(e) => updateStep(step.localId, { expected_value: e.target.value })}
+                          onChange={(e) =>
+                            updateStep(step.localId, { expected_value: e.target.value })
+                          }
                           className="font-mono"
                           disabled={spec ? !spec.requires_expected : false}
                         />
@@ -677,13 +715,28 @@ export function WebAutomationPage() {
                           containerClassName="w-16"
                           className="px-1.5 text-center font-mono text-[11px]"
                         />
-                        <Button variant="ghost" size="sm" aria-label="Move up" onClick={() => moveStep(idx, -1)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label="Move up"
+                          onClick={() => moveStep(idx, -1)}
+                        >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="sm" aria-label="Move down" onClick={() => moveStep(idx, 1)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label="Move down"
+                          onClick={() => moveStep(idx, 1)}
+                        >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="sm" aria-label="Duplicate step" onClick={() => duplicateStep(idx)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label="Duplicate step"
+                          onClick={() => duplicateStep(idx)}
+                        >
                           <Copy className="h-3.5 w-3.5" />
                         </Button>
                         <Button
@@ -754,7 +807,11 @@ export function WebAutomationPage() {
                       size="sm"
                       leftIcon={<FileCode2 className="h-3.5 w-3.5" />}
                       onClick={() =>
-                        void openArtifact(consoleLogArtifact.id, "text", `Console Log (${caseCode ?? "Web Run"})`)
+                        void openArtifact(
+                          consoleLogArtifact.id,
+                          "text",
+                          `Console Log (${caseCode ?? "Web Run"})`,
+                        )
                       }
                     >
                       Console Log
@@ -793,7 +850,9 @@ export function WebAutomationPage() {
               <div className="divide-y divide-border">
                 {stepResults.length === 0 ? (
                   <p className="p-4 text-center text-xs text-text-muted">
-                    {isRunActive ? "Executing steps in isolated Chromium context..." : "No step telemetry returned."}
+                    {isRunActive
+                      ? "Executing steps in isolated Chromium context..."
+                      : "No step telemetry returned."}
                   </p>
                 ) : (
                   stepResults.map((sr) => (
@@ -811,7 +870,15 @@ export function WebAutomationPage() {
                           <span className="text-xs font-medium text-text">
                             {actionMap.get(sr.action)?.label ?? sr.action}
                           </span>
-                          <Badge tone={sr.status === "passed" ? "pass" : sr.status === "skipped" ? "warn" : "fail"}>
+                          <Badge
+                            tone={
+                              sr.status === "passed"
+                                ? "pass"
+                                : sr.status === "skipped"
+                                  ? "warn"
+                                  : "fail"
+                            }
+                          >
                             {sr.status}
                           </Badge>
                         </div>
@@ -854,7 +921,9 @@ export function WebAutomationPage() {
             <div className="space-y-0.5">
               <p className="text-xs font-medium text-text">Isolation & Authorized Origin Guard</p>
               <p className="text-[11px] text-text-muted">
-                Each run uses an ephemeral Chromium context with downloads disabled, service workers blocked, and route-level URLGuard filtering (blocks file://, chrome://, metadata hosts, and cross-origin pivots).
+                Each run uses an ephemeral Chromium context with downloads disabled, service workers
+                blocked, and route-level URLGuard filtering (blocks file://, chrome://, metadata
+                hosts, and cross-origin pivots).
               </p>
             </div>
             <Badge tone="pass">Chromium Isolated</Badge>

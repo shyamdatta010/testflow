@@ -32,4 +32,3 @@ def downgrade() -> None:
         "reports",
         "format IN ('json', 'csv', 'html')",
     )
-

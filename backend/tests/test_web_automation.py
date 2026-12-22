@@ -298,4 +298,3 @@ async def test_web_automation_full_playground_and_failure_steps(
     assert f_steps[1]["artifact_id"] is not None
     assert "Wrong Page Title" in f_steps[1]["error_message"]
     assert f_steps[2]["status"] == "skipped"
-

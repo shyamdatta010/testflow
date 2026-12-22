@@ -167,4 +167,3 @@ class DefectDetailRead(DefectRead):
     comments: list[DefectCommentRead] = Field(default_factory=list)
     attachments: list[DefectAttachmentRead] = Field(default_factory=list)
     activity: list[DefectActivityRead] = Field(default_factory=list)
-

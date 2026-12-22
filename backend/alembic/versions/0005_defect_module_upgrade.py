@@ -99,4 +99,3 @@ def downgrade() -> None:
     op.drop_column("defects", "test_case_id")
     op.drop_column("defects", "actual_behavior")
     op.drop_column("defects", "expected_behavior")
-

@@ -11,13 +11,7 @@ export type ResultStatus = "passed" | "flaky" | "failed" | "skipped" | "error";
 
 export type DefectSeverity = "critical" | "high" | "medium" | "low";
 export type DefectPriority = "p1" | "p2" | "p3" | "p4";
-export type DefectStatus =
-  | "open"
-  | "in_progress"
-  | "resolved"
-  | "verified"
-  | "closed"
-  | "reopened";
+export type DefectStatus = "open" | "in_progress" | "resolved" | "verified" | "closed" | "reopened";
 
 export interface ProjectMember {
   id: string;
@@ -193,4 +187,3 @@ export interface DailyRunPoint {
   flaky: number;
   avgDuration: number;
 }
-

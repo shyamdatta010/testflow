@@ -173,7 +173,12 @@ export const analyticsApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  downloadReport: async (token: string, reportId: string, format: "pdf" | "csv", filename: string) => {
+  downloadReport: async (
+    token: string,
+    reportId: string,
+    format: "pdf" | "csv",
+    filename: string,
+  ) => {
     const res = await fetch(`${API_BASE_URL}/reports/${reportId}/download?format=${format}`, {
       headers: { Authorization: `Bearer ${token}` },
       credentials: "include",
@@ -198,4 +203,3 @@ export const analyticsApi = {
     return call<Paginated<ActivityLogDTO>>(`/activity-logs?${params}`, token);
   },
 };
-

@@ -139,4 +139,3 @@ class GeminiTestGenerator:
             ) from exc
 
         return _parse_and_validate_output(raw_text)
-

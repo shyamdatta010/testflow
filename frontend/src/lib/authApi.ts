@@ -105,4 +105,3 @@ export async function updateUserProfile(
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as AuthUser;
 }
-

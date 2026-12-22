@@ -59,4 +59,3 @@ class WebExecuteRequest(BaseModel):
     headless: bool = True
     step_timeout_seconds: int = Field(default=15, ge=1, le=30)
     run_timeout_seconds: int = Field(default=90, ge=5, le=120)
-

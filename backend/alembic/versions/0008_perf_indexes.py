@@ -31,4 +31,3 @@ def downgrade() -> None:
     op.drop_index("ix_defects_project_created", table_name="defects")
     op.drop_index("ix_test_runs_project_created", table_name="test_runs")
     op.drop_index("ix_test_results_executed_at", table_name="test_results")
-

@@ -134,8 +134,12 @@ export function ApiTestingPage() {
       setResult(res);
       notify({
         tone: res.ok ? "pass" : res.status_code ? "warn" : "fail",
-        title: res.status_code ? `HTTP ${res.status_code} (${res.response_time_ms} ms)` : "Request failed",
-        description: res.error_message ?? `${res.assertions_passed}/${res.assertions_total} assertions passed.`,
+        title: res.status_code
+          ? `HTTP ${res.status_code} (${res.response_time_ms} ms)`
+          : "Request failed",
+        description:
+          res.error_message ??
+          `${res.assertions_passed}/${res.assertions_total} assertions passed.`,
       });
       await loadWorkspace();
     } catch (err) {
@@ -169,7 +173,11 @@ export function ApiTestingPage() {
       notify({ tone: "pass", title: "Saved request to collection" });
       await loadWorkspace();
     } catch (err) {
-      notify({ tone: "fail", title: "Save failed", description: err instanceof Error ? err.message : "" });
+      notify({
+        tone: "fail",
+        title: "Save failed",
+        description: err instanceof Error ? err.message : "",
+      });
     }
   }
 
@@ -193,7 +201,11 @@ export function ApiTestingPage() {
       setCaseTitle("");
       notify({ tone: "pass", title: `Saved as test case ${created.code}` });
     } catch (err) {
-      notify({ tone: "fail", title: "Conversion failed", description: err instanceof Error ? err.message : "" });
+      notify({
+        tone: "fail",
+        title: "Conversion failed",
+        description: err instanceof Error ? err.message : "",
+      });
     }
   }
 
@@ -202,7 +214,11 @@ export function ApiTestingPage() {
     setUrl(req.url);
     setParamsText(JSON.stringify(req.params_json ?? {}, null, 2));
     setHeadersText(JSON.stringify(req.headers_json ?? {}, null, 2));
-    setBodyText(req.body_json !== null && req.body_json !== undefined ? JSON.stringify(req.body_json, null, 2) : "");
+    setBodyText(
+      req.body_json !== null && req.body_json !== undefined
+        ? JSON.stringify(req.body_json, null, 2)
+        : "",
+    );
     setAssertions(req.assertions_json ?? []);
     setTimeoutSec(String(req.timeout_seconds));
     notify({ tone: "info", title: `Loaded ${req.name}` });
@@ -230,7 +246,8 @@ export function ApiTestingPage() {
         <div>
           <h1 className="text-base font-semibold text-text">API Testing</h1>
           <p className="text-xs text-text-secondary">
-            Postman-inspired REST client with URLGuard SSRF defense, 1 MiB response cap, and reusable test case export.
+            Postman-inspired REST client with URLGuard SSRF defense, 1 MiB response cap, and
+            reusable test case export.
           </p>
         </div>
         <Select
@@ -257,14 +274,27 @@ export function ApiTestingPage() {
                   onClick={() => setSideTab(tab)}
                   className={cn(
                     "rounded px-2 py-1 text-xs font-medium",
-                    sideTab === tab ? "bg-surface-active text-text" : "text-text-muted hover:text-text",
+                    sideTab === tab
+                      ? "bg-surface-active text-text"
+                      : "text-text-muted hover:text-text",
                   )}
                 >
-                  {tab === "History" ? <span className="inline-flex items-center gap-1"><History className="h-3 w-3" /> History</span> : "Saved"}
+                  {tab === "History" ? (
+                    <span className="inline-flex items-center gap-1">
+                      <History className="h-3 w-3" /> History
+                    </span>
+                  ) : (
+                    "Saved"
+                  )}
                 </button>
               ))}
             </div>
-            <Button variant="ghost" size="sm" aria-label="New collection" onClick={() => setCollectionModal(true)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="New collection"
+              onClick={() => setCollectionModal(true)}
+            >
               <FolderPlus className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -275,15 +305,32 @@ export function ApiTestingPage() {
                 <p className="p-4 text-xs text-text-muted">No saved requests yet.</p>
               ) : (
                 savedRequests.map((req) => (
-                  <div key={req.id} className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-surface-hover">
-                    <button type="button" onClick={() => loadSaved(req)} className="min-w-0 flex-1 text-left">
+                  <div
+                    key={req.id}
+                    className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-surface-hover"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => loadSaved(req)}
+                      className="min-w-0 flex-1 text-left"
+                    >
                       <div className="flex items-center gap-1.5">
-                        <Badge tone={req.method === "DELETE" ? "fail" : req.method === "POST" ? "pass" : "info"}>
+                        <Badge
+                          tone={
+                            req.method === "DELETE"
+                              ? "fail"
+                              : req.method === "POST"
+                                ? "pass"
+                                : "info"
+                          }
+                        >
                           {req.method}
                         </Badge>
                         <span className="truncate text-xs font-medium text-text">{req.name}</span>
                       </div>
-                      <p className="mt-0.5 truncate font-mono text-[10.5px] text-text-muted">{req.url}</p>
+                      <p className="mt-0.5 truncate font-mono text-[10.5px] text-text-muted">
+                        {req.url}
+                      </p>
                     </button>
                     <Button
                       variant="ghost"
@@ -291,7 +338,9 @@ export function ApiTestingPage() {
                       aria-label={`Delete ${req.name}`}
                       onClick={() => {
                         if (!accessToken) return;
-                        void apiTestingClient.deleteSavedRequest(accessToken, req.id).then(loadWorkspace);
+                        void apiTestingClient
+                          .deleteSavedRequest(accessToken, req.id)
+                          .then(loadWorkspace);
                       }}
                     >
                       <Trash2 className="h-3 w-3 text-text-muted" />
@@ -311,7 +360,9 @@ export function ApiTestingPage() {
                         {h.status_code ?? "ERR"}
                       </Badge>
                     </div>
-                    <span className="font-mono text-[10px] text-text-muted">{h.response_time_ms}ms</span>
+                    <span className="font-mono text-[10px] text-text-muted">
+                      {h.response_time_ms}ms
+                    </span>
                   </div>
                   <p className="truncate font-mono text-[10.5px] text-text-secondary">{h.url}</p>
                 </div>
@@ -345,7 +396,12 @@ export function ApiTestingPage() {
                 containerClassName="flex-1"
                 className="font-mono"
               />
-              <Button variant="primary" disabled={sending || !projectId} leftIcon={<Send className="h-3.5 w-3.5" />} onClick={() => void handleSend()}>
+              <Button
+                variant="primary"
+                disabled={sending || !projectId}
+                leftIcon={<Send className="h-3.5 w-3.5" />}
+                onClick={() => void handleSend()}
+              >
                 {sending ? "Sending…" : "Send"}
               </Button>
             </div>
@@ -359,7 +415,9 @@ export function ApiTestingPage() {
                     onClick={() => setReqTab(tab)}
                     className={cn(
                       "rounded-md px-2.5 py-1 text-xs font-medium",
-                      reqTab === tab ? "bg-surface-active text-text" : "text-text-secondary hover:text-text",
+                      reqTab === tab
+                        ? "bg-surface-active text-text"
+                        : "text-text-secondary hover:text-text",
                     )}
                   >
                     {tab}
@@ -368,27 +426,51 @@ export function ApiTestingPage() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <Button variant="secondary" size="sm" leftIcon={<Save className="h-3 w-3" />} onClick={() => setSaveModal(true)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Save className="h-3 w-3" />}
+                  onClick={() => setSaveModal(true)}
+                >
                   Save
                 </Button>
-                <Button variant="secondary" size="sm" leftIcon={<ShieldCheck className="h-3 w-3" />} onClick={() => setCaseModal(true)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<ShieldCheck className="h-3 w-3" />}
+                  onClick={() => setCaseModal(true)}
+                >
                   Save as Test Case
                 </Button>
               </div>
             </div>
 
             {reqTab === "Params" && (
-              <Textarea label="Query Parameters (JSON)" rows={4} className="font-mono text-[11px]" value={paramsText} onChange={(e) => setParamsText(e.target.value)} />
+              <Textarea
+                label="Query Parameters (JSON)"
+                rows={4}
+                className="font-mono text-[11px]"
+                value={paramsText}
+                onChange={(e) => setParamsText(e.target.value)}
+              />
             )}
             {reqTab === "Headers" && (
-              <Textarea label="Request Headers (JSON)" rows={4} className="font-mono text-[11px]" value={headersText} onChange={(e) => setHeadersText(e.target.value)} />
+              <Textarea
+                label="Request Headers (JSON)"
+                rows={4}
+                className="font-mono text-[11px]"
+                value={headersText}
+                onChange={(e) => setHeadersText(e.target.value)}
+              />
             )}
             {reqTab === "Auth" && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Select
                   label="Auth Type"
                   value={auth.type}
-                  onChange={(e) => setAuth((a) => ({ ...a, type: e.target.value as ApiAuthConfig["type"] }))}
+                  onChange={(e) =>
+                    setAuth((a) => ({ ...a, type: e.target.value as ApiAuthConfig["type"] }))
+                  }
                   options={[
                     { value: "none", label: "No Auth" },
                     { value: "bearer", label: "Bearer Token" },
@@ -422,7 +504,14 @@ export function ApiTestingPage() {
               </div>
             )}
             {reqTab === "Body" && (
-              <Textarea label="JSON Request Body" rows={5} className="font-mono text-[11px]" placeholder='{ "name": "Widget" }' value={bodyText} onChange={(e) => setBodyText(e.target.value)} />
+              <Textarea
+                label="JSON Request Body"
+                rows={5}
+                className="font-mono text-[11px]"
+                placeholder='{ "name": "Widget" }'
+                value={bodyText}
+                onChange={(e) => setBodyText(e.target.value)}
+              />
             )}
             {reqTab === "Assertions" && (
               <div className="space-y-2">
@@ -443,7 +532,10 @@ export function ApiTestingPage() {
                       size="sm"
                       leftIcon={<Plus className="h-3 w-3" />}
                       onClick={() =>
-                        setAssertions((prev) => [...prev, { field: "json_key", operator: "exists", expected: "id" }])
+                        setAssertions((prev) => [
+                          ...prev,
+                          { field: "json_key", operator: "exists", expected: "id" },
+                        ])
                       }
                     >
                       Add
@@ -456,7 +548,11 @@ export function ApiTestingPage() {
                       value={rule.field}
                       onChange={(e) =>
                         setAssertions((prev) =>
-                          prev.map((r, i) => (i === idx ? { ...r, field: e.target.value as ApiAssertionRule["field"] } : r)),
+                          prev.map((r, i) =>
+                            i === idx
+                              ? { ...r, field: e.target.value as ApiAssertionRule["field"] }
+                              : r,
+                          ),
                         )
                       }
                       containerClassName="sm:col-span-4"
@@ -472,7 +568,11 @@ export function ApiTestingPage() {
                       value={rule.operator}
                       onChange={(e) =>
                         setAssertions((prev) =>
-                          prev.map((r, i) => (i === idx ? { ...r, operator: e.target.value as ApiAssertionRule["operator"] } : r)),
+                          prev.map((r, i) =>
+                            i === idx
+                              ? { ...r, operator: e.target.value as ApiAssertionRule["operator"] }
+                              : r,
+                          ),
                         )
                       }
                       containerClassName="sm:col-span-2"
@@ -530,7 +630,9 @@ export function ApiTestingPage() {
                     onClick={() => setResTab(tab)}
                     className={cn(
                       "rounded px-2.5 py-1 text-xs font-medium",
-                      resTab === tab ? "bg-surface-active text-text" : "text-text-secondary hover:text-text",
+                      resTab === tab
+                        ? "bg-surface-active text-text"
+                        : "text-text-secondary hover:text-text",
                     )}
                   >
                     {tab}
@@ -543,8 +645,12 @@ export function ApiTestingPage() {
                   <Badge tone={result.status_code && result.status_code < 400 ? "pass" : "fail"}>
                     {result.status_code ? `HTTP ${result.status_code}` : "BLOCKED / ERR"}
                   </Badge>
-                  <span className="font-mono tabular-nums text-text-secondary">{result.response_time_ms} ms</span>
-                  <span className="font-mono tabular-nums text-text-secondary">{formatBytes(result.response_size_bytes)}</span>
+                  <span className="font-mono tabular-nums text-text-secondary">
+                    {result.response_time_ms} ms
+                  </span>
+                  <span className="font-mono tabular-nums text-text-secondary">
+                    {formatBytes(result.response_size_bytes)}
+                  </span>
                   {result.truncated && <Badge tone="warn">Truncated 1 MiB</Badge>}
                 </div>
               )}
@@ -553,7 +659,8 @@ export function ApiTestingPage() {
             <div className="p-4">
               {!result ? (
                 <p className="py-6 text-center text-xs text-text-muted">
-                  Send a request to inspect formatted JSON, response headers, timing, size, and assertion results.
+                  Send a request to inspect formatted JSON, response headers, timing, size, and
+                  assertion results.
                 </p>
               ) : resTab === "Body" ? (
                 <pre className="max-h-72 overflow-auto rounded-md border border-border bg-surface p-3 font-mono text-[11px] text-text">
@@ -568,7 +675,10 @@ export function ApiTestingPage() {
               ) : (
                 <div className="space-y-2">
                   {result.assertions.map((a, i) => (
-                    <div key={i} className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface/40 px-3 py-2 text-xs">
+                    <div
+                      key={i}
+                      className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface/40 px-3 py-2 text-xs"
+                    >
                       <div className="flex items-center gap-2">
                         {a.passed ? (
                           <CheckCircle2 className="h-3.5 w-3.5 text-status-pass" />
@@ -577,9 +687,13 @@ export function ApiTestingPage() {
                         )}
                         <span className="font-mono text-text">{a.field}</span>
                         <span className="text-text-muted">{a.operator}</span>
-                        <span className="font-mono text-text-secondary">{String(a.expected ?? "")}</span>
+                        <span className="font-mono text-text-secondary">
+                          {String(a.expected ?? "")}
+                        </span>
                       </div>
-                      <span className="truncate font-mono text-[11px] text-text-muted">actual: {String(a.actual ?? "")}</span>
+                      <span className="truncate font-mono text-[11px] text-text-muted">
+                        actual: {String(a.actual ?? "")}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -595,17 +709,21 @@ export function ApiTestingPage() {
         title="New API Collection"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setCollectionModal(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setCollectionModal(false)}>
+              Cancel
+            </Button>
             <Button
               variant="primary"
               onClick={() => {
                 if (!accessToken || !projectId || !collectionName.trim()) return;
-                void apiTestingClient.createCollection(accessToken, projectId, collectionName.trim()).then(() => {
-                  setCollectionModal(false);
-                  setCollectionName("");
-                  notify({ tone: "pass", title: "Collection created" });
-                  return loadWorkspace();
-                });
+                void apiTestingClient
+                  .createCollection(accessToken, projectId, collectionName.trim())
+                  .then(() => {
+                    setCollectionModal(false);
+                    setCollectionName("");
+                    notify({ tone: "pass", title: "Collection created" });
+                    return loadWorkspace();
+                  });
               }}
             >
               Create
@@ -613,7 +731,12 @@ export function ApiTestingPage() {
           </>
         }
       >
-        <Input label="Collection Name" value={collectionName} onChange={(e) => setCollectionName(e.target.value)} placeholder="Auth Endpoints" />
+        <Input
+          label="Collection Name"
+          value={collectionName}
+          onChange={(e) => setCollectionName(e.target.value)}
+          placeholder="Auth Endpoints"
+        />
       </Modal>
 
       <Modal
@@ -622,18 +745,30 @@ export function ApiTestingPage() {
         title="Save API Request"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setSaveModal(false)}>Cancel</Button>
-            <Button variant="primary" onClick={() => void handleSaveRequest()}>Save Request</Button>
+            <Button variant="secondary" onClick={() => setSaveModal(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={() => void handleSaveRequest()}>
+              Save Request
+            </Button>
           </>
         }
       >
         <div className="space-y-3">
-          <Input label="Request Name" value={saveName} onChange={(e) => setSaveName(e.target.value)} placeholder="Health Check" />
+          <Input
+            label="Request Name"
+            value={saveName}
+            onChange={(e) => setSaveName(e.target.value)}
+            placeholder="Health Check"
+          />
           <Select
             label="Collection"
             value={saveCollectionId}
             onChange={(e) => setSaveCollectionId(e.target.value)}
-            options={[{ value: "", label: "No Collection" }, ...collections.map((c) => ({ value: c.id, label: c.name }))]}
+            options={[
+              { value: "", label: "No Collection" },
+              ...collections.map((c) => ({ value: c.id, label: c.name })),
+            ]}
           />
         </div>
       </Modal>
@@ -644,18 +779,30 @@ export function ApiTestingPage() {
         title="Save as Reusable Automated Test Case"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setCaseModal(false)}>Cancel</Button>
-            <Button variant="primary" onClick={() => void handleConvertToCase()}>Create Test Case</Button>
+            <Button variant="secondary" onClick={() => setCaseModal(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={() => void handleConvertToCase()}>
+              Create Test Case
+            </Button>
           </>
         }
       >
         <div className="space-y-3">
-          <Input label="Test Case Title" value={caseTitle} onChange={(e) => setCaseTitle(e.target.value)} placeholder="GET /health returns healthy JSON" />
+          <Input
+            label="Test Case Title"
+            value={caseTitle}
+            onChange={(e) => setCaseTitle(e.target.value)}
+            placeholder="GET /health returns healthy JSON"
+          />
           <Select
             label="Target Suite"
             value={caseSuiteId}
             onChange={(e) => setCaseSuiteId(e.target.value)}
-            options={[{ value: "", label: "Ungrouped" }, ...suites.map((s) => ({ value: s.id, label: s.name }))]}
+            options={[
+              { value: "", label: "Ungrouped" },
+              ...suites.map((s) => ({ value: s.id, label: s.name })),
+            ]}
           />
         </div>
       </Modal>

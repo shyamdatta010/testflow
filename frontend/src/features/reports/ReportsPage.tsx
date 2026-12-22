@@ -83,7 +83,12 @@ export function ReportsPage() {
         date_to: dateTo || null,
         format,
       });
-      await analyticsApi.downloadReport(accessToken, created.id, format, `${created.code}.${format}`);
+      await analyticsApi.downloadReport(
+        accessToken,
+        created.id,
+        format,
+        `${created.code}.${format}`,
+      );
       notify({
         tone: "pass",
         title: `Generated ${created.code}.${format}`,
@@ -184,7 +189,8 @@ export function ReportsPage() {
       <div>
         <h1 className="text-base font-semibold text-text">Reports</h1>
         <p className="text-xs text-text-secondary">
-          Generate PDF and CSV QA reports containing project info, execution summary, failed tests, defect summary, and UTC timestamp.
+          Generate PDF and CSV QA reports containing project info, execution summary, failed tests,
+          defect summary, and UTC timestamp.
         </p>
       </div>
 

@@ -71,12 +71,8 @@ class AIGeneratedBatch(BaseModel):
 class AIGenerateRequest(BaseModel):
     input_type: AIInputType = "software_requirement"
     content: str = Field(min_length=10, max_length=12000)
-    scenario_types: list[AIScenarioType] = Field(
-        default_factory=lambda: list(_DEFAULT_SCENARIOS)
-    )
-    techniques: list[AITechnique] = Field(
-        default_factory=lambda: list(_DEFAULT_TECHNIQUES)
-    )
+    scenario_types: list[AIScenarioType] = Field(default_factory=lambda: list(_DEFAULT_SCENARIOS))
+    techniques: list[AITechnique] = Field(default_factory=lambda: list(_DEFAULT_TECHNIQUES))
     max_cases: int = Field(default=6, ge=1, le=12)
 
     @field_validator("content")
@@ -141,4 +137,3 @@ class AIStatusRead(BaseModel):
     rate_limit_requests: int
     rate_limit_window_seconds: int
     notice: str
-

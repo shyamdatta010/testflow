@@ -208,19 +208,22 @@ async def execute_safe_http_request(
     started = time.perf_counter()
 
     try:
-        async with httpx.AsyncClient(
-            trust_env=False,
-            timeout=httpx.Timeout(timeout_seconds),
-            follow_redirects=False,
-        ) as client, client.stream(
-            method=upper_method,
-            url=target_url,
-            headers=final_headers,
-            params=params or None,
-            json=json_body
-            if json_body is not None and upper_method not in {"GET", "HEAD"}
-            else None,
-        ) as response:
+        async with (
+            httpx.AsyncClient(
+                trust_env=False,
+                timeout=httpx.Timeout(timeout_seconds),
+                follow_redirects=False,
+            ) as client,
+            client.stream(
+                method=upper_method,
+                url=target_url,
+                headers=final_headers,
+                params=params or None,
+                json=json_body
+                if json_body is not None and upper_method not in {"GET", "HEAD"}
+                else None,
+            ) as response,
+        ):
             chunks: list[bytes] = []
             total_bytes = 0
             truncated = False

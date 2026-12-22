@@ -4,13 +4,7 @@ import type { Paginated } from "./workspaceApi";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "/api/v1";
 
 export type DefectStatus =
-  | "new"
-  | "open"
-  | "in_progress"
-  | "resolved"
-  | "retest"
-  | "closed"
-  | "reopened";
+  "new" | "open" | "in_progress" | "resolved" | "retest" | "closed" | "reopened";
 
 export type DefectSeverity = "critical" | "high" | "medium" | "low";
 export type DefectPriority = "p1" | "p2" | "p3" | "p4";
@@ -123,7 +117,12 @@ async function call<T>(path: string, token: string, init: RequestInit = {}): Pro
     Authorization: `Bearer ${token}`,
     ...(init.headers as Record<string, string> | undefined),
   };
-  if (init.body && !(init.body instanceof ArrayBuffer) && !(init.body instanceof Blob) && !headers["Content-Type"]) {
+  if (
+    init.body &&
+    !(init.body instanceof ArrayBuffer) &&
+    !(init.body instanceof Blob) &&
+    !headers["Content-Type"]
+  ) {
     headers["Content-Type"] = "application/json";
   }
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -205,12 +204,7 @@ export const defectApi = {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
-  transitionDefect: (
-    token: string,
-    defectId: string,
-    target_status: DefectStatus,
-    comment = "",
-  ) =>
+  transitionDefect: (token: string, defectId: string, target_status: DefectStatus, comment = "") =>
     call<DefectDetailDTO>(`/defects/${defectId}/transition`, token, {
       method: "POST",
       body: JSON.stringify({ target_status, comment }),
@@ -263,4 +257,3 @@ export const defectApi = {
   deleteAttachment: (token: string, attachmentId: string) =>
     call<void>(`/defect-attachments/${attachmentId}`, token, { method: "DELETE" }),
 };
-

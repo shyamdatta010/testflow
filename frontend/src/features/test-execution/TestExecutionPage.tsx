@@ -1,15 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Bug,
-  CheckCircle2,
-  Eye,
-  LogIn,
-  Play,
-  RotateCcw,
-  Square,
-  XCircle,
-} from "lucide-react";
+import { Bug, CheckCircle2, Eye, LogIn, Play, RotateCcw, Square, XCircle } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 import {
   Badge,
@@ -164,7 +155,11 @@ export function TestExecutionPage() {
       key: "name",
       header: "Execution",
       render: (r) => (
-        <button type="button" onClick={() => void openRunDetails(r)} className="flex items-start gap-2.5 text-left">
+        <button
+          type="button"
+          onClick={() => void openRunDetails(r)}
+          className="flex items-start gap-2.5 text-left"
+        >
           {r.status === "failed" ? (
             <XCircle className="mt-0.5 h-4 w-4 text-status-fail" />
           ) : (
@@ -225,7 +220,12 @@ export function TestExecutionPage() {
       className: "w-32 text-right",
       render: (r) => (
         <div className="flex items-center justify-end gap-1">
-          <Button variant="ghost" size="sm" aria-label={`Inspect ${r.name}`} onClick={() => void openRunDetails(r)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Inspect ${r.name}`}
+            onClick={() => void openRunDetails(r)}
+          >
             <Eye className="h-3.5 w-3.5" />
           </Button>
           {(r.status === "queued" || r.status === "running") && (
@@ -340,13 +340,21 @@ export function TestExecutionPage() {
       </Card>
 
       <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <KpiCard value={runs.filter((r) => r.status === "completed").length} label="Completed" tone="pass" />
+        <KpiCard
+          value={runs.filter((r) => r.status === "completed").length}
+          label="Completed"
+          tone="pass"
+        />
         <KpiCard
           value={runs.filter((r) => r.status === "queued" || r.status === "running").length}
           label="Active (Queued / Running)"
           tone="warn"
         />
-        <KpiCard value={runs.filter((r) => r.status === "failed").length} label="Failed" tone="fail" />
+        <KpiCard
+          value={runs.filter((r) => r.status === "failed").length}
+          label="Failed"
+          tone="fail"
+        />
       </section>
 
       <DataTable
@@ -376,7 +384,10 @@ export function TestExecutionPage() {
             <p className="py-4 text-center text-xs text-text-muted">No result records yet.</p>
           ) : (
             results.map((res) => (
-              <div key={res.id} className="space-y-2 rounded-md border border-border bg-surface/40 p-3">
+              <div
+                key={res.id}
+                className="space-y-2 rounded-md border border-border bg-surface/40 p-3"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Badge
@@ -390,7 +401,9 @@ export function TestExecutionPage() {
                     >
                       {res.status}
                     </Badge>
-                    <span className="font-mono text-[11px] text-text-muted">{res.test_case_code}</span>
+                    <span className="font-mono text-[11px] text-text-muted">
+                      {res.test_case_code}
+                    </span>
                     <span className="text-xs font-medium text-text">{res.test_case_title}</span>
                   </div>
                   <span className="font-mono text-[11px] tabular-nums text-text-muted">
@@ -426,7 +439,9 @@ export function TestExecutionPage() {
                         className="flex flex-wrap items-center justify-between gap-2 text-[11px]"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-text-muted">#{String(st.step ?? idx + 1)}</span>
+                          <span className="font-mono text-text-muted">
+                            #{String(st.step ?? idx + 1)}
+                          </span>
                           <span className="font-mono text-text">{String(st.action ?? "")}</span>
                           <span className="text-text-secondary">{String(st.actual ?? "")}</span>
                         </div>
@@ -437,7 +452,9 @@ export function TestExecutionPage() {
                     ))}
                   </div>
                 )}
-                {(res.artifacts.length > 0 || res.status === "failed" || res.status === "error") && (
+                {(res.artifacts.length > 0 ||
+                  res.status === "failed" ||
+                  res.status === "error") && (
                   <div className="flex flex-wrap gap-1.5">
                     {res.artifacts.map((art) => (
                       <Button
@@ -447,13 +464,15 @@ export function TestExecutionPage() {
                         onClick={() => {
                           if (!accessToken) return;
                           if (art.type === "screenshot") {
-                            void executionApi.fetchArtifactBlobUrl(accessToken, art.id).then((url) =>
-                              setArtifactPreview({
-                                kind: "image",
-                                title: `Failure Screenshot (${res.test_case_code})`,
-                                content: url,
-                              }),
-                            );
+                            void executionApi
+                              .fetchArtifactBlobUrl(accessToken, art.id)
+                              .then((url) =>
+                                setArtifactPreview({
+                                  kind: "image",
+                                  title: `Failure Screenshot (${res.test_case_code})`,
+                                  content: url,
+                                }),
+                              );
                           } else {
                             void executionApi.fetchArtifactText(accessToken, art.id).then((text) =>
                               setArtifactPreview({
@@ -647,7 +666,8 @@ export function TestExecutionPage() {
                   checked={attachShots}
                   onChange={(e) => setAttachShots(e.target.checked)}
                 />
-                Attach {defectDraft.screenshot_artifact_ids.length} failure screenshot(s) from this execution
+                Attach {defectDraft.screenshot_artifact_ids.length} failure screenshot(s) from this
+                execution
               </label>
             )}
           </div>

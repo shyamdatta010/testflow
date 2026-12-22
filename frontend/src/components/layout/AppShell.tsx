@@ -97,10 +97,18 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
   const { user, accessToken, isAuthenticated, logout } = useAuth();
   const [recentProjects, setRecentProjects] = useState<ApiProject[]>([]);
   useEffect(() => {
-    if (!accessToken) { setRecentProjects([]); return; }
-    void workspaceApi.listProjects(accessToken, 1, 4).then((r) => setRecentProjects(r.items)).catch(() => undefined);
+    if (!accessToken) {
+      setRecentProjects([]);
+      return;
+    }
+    void workspaceApi
+      .listProjects(accessToken, 1, 4)
+      .then((r) => setRecentProjects(r.items))
+      .catch(() => undefined);
   }, [accessToken]);
-  const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window === "undefined" ? true : window.innerWidth >= 768));
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window === "undefined" ? true : window.innerWidth >= 768,
+  );
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState("");
 
@@ -191,7 +199,10 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
                           )
                         }
                       >
-                        <BookOpen className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden="true" />
+                        <BookOpen
+                          className="h-3.5 w-3.5 shrink-0 text-text-muted"
+                          aria-hidden="true"
+                        />
                         <span className="truncate">{proj.name}</span>
                       </NavLink>
                     </li>
@@ -305,7 +316,10 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
               /
             </span>
             <span className="truncate font-medium text-text">{meta.title}</span>
-            <Star className="ml-0.5 hidden h-3.5 w-3.5 text-text-muted sm:block" aria-hidden="true" />
+            <Star
+              className="ml-0.5 hidden h-3.5 w-3.5 text-text-muted sm:block"
+              aria-hidden="true"
+            />
           </div>
 
           <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Module views">

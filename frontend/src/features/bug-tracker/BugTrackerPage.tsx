@@ -337,7 +337,9 @@ export function BugTrackerPage() {
   const openCount = defects.filter((d) =>
     ["new", "open", "in_progress", "reopened"].includes(d.status),
   ).length;
-  const retestCount = defects.filter((d) => d.status === "resolved" || d.status === "retest").length;
+  const retestCount = defects.filter(
+    (d) => d.status === "resolved" || d.status === "retest",
+  ).length;
   const closedCount = defects.filter((d) => d.status === "closed").length;
 
   return (
@@ -346,7 +348,8 @@ export function BugTrackerPage() {
         <div>
           <h1 className="text-base font-semibold text-text">Bug Tracker</h1>
           <p className="text-xs text-text-secondary">
-            Lifecycle: New → Open → In Progress → Resolved → Retest → Closed (Reopen on failed retest).
+            Lifecycle: New → Open → In Progress → Resolved → Retest → Closed (Reopen on failed
+            retest).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -355,7 +358,9 @@ export function BugTrackerPage() {
               type="button"
               onClick={() => setViewMode("table")}
               className={`flex items-center gap-1 rounded px-2.5 py-1 text-xs transition ${
-                viewMode === "table" ? "bg-surface-active text-text" : "text-text-muted hover:text-text"
+                viewMode === "table"
+                  ? "bg-surface-active text-text"
+                  : "text-text-muted hover:text-text"
               }`}
             >
               <LayoutList className="h-3.5 w-3.5" /> Table
@@ -364,7 +369,9 @@ export function BugTrackerPage() {
               type="button"
               onClick={() => setViewMode("kanban")}
               className={`flex items-center gap-1 rounded px-2.5 py-1 text-xs transition ${
-                viewMode === "kanban" ? "bg-surface-active text-text" : "text-text-muted hover:text-text"
+                viewMode === "kanban"
+                  ? "bg-surface-active text-text"
+                  : "text-text-muted hover:text-text"
               }`}
             >
               <Columns3 className="h-3.5 w-3.5" /> Kanban
@@ -512,7 +519,9 @@ export function BugTrackerPage() {
                             className="w-full text-left"
                           >
                             <div className="flex items-center justify-between gap-1">
-                              <span className="font-mono text-[10px] text-text-muted">{d.code}</span>
+                              <span className="font-mono text-[10px] text-text-muted">
+                                {d.code}
+                              </span>
                               <Badge tone={severityTone(d.severity)}>{d.severity}</Badge>
                             </div>
                             <p className="mt-1 line-clamp-2 text-[11.5px] font-medium text-text">
@@ -601,7 +610,9 @@ export function BugTrackerPage() {
             <Select
               label="Severity"
               value={form.severity}
-              onChange={(e) => setForm((f) => ({ ...f, severity: e.target.value as DefectSeverity }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, severity: e.target.value as DefectSeverity }))
+              }
               options={[
                 { value: "critical", label: "Critical" },
                 { value: "high", label: "High" },
@@ -612,7 +623,9 @@ export function BugTrackerPage() {
             <Select
               label="Priority"
               value={form.priority}
-              onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value as DefectPriority }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, priority: e.target.value as DefectPriority }))
+              }
               options={[
                 { value: "p1", label: "P1 — Urgent" },
                 { value: "p2", label: "P2 — High" },
@@ -702,7 +715,9 @@ export function BugTrackerPage() {
             </div>
 
             {activeDefect.description && (
-              <p className="text-xs leading-relaxed text-text-secondary">{activeDefect.description}</p>
+              <p className="text-xs leading-relaxed text-text-secondary">
+                {activeDefect.description}
+              </p>
             )}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -817,9 +832,9 @@ export function BugTrackerPage() {
                         className="text-text hover:underline"
                         onClick={() => {
                           if (!accessToken) return;
-                          void defectApi.fetchAttachmentBlobUrl(accessToken, att.id).then((url) =>
-                            setImagePreview({ title: att.original_filename, url }),
-                          );
+                          void defectApi
+                            .fetchAttachmentBlobUrl(accessToken, att.id)
+                            .then((url) => setImagePreview({ title: att.original_filename, url }));
                         }}
                       >
                         {att.original_filename}
@@ -831,7 +846,9 @@ export function BugTrackerPage() {
                         onClick={() => {
                           if (!accessToken) return;
                           void defectApi.deleteAttachment(accessToken, att.id).then(async () => {
-                            setActiveDefect(await defectApi.getDefect(accessToken, activeDefect.id));
+                            setActiveDefect(
+                              await defectApi.getDefect(accessToken, activeDefect.id),
+                            );
                             await loadDefects();
                           });
                         }}
@@ -850,9 +867,14 @@ export function BugTrackerPage() {
                 Comments ({activeDefect.comments.length})
               </p>
               {activeDefect.comments.map((c) => (
-                <div key={c.id} className="rounded-md border border-border bg-surface p-2.5 text-xs">
+                <div
+                  key={c.id}
+                  className="rounded-md border border-border bg-surface p-2.5 text-xs"
+                >
                   <div className="flex justify-between text-[11px] text-text-muted">
-                    <span className="font-medium text-text-secondary">{c.author_name ?? "User"}</span>
+                    <span className="font-medium text-text-secondary">
+                      {c.author_name ?? "User"}
+                    </span>
                     <span>{new Date(c.created_at).toLocaleString()}</span>
                   </div>
                   <p className="mt-1 text-text-secondary">{c.body}</p>
@@ -869,11 +891,13 @@ export function BugTrackerPage() {
                   variant="secondary"
                   onClick={() => {
                     if (!accessToken || !commentBody.trim()) return;
-                    void defectApi.addComment(accessToken, activeDefect.id, commentBody).then(async () => {
-                      setCommentBody("");
-                      setActiveDefect(await defectApi.getDefect(accessToken, activeDefect.id));
-                      await loadDefects();
-                    });
+                    void defectApi
+                      .addComment(accessToken, activeDefect.id, commentBody)
+                      .then(async () => {
+                        setCommentBody("");
+                        setActiveDefect(await defectApi.getDefect(accessToken, activeDefect.id));
+                        await loadDefects();
+                      });
                   }}
                 >
                   Post

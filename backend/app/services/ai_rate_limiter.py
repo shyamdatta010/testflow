@@ -30,4 +30,3 @@ class SlidingWindowRateLimiter:
 
     def reset(self) -> None:
         self._buckets.clear()
-

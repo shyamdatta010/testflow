@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Copy, Download, LogIn, Pencil, Plus, Search, Sparkles, Trash2, Upload } from "lucide-react";
+import {
+  Copy,
+  Download,
+  LogIn,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 import {
   Badge,
@@ -115,7 +125,17 @@ export function TestCasesPage() {
     } finally {
       setLoading(false);
     }
-  }, [accessToken, projectId, search, categoryFilter, execFilter, priorityFilter, sortKey, sortDir, page]);
+  }, [
+    accessToken,
+    projectId,
+    search,
+    categoryFilter,
+    execFilter,
+    priorityFilter,
+    sortKey,
+    sortDir,
+    page,
+  ]);
 
   useEffect(() => {
     void loadData();
@@ -143,7 +163,15 @@ export function TestCasesPage() {
       steps:
         item.steps.length > 0
           ? item.steps
-          : [{ step_order: 1, action: "assert_visible", selector: "", input_value: "", expected_value: "" }],
+          : [
+              {
+                step_order: 1,
+                action: "assert_visible",
+                selector: "",
+                input_value: "",
+                expected_value: "",
+              },
+            ],
     });
     setModalOpen(true);
   }
@@ -285,7 +313,9 @@ export function TestCasesPage() {
       header: "Mode",
       className: "w-28",
       render: (c) => (
-        <Badge tone={c.execution_type === "automated" ? "info" : "neutral"}>{c.execution_type}</Badge>
+        <Badge tone={c.execution_type === "automated" ? "info" : "neutral"}>
+          {c.execution_type}
+        </Badge>
       ),
     },
     {
@@ -294,7 +324,9 @@ export function TestCasesPage() {
       sortable: true,
       className: "w-24",
       render: (c) => (
-        <Badge tone={c.priority === "critical" ? "fail" : c.priority === "high" ? "warn" : "neutral"}>
+        <Badge
+          tone={c.priority === "critical" ? "fail" : c.priority === "high" ? "warn" : "neutral"}
+        >
           {c.priority}
         </Badge>
       ),
@@ -305,7 +337,12 @@ export function TestCasesPage() {
       className: "w-28 text-right",
       render: (c) => (
         <div className="flex items-center justify-end gap-1">
-          <Button variant="ghost" size="sm" aria-label={`Edit ${c.code}`} onClick={() => openEdit(c)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Edit ${c.code}`}
+            onClick={() => openEdit(c)}
+          >
             <Pencil className="h-3.5 w-3.5 text-text-secondary" />
           </Button>
           <Button
@@ -322,7 +359,12 @@ export function TestCasesPage() {
           >
             <Copy className="h-3.5 w-3.5 text-text-secondary" />
           </Button>
-          <Button variant="ghost" size="sm" aria-label={`Delete ${c.code}`} onClick={() => setDeleteTarget(c)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Delete ${c.code}`}
+            onClick={() => setDeleteTarget(c)}
+          >
             <Trash2 className="h-3.5 w-3.5 text-text-muted hover:text-status-fail" />
           </Button>
         </div>
@@ -350,13 +392,28 @@ export function TestCasesPage() {
               e.target.value = "";
             }}
           />
-          <Button variant="secondary" disabled={!projectId} leftIcon={<Upload className="h-3.5 w-3.5" />} onClick={() => fileRef.current?.click()}>
+          <Button
+            variant="secondary"
+            disabled={!projectId}
+            leftIcon={<Upload className="h-3.5 w-3.5" />}
+            onClick={() => fileRef.current?.click()}
+          >
             Import CSV
           </Button>
-          <Button variant="secondary" disabled={!projectId} leftIcon={<Download className="h-3.5 w-3.5" />} onClick={() => void handleExportCsv()}>
+          <Button
+            variant="secondary"
+            disabled={!projectId}
+            leftIcon={<Download className="h-3.5 w-3.5" />}
+            onClick={() => void handleExportCsv()}
+          >
             Export CSV
           </Button>
-          <Button variant="primary" disabled={!projectId} leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={openCreate}>
+          <Button
+            variant="primary"
+            disabled={!projectId}
+            leftIcon={<Plus className="h-3.5 w-3.5" />}
+            onClick={openCreate}
+          >
             New Case
           </Button>
         </div>
@@ -428,7 +485,15 @@ export function TestCasesPage() {
         />
       </div>
 
-      <DataTable columns={columns} rows={cases} rowKey={(c) => c.id} sortKey={sortKey} sortDirection={sortDir} onSort={handleSort} loading={loading} />
+      <DataTable
+        columns={columns}
+        rows={cases}
+        rowKey={(c) => c.id}
+        sortKey={sortKey}
+        sortDirection={sortDir}
+        onSort={handleSort}
+        loading={loading}
+      />
       <Pagination page={page} pageSize={pageSize} totalItems={total} onPageChange={setPage} />
 
       <Modal
@@ -448,18 +513,28 @@ export function TestCasesPage() {
         }
       >
         <form id="case-form" onSubmit={(e) => void handleSave(e)} className="space-y-3">
-          <Input label="Title" required value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+          <Input
+            label="Title"
+            required
+            value={form.title}
+            onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+          />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Select
               label="Suite"
               value={form.suite_id}
               onChange={(e) => setForm((f) => ({ ...f, suite_id: e.target.value }))}
-              options={[{ value: "", label: "Ungrouped" }, ...suites.map((s) => ({ value: s.id, label: s.name }))]}
+              options={[
+                { value: "", label: "Ungrouped" },
+                ...suites.map((s) => ({ value: s.id, label: s.name })),
+              ]}
             />
             <Select
               label="Category"
               value={form.category}
-              onChange={(e) => setForm((f) => ({ ...f, category: e.target.value as ApiTestCase["category"] }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, category: e.target.value as ApiTestCase["category"] }))
+              }
               options={[
                 { value: "functional", label: "Functional" },
                 { value: "regression", label: "Regression" },
@@ -470,7 +545,12 @@ export function TestCasesPage() {
             <Select
               label="Execution Mode"
               value={form.execution_type}
-              onChange={(e) => setForm((f) => ({ ...f, execution_type: e.target.value as ApiTestCase["execution_type"] }))}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  execution_type: e.target.value as ApiTestCase["execution_type"],
+                }))
+              }
               options={[
                 { value: "automated", label: "Automated" },
                 { value: "manual", label: "Manual" },
@@ -481,7 +561,9 @@ export function TestCasesPage() {
             <Select
               label="Type"
               value={form.type}
-              onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as ApiTestCase["type"] }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, type: e.target.value as ApiTestCase["type"] }))
+              }
               options={[
                 { value: "web", label: "Web" },
                 { value: "api", label: "API" },
@@ -491,7 +573,9 @@ export function TestCasesPage() {
             <Select
               label="Priority"
               value={form.priority}
-              onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value as ApiTestCase["priority"] }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, priority: e.target.value as ApiTestCase["priority"] }))
+              }
               options={[
                 { value: "critical", label: "Critical" },
                 { value: "high", label: "High" },
@@ -499,13 +583,29 @@ export function TestCasesPage() {
                 { value: "low", label: "Low" },
               ]}
             />
-            <Input label="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))} />
+            <Input
+              label="Tags (comma-separated)"
+              value={form.tags}
+              onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
+            />
           </div>
-          <Textarea label="Preconditions" rows={2} value={form.preconditions} onChange={(e) => setForm((f) => ({ ...f, preconditions: e.target.value }))} />
-          <Textarea label="Expected Result" rows={2} value={form.expected_result} onChange={(e) => setForm((f) => ({ ...f, expected_result: e.target.value }))} />
+          <Textarea
+            label="Preconditions"
+            rows={2}
+            value={form.preconditions}
+            onChange={(e) => setForm((f) => ({ ...f, preconditions: e.target.value }))}
+          />
+          <Textarea
+            label="Expected Result"
+            rows={2}
+            value={form.expected_result}
+            onChange={(e) => setForm((f) => ({ ...f, expected_result: e.target.value }))}
+          />
           <div className="space-y-2 rounded-md border border-border bg-surface/40 p-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-text">Test Steps ({form.steps.length})</span>
+              <span className="text-xs font-medium text-text">
+                Test Steps ({form.steps.length})
+              </span>
               <Button
                 variant="secondary"
                 size="sm"
@@ -514,7 +614,13 @@ export function TestCasesPage() {
                     ...f,
                     steps: [
                       ...f.steps,
-                      { step_order: f.steps.length + 1, action: "assert_visible", selector: "", input_value: "", expected_value: "" },
+                      {
+                        step_order: f.steps.length + 1,
+                        action: "assert_visible",
+                        selector: "",
+                        input_value: "",
+                        expected_value: "",
+                      },
                     ],
                   }))
                 }
@@ -524,10 +630,54 @@ export function TestCasesPage() {
             </div>
             {form.steps.map((step, idx) => (
               <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                <Input placeholder="action" value={step.action} onChange={(e) => setForm((f) => ({ ...f, steps: f.steps.map((s, i) => (i === idx ? { ...s, action: e.target.value } : s)) }))} />
-                <Input placeholder="selector" value={step.selector} onChange={(e) => setForm((f) => ({ ...f, steps: f.steps.map((s, i) => (i === idx ? { ...s, selector: e.target.value } : s)) }))} />
-                <Input placeholder="input data" value={step.input_value} onChange={(e) => setForm((f) => ({ ...f, steps: f.steps.map((s, i) => (i === idx ? { ...s, input_value: e.target.value } : s)) }))} />
-                <Input placeholder="expected" value={step.expected_value} onChange={(e) => setForm((f) => ({ ...f, steps: f.steps.map((s, i) => (i === idx ? { ...s, expected_value: e.target.value } : s)) }))} />
+                <Input
+                  placeholder="action"
+                  value={step.action}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      steps: f.steps.map((s, i) =>
+                        i === idx ? { ...s, action: e.target.value } : s,
+                      ),
+                    }))
+                  }
+                />
+                <Input
+                  placeholder="selector"
+                  value={step.selector}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      steps: f.steps.map((s, i) =>
+                        i === idx ? { ...s, selector: e.target.value } : s,
+                      ),
+                    }))
+                  }
+                />
+                <Input
+                  placeholder="input data"
+                  value={step.input_value}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      steps: f.steps.map((s, i) =>
+                        i === idx ? { ...s, input_value: e.target.value } : s,
+                      ),
+                    }))
+                  }
+                />
+                <Input
+                  placeholder="expected"
+                  value={step.expected_value}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      steps: f.steps.map((s, i) =>
+                        i === idx ? { ...s, expected_value: e.target.value } : s,
+                      ),
+                    }))
+                  }
+                />
               </div>
             ))}
           </div>

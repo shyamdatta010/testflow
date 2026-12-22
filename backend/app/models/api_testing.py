@@ -141,4 +141,3 @@ class ApiRequestHistory(UUIDPrimaryKeyMixin, Base):
         index=True,
         nullable=False,
     )
-

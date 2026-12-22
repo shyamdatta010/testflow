@@ -131,4 +131,3 @@ def downgrade() -> None:
     op.drop_table("api_request_history")
     op.drop_table("api_saved_requests")
     op.drop_table("api_collections")
-

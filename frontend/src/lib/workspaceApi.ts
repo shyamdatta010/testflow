@@ -121,11 +121,7 @@ export interface CsvImportResult {
   created_codes: string[];
 }
 
-async function request<T>(
-  path: string,
-  token: string,
-  options: RequestInit = {},
-): Promise<T> {
+async function request<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
     ...(options.headers as Record<string, string> | undefined),
@@ -204,11 +200,7 @@ export const workspaceApi = {
     if (search.trim()) params.set("search", search.trim());
     return request<Paginated<ApiTestSuite>>(`/projects/${projectId}/suites?${params}`, token);
   },
-  createSuite: (
-    token: string,
-    projectId: string,
-    payload: { name: string; description: string },
-  ) =>
+  createSuite: (token: string, projectId: string, payload: { name: string; description: string }) =>
     request<ApiTestSuite>(`/projects/${projectId}/suites`, token, {
       method: "POST",
       body: JSON.stringify(payload),
@@ -288,7 +280,8 @@ export const workspaceApi = {
       credentials: "include",
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) throw new ApiError(res.status, "EXPORT_ERROR", `CSV export failed (${res.status}).`);
+    if (!res.ok)
+      throw new ApiError(res.status, "EXPORT_ERROR", `CSV export failed (${res.status}).`);
     return res.text();
   },
   importTestCasesCsv: (token: string, projectId: string, csvText: string) =>
@@ -298,4 +291,3 @@ export const workspaceApi = {
       body: csvText,
     }),
 };
-

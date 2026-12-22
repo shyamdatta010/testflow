@@ -78,9 +78,7 @@ export function ActivityLogsPage() {
             <Badge tone="neutral">{l.action}</Badge>
             <span className="font-mono text-[11px] text-text-muted">{l.entity_type}</span>
           </div>
-          <p className="mt-1 font-mono text-[11px] text-text-muted">
-            {l.entity_id ?? "—"}
-          </p>
+          <p className="mt-1 font-mono text-[11px] text-text-muted">{l.entity_id ?? "—"}</p>
         </button>
       ),
     },
@@ -163,7 +161,11 @@ export function ActivityLogsPage() {
         open={Boolean(selected)}
         onClose={() => setSelected(null)}
         title={selected?.action ?? "Audit Event"}
-        description={selected ? `${selected.entity_type} · ${new Date(selected.created_at).toLocaleString()}` : undefined}
+        description={
+          selected
+            ? `${selected.entity_type} · ${new Date(selected.created_at).toLocaleString()}`
+            : undefined
+        }
       >
         {selected && (
           <pre className="overflow-x-auto rounded-md border border-border bg-surface p-3 font-mono text-[11px] text-text">

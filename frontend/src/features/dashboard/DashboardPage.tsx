@@ -210,7 +210,9 @@ export function DashboardPage({ health }: DashboardPageProps) {
         />
         <div className="flex items-center justify-end gap-2">
           <Badge tone={apiLive ? "pass" : "fail"}>API: {apiLive ? "Online" : "Offline"}</Badge>
-          <Badge tone={dbReady ? "pass" : "warn"}>DB: {dbReady ? "Connected" : "Pending Setup"}</Badge>
+          <Badge tone={dbReady ? "pass" : "warn"}>
+            DB: {dbReady ? "Connected" : "Pending Setup"}
+          </Badge>
         </div>
       </div>
     );
@@ -357,7 +359,15 @@ export function DashboardPage({ health }: DashboardPageProps) {
           <div className="space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-text-secondary">Status</span>
-              <Badge tone={selected.status === "passed" ? "pass" : selected.status === "skipped" ? "warn" : "fail"}>
+              <Badge
+                tone={
+                  selected.status === "passed"
+                    ? "pass"
+                    : selected.status === "skipped"
+                      ? "warn"
+                      : "fail"
+                }
+              >
                 {selected.status.toUpperCase()}
               </Badge>
             </div>

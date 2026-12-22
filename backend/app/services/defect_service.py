@@ -765,4 +765,3 @@ class DefectService:
                 )
             )
         return out
-

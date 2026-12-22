@@ -162,4 +162,3 @@ class DefectRepository:
             .limit(limit)
         )
         return [(row[0], row[1]) for row in (await self._session.execute(stmt)).all()]
-

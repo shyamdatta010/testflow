@@ -75,4 +75,3 @@ async def accept_ai_drafts(
     service: Annotated[AIGenerationService, Depends(get_ai_service)],
 ) -> AIAcceptResponse:
     return await service.accept_drafts(user=current_user, job_id=job_id, payload=payload)
-

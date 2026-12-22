@@ -28,4 +28,3 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_constraint("ck_test_steps_timeout_ms_range", "test_steps", type_="check")
     op.drop_column("test_steps", "timeout_ms")
-

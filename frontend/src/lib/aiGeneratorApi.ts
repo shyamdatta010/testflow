@@ -123,4 +123,3 @@ export const aiGeneratorApi = {
       body: JSON.stringify(payload),
     }),
 };
-

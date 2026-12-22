@@ -171,9 +171,12 @@ export const apiTestingClient = {
       expected_result: string;
     },
   ) =>
-    call<{ id: string; code: string }>(`/projects/${projectId}/api-testing/save-as-test-case`, token, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
+    call<{ id: string; code: string }>(
+      `/projects/${projectId}/api-testing/save-as-test-case`,
+      token,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    ),
 };
-

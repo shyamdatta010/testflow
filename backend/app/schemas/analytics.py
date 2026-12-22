@@ -116,4 +116,3 @@ class ActivityLogRead(BaseModel):
     entity_id: uuid.UUID | None
     metadata_json: dict[str, Any]
     created_at: datetime
-

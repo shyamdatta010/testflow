@@ -41,7 +41,9 @@ export function SettingsPage({
             <div>
               <p className="font-medium text-text">FastAPI Backend (/api/v1/health/live)</p>
               <p className="text-[11px] text-text-muted">
-                {apiUp ? `${health.live?.service} v${health.live?.version}` : (health.error ?? "Offline")}
+                {apiUp
+                  ? `${health.live?.service} v${health.live?.version}`
+                  : (health.error ?? "Offline")}
               </p>
             </div>
             <Badge tone={apiUp ? "pass" : "fail"}>{apiUp ? "Online" : "Offline"}</Badge>
@@ -82,4 +84,3 @@ export function SettingsPage({
     </div>
   );
 }
-

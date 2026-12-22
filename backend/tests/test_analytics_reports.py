@@ -277,4 +277,3 @@ async def test_analytics_exact_db_metrics_filters_pdf_csv_and_activity(
     actions = {item["action"] for item in logs["items"]}
     assert "project.created" in actions
     assert "report.generated" in actions
-

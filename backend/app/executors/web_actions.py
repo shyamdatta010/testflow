@@ -270,4 +270,3 @@ def validate_web_steps(
                     }
                 )
     return issues
-

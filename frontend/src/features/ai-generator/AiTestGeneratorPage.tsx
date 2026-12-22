@@ -124,15 +124,11 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
   }, [loadJobsAndSuites]);
 
   function toggleScenario(id: AIScenarioType) {
-    setScenarios((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    setScenarios((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
   function toggleTechnique(id: AITechnique) {
-    setTechniques((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    setTechniques((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
   function loadJobDrafts(job: AIJobDTO) {
@@ -241,13 +237,14 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
         <div>
           <h1 className="text-base font-semibold text-text">AI Test Generator</h1>
           <p className="text-xs text-text-secondary">
-            Gemini-assisted structured drafts with equivalence partitioning, boundary analysis, and human review.
+            Gemini-assisted structured drafts with equivalence partitioning, boundary analysis, and
+            human review.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="neutral">Human Review Required</Badge>
           <Badge tone={geminiConfigured ? "pass" : "warn"}>
-            Gemini Key: {geminiConfigured ? aiStatus?.model ?? "Configured" : "Not Set in .env"}
+            Gemini Key: {geminiConfigured ? (aiStatus?.model ?? "Configured") : "Not Set in .env"}
           </Badge>
         </div>
       </div>
@@ -259,10 +256,14 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-warn" />
               <div className="space-y-0.5">
                 <p className="text-xs font-medium text-text">
-                  {geminiConfigured ? "AI generation fallback notice" : "Gemini API key is not configured"}
+                  {geminiConfigured
+                    ? "AI generation fallback notice"
+                    : "Gemini API key is not configured"}
                 </p>
                 <p className="text-[11.5px] text-text-secondary">
-                  {fallbackError ?? aiStatus?.notice ?? "Core TestFlow works normally without an AI API key."}
+                  {fallbackError ??
+                    aiStatus?.notice ??
+                    "Core TestFlow works normally without an AI API key."}
                 </p>
               </div>
             </div>
@@ -337,7 +338,9 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
                 </div>
               </div>
               <div className="space-y-1.5">
-                <p className="text-[11px] font-medium text-text-secondary">Test Design Techniques</p>
+                <p className="text-[11px] font-medium text-text-secondary">
+                  Test Design Techniques
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {TECHNIQUE_OPTIONS.map((opt) => (
                     <button
@@ -360,7 +363,8 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span className="flex items-center gap-1.5 text-[11px] text-text-muted">
                 <ShieldAlert className="h-3.5 w-3.5" />
-                Never auto-executed · Backend-only key · {aiStatus?.rate_limit_requests ?? 10} req / {aiStatus?.rate_limit_window_seconds ?? 60}s
+                Never auto-executed · Backend-only key · {aiStatus?.rate_limit_requests ?? 10} req /{" "}
+                {aiStatus?.rate_limit_window_seconds ?? 60}s
               </span>
               <Button
                 variant="primary"
@@ -402,7 +406,8 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
 
             {drafts.length === 0 ? (
               <p className="p-6 text-center text-xs text-text-muted">
-                No drafts loaded. Generate new test cases above or select a completed session on the right.
+                No drafts loaded. Generate new test cases above or select a completed session on the
+                right.
               </p>
             ) : (
               <div className="divide-y divide-border">
@@ -430,7 +435,15 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-[13px] font-medium text-text">{d.title}</span>
                         <Badge tone="info">{d.scenario_type.replace("_", " ")}</Badge>
-                        <Badge tone={d.priority === "critical" ? "fail" : d.priority === "high" ? "warn" : "neutral"}>
+                        <Badge
+                          tone={
+                            d.priority === "critical"
+                              ? "fail"
+                              : d.priority === "high"
+                                ? "warn"
+                                : "neutral"
+                          }
+                        >
                           {d.priority}
                         </Badge>
                         <Badge tone="neutral">{d.category}</Badge>
@@ -450,11 +463,13 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
                         </p>
                       </div>
                       <p className="text-[11px] text-text-muted">
-                        <strong className="text-text-secondary">Expected:</strong> {d.expected_result}
+                        <strong className="text-text-secondary">Expected:</strong>{" "}
+                        {d.expected_result}
                       </p>
                       {d.analysis_note && (
                         <p className="text-[11px] text-text-muted">
-                          <strong className="text-text-secondary">Analysis Note:</strong> {d.analysis_note}
+                          <strong className="text-text-secondary">Analysis Note:</strong>{" "}
+                          {d.analysis_note}
                         </p>
                       )}
                       {d.steps.length > 0 && (
@@ -556,7 +571,9 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
               <Input
                 label="Preconditions"
                 value={editingDraft.preconditions}
-                onChange={(e) => setEditingDraft({ ...editingDraft, preconditions: e.target.value })}
+                onChange={(e) =>
+                  setEditingDraft({ ...editingDraft, preconditions: e.target.value })
+                }
               />
               <Input
                 label="Input Data"
@@ -568,7 +585,9 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
               label="Expected Result"
               rows={2}
               value={editingDraft.expected_result}
-              onChange={(e) => setEditingDraft({ ...editingDraft, expected_result: e.target.value })}
+              onChange={(e) =>
+                setEditingDraft({ ...editingDraft, expected_result: e.target.value })
+              }
             />
             <div className="grid grid-cols-2 gap-3">
               <Select

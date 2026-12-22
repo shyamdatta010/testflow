@@ -237,14 +237,36 @@ export function AnalyticsPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="px-4 pt-4 pb-3">
-          <p className="mb-2 text-xs font-medium text-text">Test Execution Trends (Pass / Fail / Skip)</p>
+          <p className="mb-2 text-xs font-medium text-text">
+            Test Execution Trends (Pass / Fail / Skip)
+          </p>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={summary?.execution_trends ?? []} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+              <BarChart
+                data={summary?.execution_trends ?? []}
+                margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+              >
                 <CartesianGrid stroke="#1f1f22" vertical={false} />
-                <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: "#71717a", fontSize: 11 }} />
-                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#71717a", fontSize: 11 }} />
-                <Tooltip contentStyle={{ backgroundColor: "#18181a", border: "1px solid #27272a", borderRadius: 6, fontSize: 12 }} />
+                <XAxis
+                  dataKey="date"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#71717a", fontSize: 11 }}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#71717a", fontSize: 11 }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#18181a",
+                    border: "1px solid #27272a",
+                    borderRadius: 6,
+                    fontSize: 12,
+                  }}
+                />
                 <Bar dataKey="passed" stackId="a" fill="#22a04f" />
                 <Bar dataKey="skipped" stackId="a" fill="#e9a119" />
                 <Bar dataKey="failed" stackId="a" fill="#d02c2b" />
@@ -258,11 +280,31 @@ export function AnalyticsPage() {
           <p className="mb-2 text-xs font-medium text-text">Defects by Severity</p>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={summary?.defects_by_severity ?? []} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+              <BarChart
+                data={summary?.defects_by_severity ?? []}
+                margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+              >
                 <CartesianGrid stroke="#1f1f22" vertical={false} />
-                <XAxis dataKey="severity" axisLine={false} tickLine={false} tick={{ fill: "#71717a", fontSize: 11 }} />
-                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#71717a", fontSize: 11 }} />
-                <Tooltip contentStyle={{ backgroundColor: "#18181a", border: "1px solid #27272a", borderRadius: 6, fontSize: 12 }} />
+                <XAxis
+                  dataKey="severity"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#71717a", fontSize: 11 }}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#71717a", fontSize: 11 }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#18181a",
+                    border: "1px solid #27272a",
+                    borderRadius: 6,
+                    fontSize: 12,
+                  }}
+                />
                 <Bar dataKey="count" fill="#2063ef" radius={[4, 4, 0, 0]} maxBarSize={42} />
               </BarChart>
             </ResponsiveContainer>
@@ -270,16 +312,45 @@ export function AnalyticsPage() {
         </Card>
 
         <Card className="px-4 pt-4 pb-3 lg:col-span-2">
-          <p className="mb-2 text-xs font-medium text-text">Project Quality Comparison (Pass Rate % & Open Defects)</p>
+          <p className="mb-2 text-xs font-medium text-text">
+            Project Quality Comparison (Pass Rate % & Open Defects)
+          </p>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={summary?.project_quality_trends ?? []} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>
+              <LineChart
+                data={summary?.project_quality_trends ?? []}
+                margin={{ top: 8, right: 16, left: -12, bottom: 0 }}
+              >
                 <CartesianGrid stroke="#1f1f22" vertical={false} />
-                <XAxis dataKey="project_key" axisLine={false} tickLine={false} tick={{ fill: "#71717a", fontSize: 11 }} />
+                <XAxis
+                  dataKey="project_key"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#71717a", fontSize: 11 }}
+                />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: "#71717a", fontSize: 11 }} />
-                <Tooltip contentStyle={{ backgroundColor: "#18181a", border: "1px solid #27272a", borderRadius: 6, fontSize: 12 }} />
-                <Line type="monotone" dataKey="pass_rate" name="Pass Rate %" stroke="#22a04f" strokeWidth={2} />
-                <Line type="monotone" dataKey="open_defects" name="Open Defects" stroke="#d02c2b" strokeWidth={2} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#18181a",
+                    border: "1px solid #27272a",
+                    borderRadius: 6,
+                    fontSize: 12,
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="pass_rate"
+                  name="Pass Rate %"
+                  stroke="#22a04f"
+                  strokeWidth={2}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="open_defects"
+                  name="Open Defects"
+                  stroke="#d02c2b"
+                  strokeWidth={2}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>

@@ -85,7 +85,12 @@ async function call<T>(path: string, token: string | null, init: RequestInit = {
 export const webAutomationApi = {
   getActionCatalog: (token: string | null) =>
     call<WebActionCatalog>("/web-automation/actions", token),
-  validateSteps: (token: string, projectId: string, steps: ApiTestStep[], environmentUrl?: string) =>
+  validateSteps: (
+    token: string,
+    projectId: string,
+    steps: ApiTestStep[],
+    environmentUrl?: string,
+  ) =>
     call<WebValidateResponse>(`/projects/${projectId}/web-automation/validate`, token, {
       method: "POST",
       body: JSON.stringify({
@@ -117,4 +122,3 @@ export const webAutomationApi = {
       body: JSON.stringify(payload),
     }),
 };
-

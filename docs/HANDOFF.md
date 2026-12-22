@@ -4,7 +4,8 @@
 
 **Last Updated:** `2026-12-22`  
 **Project Root:** `C:\Users\shyam\.gemini\antigravity\scratch\testflow`  
-**Current Version:** `1.0.0` (Demo & Local Deployment Ready)
+**Current Version:** `1.0.0` (Demo & Local Deployment Ready)  
+**GitHub Remote:** https://github.com/shyamdatta010/testflow (**Private**, `main` @ `9dd22d1`)
 
 ---
 
@@ -105,7 +106,7 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 - **Minor polish:** Revoke blob URLs on page unmount in screenshot preview modals; `smoke.log` file stayed empty during quiet smoke run because no WARNING/ERROR fired on root logger.
 
 ## 14. Current Blockers
-- **Host tooling:** Git for Windows (`git init`), Docker Desktop (WSL 2), and PostgreSQL 16/17 are not yet installed on the developer's Windows 11 laptop.
+- **Host tooling:** Git for Windows (local clone/push), Docker Desktop (WSL 2), and PostgreSQL 16/17 are not yet installed locally (initial 244-file upload was pushed via GitHub REST Git Data API).
 - **Optional AI live call:** No `GEMINI_API_KEY` configured in local `.env` (core platform works 100% without it; demo credentials are documented solely in `docs/DEPLOYMENT.md` — never here).
 
 ## 15. Security Concerns (Residual / Production Deployment)
@@ -117,7 +118,7 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 
 ## 16. Decisions Requiring User Approval
 1. **Install local host tools?** Confirm whether to install Git for Windows, Docker Desktop (WSL 2), or native PostgreSQL 16/17 for live container/migration verification and `git init`.
-2. **Public/cloud deployment or GitHub push?** Currently **local-only** per user constraint; approve explicitly before any remote push or public hosting.
+2. **Public/cloud deployment or repo visibility?** GitHub repo `shyamdatta010/testflow` is **private**; approve explicitly before making public or deploying externally.
 3. **SRS delta sign-off:** Confirm whether to keep 3 roles (`QA-BUG-006`) and CSV import/export (`QA-BUG-007`) as final academic scope or schedule changes.
 4. **Live Gemini key / AI test run:** Optional — confirm if you want to configure a key locally to test live Gemini generation.
 

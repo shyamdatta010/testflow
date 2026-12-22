@@ -67,9 +67,7 @@ class AIGenerationService:
         if not allowed:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=(
-                    f"AI generation rate limit reached. Try again in {retry_after} second(s)."
-                ),
+                detail=(f"AI generation rate limit reached. Try again in {retry_after} second(s)."),
                 headers={"Retry-After": str(retry_after)},
             )
 
@@ -272,4 +270,3 @@ class AIGenerationService:
             metadata={"reason": error_message[:200]},
         )
         await self._session.commit()
-

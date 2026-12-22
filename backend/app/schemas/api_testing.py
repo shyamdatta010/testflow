@@ -144,4 +144,3 @@ class SaveAsTestCaseRequest(BaseModel):
     body: Any | None = None
     assertions: list[ApiAssertionRule] = Field(default_factory=list)
     expected_result: str = Field(default="All API assertions pass.", max_length=2000)
-

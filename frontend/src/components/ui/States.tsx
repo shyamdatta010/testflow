@@ -107,13 +107,12 @@ export function PreviewDataBanner({
       <div className="flex items-center gap-2">
         <Database className="h-3.5 w-3.5 shrink-0 text-status-warn" aria-hidden="true" />
         <span>
-          <strong className="font-medium text-text">Temporary Preview Data:</strong>{" "}
-          {moduleName} uses isolated mock data from{" "}
-          <code className="font-mono text-text">src/mocks/mockData.ts</code> until backend APIs
-          ship in {phase}.
+          <strong className="font-medium text-text">Temporary Preview Data:</strong> {moduleName}{" "}
+          uses isolated mock data from{" "}
+          <code className="font-mono text-text">src/mocks/mockData.ts</code> until backend APIs ship
+          in {phase}.
         </span>
       </div>
     </div>
   );
 }
-

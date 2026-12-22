@@ -607,7 +607,14 @@ export const MOCK_WEB_STEPS: WebTestStep[] = [
     value: "••••••••",
     expected: "",
   },
-  { id: "s4", order: 4, action: "click", selector: 'button[type="submit"]', value: "", expected: "" },
+  {
+    id: "s4",
+    order: 4,
+    action: "click",
+    selector: 'button[type="submit"]',
+    value: "",
+    expected: "",
+  },
   {
     id: "s5",
     order: 5,
@@ -800,4 +807,3 @@ export const DEFECT_TRANSITIONS: Record<DefectItem["status"], DefectItem["status
   closed: ["reopened"],
   reopened: ["in_progress"],
 };
-

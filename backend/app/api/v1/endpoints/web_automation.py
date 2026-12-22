@@ -162,4 +162,3 @@ async def execute_web_automation_case(
         browser=payload.browser,
     )
     return TestRunRead.model_validate(run)
-

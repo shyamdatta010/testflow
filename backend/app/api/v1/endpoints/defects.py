@@ -224,4 +224,3 @@ async def delete_defect_attachment(
 ) -> Response:
     await service.delete_attachment(user=current_user, attachment_id=attachment_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
