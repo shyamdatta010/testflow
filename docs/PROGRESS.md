@@ -4,6 +4,16 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-22 — Phase 12 Baseline Environment & Repository Verification (Cycle 2)
+- Saved all **17 permanent Cycle 2 engineering rules** in `AGENTS.md`.
+- Inspected Windows 11 host (`Build 26300`, `12` logical cores, `15.71 GB` RAM / `6.72 GB` free, `C:` `54.08 GB` free, `D:` `209.43 GB` free): `node v22.1.0`, `npm 10.7.0`, `python 3.12.10`, `uv 0.12.10`, `winget`, `gh`, and Chrome ready; **`git`, WSL 2 (`wsl --install`), Docker Desktop, and PostgreSQL (`psql`) missing** (awaiting user approval before installing).
+- Verified live GitHub remote (`2a387b1`, CI Run `51125881358` green, `244` remote = `244` local blobs, `0` secrets, `ONLY_LOCAL=[]`, `ONLY_REMOTE=[]`; only `AGENTS.md` had real content diff prior to Phase 12 doc checkpoint; 9 files differed only by CRLF/LF).
+- Verified zero-Docker SQLite demo remains live & healthy (`:8001` `200`, `:8000/api/v1/health/live` `200`, `:8000/api/v1/health/ready` `200`, `localhost:5173` `200`, `19` SQLite tables intact).
+- Created [ENVIRONMENT_VERIFICATION.md](ENVIRONMENT_VERIFICATION.md) with official links, `winget` commands, safe non-destructive `git reset --mixed origin/main` attach instructions, and Docker/PG16 checklist honestly marked **BLOCKED**.
+- Reconciled all stale lines in `docs/HANDOFF.md` (CI Run `51125881358`, removed pending CI contradiction, fixed §16 & footer formatting).
+
+---
+
 ## 2026-12-22 — UX Icon Swap (`TestCasesPage`) & Demo Seed Regression Fix
 - Swapped CSV button icons in `frontend/src/features/test-cases/TestCasesPage.tsx`: `Import CSV` now uses `Download` (data into app), `Export CSV` now uses `Upload` (data out of app) (`UX-001`).
 - Fixed `@testflow.local` → `@demo.testflow.org` and restored `_ensure_sqlite_schema()` in `backend/scripts/seed_demo.py`, cleaned `scripts/start-demo.ps1` and `docs/DEPLOYMENT.md` (`DEMO-001`).

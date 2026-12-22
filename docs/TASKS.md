@@ -13,7 +13,7 @@
 - [x] `T-004b` Upgrade `docs/SRS.md` to full IEEE 29148-inspired specification (`FR-001`–`FR-044`, `NFR-001`–`NFR-017`, MoSCoW, UCs, ACs, RTM, Feasibility, Risks).
 - [x] `T-005` Archive reference GUI image (`design/reference-gui.jpg`, `docs/assets/reference-gui.jpg`) and lock exact theme tokens in `docs/GUI_GUIDELINES.md`.
 - [x] `T-005b` Complete modular monolith architecture (`docs/ARCHITECTURE.md v1.0.0`), 16 Mermaid diagrams in `diagrams/`, dependency matrix, security boundaries & `ADR-008`/`ADR-009`.
-- [!] `T-006` Install **Git for Windows**, run `git init`, and push to GitHub remote. *(Blocked: `git` not installed on host)*
+- [!] `T-006` Install **Git for Windows** and safely attach local workspace to existing `origin/main` via `git reset --mixed origin/main`. *(Remote already exists @ `2a387b1`; blocked on `git` install approval)*
 - [!] `T-007` Install **Docker Desktop (WSL 2)** or native **PostgreSQL 16/17**. *(Blocked: `docker` and `psql` not installed on host)*
 - [x] `T-008` Server-generated PDF report export implemented via pure-Python ReportLab (`0007_report_format_pdf.py`).
 
@@ -85,3 +85,10 @@
 - [ ] `T-112` Add scheduled cron runs (`FR-026`) and SSE log streaming (`FR-043`).
 - [ ] `T-113` Replace in-process async runner & rate limiters with Redis + Celery / PostgreSQL `SKIP LOCKED`.
 - [ ] `T-114` Install `pip-audit` & `@vitest/coverage-v8` in CI; add Firefox/WebKit support.
+
+## Phase 12: Environment & Deployment Verification (Cycle 2)
+- [x] `T-120` Inspect Windows 11 tools, OS/RAM/CPU/disk, Playwright Chromium, WSL 2, and local-vs-remote GitHub diff.
+- [x] `T-121` Verify zero-Docker SQLite demo stays live (`:5173`, `:8000`, `:8001`, `19` tables).
+- [x] `T-122` Create `docs/ENVIRONMENT_VERIFICATION.md` with official links, install commands, safe Git attach procedure & honest blockers.
+- [!] `T-123` Install Git for Windows, WSL 2 (+ reboot), and Docker Desktop. *(Awaiting user approval)*
+- [!] `T-124` Build Docker images, start PostgreSQL 16, run Alembic `0001→0008`, inspect tables/indexes, run `EXPLAIN ANALYZE`, verify Docker backup/restore & prod smoke tests. *(Blocked on `T-123`)*

@@ -5,7 +5,7 @@
 **Last Updated:** `2026-12-22`  
 **Project Root:** `C:\Users\shyam\.gemini\antigravity\scratch\testflow`  
 **Current Version:** `1.0.0` (Demo & Local Deployment Ready)  
-**GitHub Remote:** https://github.com/shyamdatta010/testflow (**Public**, `main` — CI Run `51119600079` green)
+**GitHub Remote:** https://github.com/shyamdatta010/testflow (**Public**, `main` @ `2a387b1` — CI Run `51125881358` green)
 
 ---
 
@@ -50,9 +50,10 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 - Multi-browser Playwright support (`firefox`, `webkit` — Chromium active only).
 - Requirements traceability table (needed before computing real `requirements_coverage`).
 - Durable distributed worker queue (Redis/Celery or PostgreSQL `SKIP LOCKED`) & Redis-backed rate limiters for multi-worker scaling.
-- Host-dependent validation: live PostgreSQL `alembic upgrade head` & `EXPLAIN ANALYZE`, Docker image builds, GitHub Actions CI run.
+- Host-dependent validation (Phase 12 — blocked pending user install approval): Git for Windows, WSL 2, Docker Desktop image builds, live PostgreSQL 16 `alembic upgrade head` (`0001→0008`), `EXPLAIN ANALYZE`, and Docker PG backup/restore.
 
-## 7. Files Created (Recent Session: Demo, Deployment & Academic Docs)
+## 7. Files Created (Recent Session: Demo, Deployment, Academic & Phase 12 Docs)
+- `docs/ENVIRONMENT_VERIFICATION.md`
 - `backend/scripts/seed_demo.py`, `backend/docker-entrypoint.sh`, `backend/.dockerignore`, `frontend/.dockerignore`
 - `docker-compose.prod.yml`, `.env.production.example`
 - `scripts/install.ps1`, `scripts/migrate.ps1`, `scripts/start-demo.ps1`, `scripts/start-prod-local.ps1`, `scripts/backup.ps1`, `scripts/restore.ps1`
@@ -83,7 +84,7 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 ## 11. Commands Executed (Latest Verification Cycle)
 - PowerShell parser validation across `scripts/*.ps1`
 - YAML validation (`yaml.safe_load`) on `docker-compose.yml` & `docker-compose.prod.yml`
-- `uv run --no-sync ruff check app tests demo_target scripts`
+- `uv run --no-sync ruff check .` & `uv run --no-sync ruff format --check .` (`98` files)
 - `uv run --no-sync mypy app`
 - `uv run --no-sync pytest --cov=app --cov-report=term-missing`
 - `npm run lint`, `npm run test`, `npm run build`, `npm audit --omit=dev --json`
@@ -91,8 +92,10 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 - Live production-mode smoke test (`APP_ENV=production`, `demo_target` `:8001` + backend `:8000` + `vite preview` `:5173`) + Playwright screenshot capture
 - Repo metrics & doc integrity check (`PROJECT_REPORT.md` 26 sections / 6 images, `VIVA_QA.md` 50 questions)
 
-## 12. Actual Test Results (Audits Synced `2026-12-22`)
-- **GitHub Actions CI (`ubuntu-latest`):** Run `51119600079` (`74f7add`) — `Backend` & `Frontend` both **`success`**
+## 12. Actual Test Results (Phase 12 Baseline `2026-12-22`)
+- **GitHub Actions CI (`ubuntu-latest`):** Run `51125881358` (`2a387b1`) — `Backend` & `Frontend` both **`success`** (also `d11825d` / `74f7add` green)
+- **Local SQLite Demo Health:** `demo_target` `:8001/health` `200`, `/health/live` `200`, `/health/ready` `200`, `localhost:5173` `200`, `19` SQLite tables intact
+- **Local vs Remote Tree:** `244` remote = `244` local blobs (`ONLY_LOCAL=[]`, `ONLY_REMOTE=[]`; `AGENTS.md` + Phase 12 docs updated)
 - **Backend Ruff:** `0` errors (`All checks passed!`)
 - **Backend mypy:** `0` errors across `73` source files
 - **Backend Pytest & Coverage:** **`43 passed, 10 warnings in 29.48s`** · **`71.9%` coverage (`3,153 / 4,388` statements)**
@@ -110,6 +113,7 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 - **Minor polish:** Revoke blob URLs on page unmount in screenshot preview modals; `smoke.log` file stayed empty during quiet smoke run because no WARNING/ERROR fired on root logger.
 
 ## 14. Current Blockers
+- **Phase 12 Docker/PG/Git blocked on host installs:** `git`, `wsl --install` (WSL 2), `docker` (Docker Desktop), and `psql` are missing (see `docs/ENVIRONMENT_VERIFICATION.md`). RAM `15.71 GB` (`6.72 GB` free), `C:` `54.08 GB` free, `D:` `209.43 GB` free.
 - **Host tooling:** Git for Windows (local clone/push), Docker Desktop (WSL 2), and PostgreSQL 16/17 are not yet installed locally (initial 244-file upload was pushed via GitHub REST Git Data API).
 - **Optional AI live call:** No `GEMINI_API_KEY` configured in local `.env` (core platform works 100% without it; demo credentials are documented solely in `docs/DEPLOYMENT.md` — never here).
 
@@ -122,15 +126,14 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 
 ## 16. Decisions Requiring User Approval
 1. **Install local host tools?** Confirm whether to install Git for Windows, Docker Desktop (WSL 2), or native PostgreSQL 16/17 for live container/migration verification and `git init`.
-2. **Public/cloud deployment or repo visibility?** GitHub repo `shyamdatta010/testflow` is **public**; approve explicitly before or deploying externally.
+2. **Public/cloud deployment or repo visibility?** GitHub repo `shyamdatta010/testflow` is **public**; approve explicitly before changing visibility or deploying externally.
 3. **SRS delta sign-off:** Confirm whether to keep 3 roles (`QA-BUG-006`) and CSV import/export (`QA-BUG-007`) as final academic scope or schedule changes.
 4. **Live Gemini key / AI test run:** Optional — confirm if you want to configure a key locally to test live Gemini generation.
 
 ## 17. Recommended Next Task
-1. **For Viva Preparation:** Review [docs/PROJECT_REPORT.md](PROJECT_REPORT.md) and rehearse [docs/VIVA_QA.md](VIVA_QA.md) while running `.\scripts\start-demo.ps1 -SkipBuild` for a live walkthrough (Login → Dashboard → Project Details → Test Execution → API Testing → Web Automation → 7-state Kanban Bug Tracker → AI Offline Fallback → Analytics & PDF Report export).
-2. **Optional Technical Next Step:** Once Git + Docker Desktop are installed, run `git init`, `scripts\start-prod-local.ps1 -WithDemoTarget -SeedDemo`, and live PostgreSQL `EXPLAIN ANALYZE` against `0008_perf_indexes`.
+1. **Approve Host Installs (Phase 12):** Install Git for Windows, WSL 2 (+ reboot), and Docker Desktop (see [ENVIRONMENT_VERIFICATION.md](ENVIRONMENT_VERIFICATION.md) for exact `winget` commands & official links).
+2. **Complete Phase 12 Verification:** Safely attach local folder to `origin/main` via `git reset --mixed origin/main`, build Docker images, start PostgreSQL 16, run Alembic `0001→0008`, run `EXPLAIN ANALYZE`, verify Docker backup/restore & prod smoke tests, then create a verified local Git checkpoint.
 
 ---
 
-*Note for AI assistants: On Windows, avoid parallel `edit_file` calls on existing files (line-duplication splice issue observed earlier); prefer clean single-file scripts with UTF-8 `
-` line endings. Also pass `--no-sync` to `uv run` when offline.*
+*Note for AI assistants: On Windows, avoid parallel `edit_file` calls on existing files (line-duplication splice issue observed earlier); prefer clean single-file scripts with UTF-8 LF line endings. Also pass `--no-sync` to `uv run` when offline.*
