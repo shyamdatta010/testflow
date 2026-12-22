@@ -47,3 +47,14 @@
 5. **Development `SECRET_KEY` fallback:** Guarded in `production` mode (`SEC-004`), but ensure `.env` sets a strong random 32+ char key on every deployed host.
 6. **Three-role vs four-role RBAC delta (`QA-BUG-006`):** Add read-only `viewer` enforcement if required by the final SRS sign-off.
 
+---
+
+## 4. `v1.0.0` Deployment & Public Repository Verification Update (2026-12-22)
+
+- **Production OpenAPI Docs Disabled:** `backend/app/main.py` disables `/docs`, `/redoc`, and `/openapi.json` (`404`) when `APP_ENV=production` and `APP_DEBUG=false` (verified in live production smoke test).
+- **Non-Root Container Hardening:** `backend/Dockerfile` executes as unprivileged user `testflow`; `docker-compose.prod.yml` binds PostgreSQL strictly to `127.0.0.1:5432` and applies memory limits and JSON log rotation.
+- **Nginx Reverse Proxy Headers:** `frontend/nginx.conf` mirrors `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and enforces `client_max_body_size 6m`.
+- **Enhanced Logging Redaction:** `backend/app/core/logging.py` supports structured JSON logs (`LOG_FORMAT=json`), rotating files (`5 MiB × 5`), and redacts credential-like patterns in both `record.msg` and formatted `record.args` / exception tracebacks.
+- **Demo Account Email Standard:** Updated `seed_demo.py` from RFC 6762 `.local` to `@demo.testflow.org` so Pydantic `EmailStr` validation stays strict without bypassing RFC rules.
+- **Public GitHub Secret Scan:** Repository `shyamdatta010/testflow` (`main`, public) verified clean prior to upload and publication — **`0` secret hits** across all `244` tracked files, `.env`/`.env.production`/`backups/`/`backend/logs/`/`*.db` excluded via `.gitignore`.
+- **GitHub Actions CI:** Run [`51119600079`](https://github.com/shyamdatta010/testflow/actions/runs/51119600079) (`74f7add`) passed both Backend and Frontend checks on `ubuntu-latest`.

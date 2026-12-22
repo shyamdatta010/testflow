@@ -2,8 +2,8 @@
 
 **Audit Date:** 2026-12-22  
 **Auditor Role:** Independent Senior QA Engineer  
-**Audited Baseline:** `TF-SRS-001 v1.0.0`, Alembic Head `0007_report_format_pdf` (19 tables), Frontend Production Build `dist/`  
-**Overall QA Verdict:** **CONDITIONAL PASS (Ready for University Viva & Demo; Minor Backlog Items Documented)**
+**Audited Baseline:** `TF-SRS-001 v1.0.0`, App `v1.0.0`, Alembic Head `0008_perf_indexes` (19 tables), Public Repo `shyamdatta010/testflow` (`main` @ `74f7add`)  
+**Overall QA Verdict:** **PASS — Demo, Viva & CI Ready (Minor SRS/Host Backlog Items Documented)**
 
 > **Integrity Statement:** Every test count, coverage percentage, latency figure, and defect listed in this report was produced directly by executing real tools in this session (`pytest`, `pytest-cov`, `ruff`, `mypy`, `alembic`, `tsc`, `eslint`, `vitest`, `vite build`, and headless Chrome `Playwright`). Zero results or coverage figures were fabricated.
 
@@ -13,17 +13,20 @@
 
 | Gate / Check | Command Executed | Result |
 | :--- | :--- | :---: |
-| Backend Static Lint | `uv run ruff check app tests demo_target` | **PASS** (`0` errors after QA fixes; down from `15`) |
+| Backend Static Lint & Format | `uv run ruff check .` & `ruff format --check .` | **PASS** (`0` errors, `98` files formatted) |
 | Backend Strict Types | `uv run mypy app` | **PASS** (`0` errors in `73` source files; down from `1`) |
-| Backend Schema DDL | `uv run alembic upgrade head --sql` | **PASS** (`0001` → `0007_report_format_pdf`, `19` tables) |
-| Backend Test Suite | `uv run pytest --cov=app -v` | **PASS** (`40 passed, 0 failed, 7 warnings in 31.21s`) |
-| Backend Code Coverage | `pytest-cov` (`coverage.json`) | **`71.9%` (`3,100 / 4,309` statements; displayed `72%`)** |
+| Backend Schema DDL | `uv run alembic upgrade head --sql` | **PASS** (`0001` → `0008_perf_indexes`, `19` tables) |
+| Backend Test Suite | `uv run --no-sync pytest --cov=app` | **PASS** (`43 passed, 0 failed, 10 warnings in 29.48s`) |
+| Backend Code Coverage | `pytest-cov` | **`71.9%` (`3,153 / 4,388` statements; displayed `72%`)** |
 | Static Security Scan | `scratch/qa_static_scan.py` | **PASS** (`0` unsafe `eval`/`exec`/`subprocess`/SQLi sinks; `0` hardcoded secrets) |
 | Frontend Types & Lint | `npx tsc -b --noEmit; npm run lint` | **PASS** (`0` TypeScript errors, `0` ESLint errors) |
 | Frontend Unit Tests | `npm run test` (`vitest run`) | **PASS** (`6 passed, 0 failed` in `5.53s`) |
-| Frontend Production Build | `npm run build` (`tsc -b && vite build`) | **PASS** (`dist/assets/index-Dl5laEcn.js` `940.99 kB` — chunk warning logged) |
+| Frontend Production Build | `npm run build` (`tsc -b && vite build`) | **PASS** (`310.65 kB` initial JS / `96.16 kB` gzip; `0` warnings) |
 | Frontend JS Coverage | `@vitest/coverage-v8` | **NOT MEASURED** (package not installed on host — noted in Limitations) |
-| Live Browser UI / A11y / Mock Audit | `Playwright` + System Chrome (`15` routes × `3` viewports) | **PARTIAL PASS** (Desktop & Tablet `0` overflows; Mobile `390×844` `+9px` overflow; `0` console/page errors; `0` mock leaks; `0` unlabeled buttons) |
+| Live Browser UI / A11y / Mock Audit | `Playwright` + System Chrome (`15` routes × `3` viewports) | **PASS** (`0` overflows across Desktop/Tablet/Mobile; `0` console/page errors; `0` mock leaks; `0` unlabeled buttons) |
+| Dependency Audit (Prod) | `npm audit --omit=dev --json` | **PASS** (`0` vulnerabilities / `47` prod packages) |
+| GitHub Actions CI (`ubuntu-latest`) | Run `51119600079` (`74f7add`) | **PASS** (`Backend` & `Frontend` both `success`) |
+| Production Smoke Test | `APP_ENV=production`, `APP_DEBUG=false`, `demo_target` + backend + `vite preview` | **PASS** (`/health` `200`, `/health/live` `200`, `/health/ready` `200`, `/docs` `404`, `0` console/page errors) |
 
 ---
 
@@ -98,7 +101,7 @@
 
 ## 5. Measured Backend Code Coverage (`pytest-cov`)
 
-**Overall Total:** **`71.9%` (`3,100 / 4,309` statements; `1,209` missed)**
+**Overall Total:** **`71.9%` (`3,153 / 4,388` statements; `1,235` missed)** *(measured across all 43 tests)*
 
 ### Highest-Coverage Core / Security Modules
 | Module | Statements | Missed | Coverage |
@@ -106,9 +109,9 @@
 | `app/executors/api_executor.py` | 26 | 0 | **100.0%** |
 | `app/services/defect_state_machine.py` | 26 | 0 | **100.0%** |
 | `app/core/security.py` | 36 | 1 | **97.2%** |
-| `app/services/report_exporter.py` | 95 | 3 | **96.8%** |
+| `app/services/report_exporter.py` | 98 | 3 | **97.0%** |
 | `app/core/exceptions.py` | 38 | 2 | **94.7%** |
-| `app/services/ai_rate_limiter.py` | 22 | 2 | **90.9%** |
+| `app/services/ai_rate_limiter.py` | 22 | 1 | **95.0%** |
 | `app/executors/url_guard.py` | 56 | 7 | **87.5%** |
 | `app/executors/http_runner.py` | 143 | 18 | **87.4%** |
 | `app/executors/web_executor.py` | 184 | 31 | **83.2%** |
@@ -137,24 +140,23 @@
 | `QA-BUG-002` | **High** | **P1** | Data Integrity (`NFR-009`) | `AppShell.tsx` still imported `MOCK_PROJECTS` & `MOCK_AI_HISTORY` and displayed hardcoded `"Storefront Web App"` on `/`. | **FIXED** (Verified `0` mock leaks in Playwright audit) |
 | `QA-BUG-003` | **Medium** | **P2** | Maintainability | `mypy` `[no-redef]` error on shadowed `pid` variable in `analytics_service.py:238`. | **FIXED** (`mypy` 0 errors / 73 files) |
 | `QA-BUG-004` | **Low** | **P3** | Code Quality | `15` Ruff warnings (`E501` line lengths + `SIM117` nested `with` in `http_runner.py`). | **FIXED** (`ruff` 0 errors across `app`, `tests`, `demo_target`) |
-| `QA-BUG-005` | **Low** | **P3** | Performance | Single JS production chunk (`940.99 kB` > `500 kB` Vite threshold). Recommend `React.lazy()` route code splitting. | **OPEN** (Optimization backlog) |
+| `QA-BUG-005` | **Low** | **P3** | Performance | Single JS production chunk (`940.99 kB` > `500 kB` Vite threshold). | **FIXED** (`React.lazy()` split → `310.65 kB`, `0` warnings; `PERF-003`) |
 | `QA-BUG-006` | **Medium** | **P2** | SRS Alignment (`RBAC`) | SRS §8 defines `Admin`, `QA Lead`, `Tester`, `Viewer` (read-only). Implementation uses `admin`, `tester`, `developer` and allows any project member to edit/delete project cases and defects. | **OPEN** (Documented architecture delta) |
 | `QA-BUG-007` | **Low** | **P3** | SRS Alignment (`FR-016`) | CSV import/export implemented instead of JSON import/export. | **OPEN** (Documented alternate format) |
 | `QA-BUG-008` | **Low** | **P4** | Environment | Local host lacks `git`, `docker`, `psql`, Firefox/WebKit binaries, and `@vitest/coverage-v8`. | **OPEN** (External prerequisite) |
-| `QA-BUG-009` | **Medium** | **P3** | Usability / Mobile | Mobile viewport (`390×844`) exhibits `+9px` horizontal overflow (`scrollWidth: 399`) across the 13 authenticated-shell routes because the `240px` sidebar stays expanded by default on small screens. Desktop (`1440×900`) and Tablet (`768×1024`) pass with `0` overflows. | **OPEN** (Collapse sidebar by default below `768px`) |
+| `QA-BUG-009` | **Medium** | **P3** | Usability / Mobile | Mobile viewport (`390×844`) exhibited `+9px` horizontal overflow with sidebar expanded by default. | **FIXED** (Default collapsed below `768px`; `0` overflows across all 15 routes × 3 viewports; `PERF-004`) |
 
 ---
 
 ## 7. Non-Blocking Warnings Logged
 - `PytestCollectionWarning`: `TestRun` and `TestResult` SQLAlchemy ORM classes start with `Test`, causing Pytest to log a harmless collection skip warning.
 - `DeprecationWarning`: `httpx` emits 4 deprecation notices on per-request `cookies=<...>` inside `test_auth_and_projects.py`.
-- `Rollup` warning: single JS bundle exceeds `500 kB` (`QA-BUG-005`).
 
 ---
 
 ## 8. Recommendations for Final Hardening (Before Production / Viva)
 1. **Install Docker Desktop (WSL 2) + Git for Windows** and execute `docker compose up -d db` → `uv run alembic upgrade head` against live PostgreSQL 16/17.
-2. **Collapse sidebar automatically on `< 768px` viewports** inside `AppShell.tsx` to eliminate the `+9px` mobile overflow (`QA-BUG-009`).
-3. **Add `React.lazy()` code splitting** on heavy pages (`AnalyticsPage`, `ApiTestingPage`, `WebAutomationPage`) to bring the initial JS chunk under `500 kB` (`QA-BUG-005`).
+2. *(Completed)* Sidebar now collapses automatically below `768px` (`QA-BUG-009` / `PERF-004`).
+3. *(Completed)* All 16 routes use `React.lazy()` code splitting (`QA-BUG-005` / `PERF-003`).
 4. **Enable `concurrency = ["greenlet", "thread"]`** in `coverage` config and install `@vitest/coverage-v8` for complete async Python + JS coverage reporting.
 5. **Either add read-only `Viewer` role checks** or update SRS §8 to reflect the final 3-role (`admin`, `tester`, `developer`) model before supervisor sign-off (`QA-BUG-006`).

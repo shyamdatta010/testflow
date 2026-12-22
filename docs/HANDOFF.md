@@ -5,7 +5,7 @@
 **Last Updated:** `2026-12-22`  
 **Project Root:** `C:\Users\shyam\.gemini\antigravity\scratch\testflow`  
 **Current Version:** `1.0.0` (Demo & Local Deployment Ready)  
-**GitHub Remote:** https://github.com/shyamdatta010/testflow (**Private**, `main` @ `9dd22d1`)
+**GitHub Remote:** https://github.com/shyamdatta010/testflow (**Public**, `main` — CI Run `51119600079` green)
 
 ---
 
@@ -88,7 +88,8 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 - Live production-mode smoke test (`APP_ENV=production`, `demo_target` `:8001` + backend `:8000` + `vite preview` `:5173`) + Playwright screenshot capture
 - Repo metrics & doc integrity check (`PROJECT_REPORT.md` 26 sections / 6 images, `VIVA_QA.md` 50 questions)
 
-## 12. Actual Test Results
+## 12. Actual Test Results (Audits Synced `2026-12-22`)
+- **GitHub Actions CI (`ubuntu-latest`):** Run `51119600079` (`74f7add`) — `Backend` & `Frontend` both **`success`**
 - **Backend Ruff:** `0` errors (`All checks passed!`)
 - **Backend mypy:** `0` errors across `73` source files
 - **Backend Pytest & Coverage:** **`43 passed, 10 warnings in 29.48s`** · **`71.9%` coverage (`3,153 / 4,388` statements)**
@@ -118,7 +119,7 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 
 ## 16. Decisions Requiring User Approval
 1. **Install local host tools?** Confirm whether to install Git for Windows, Docker Desktop (WSL 2), or native PostgreSQL 16/17 for live container/migration verification and `git init`.
-2. **Public/cloud deployment or repo visibility?** GitHub repo `shyamdatta010/testflow` is **private**; approve explicitly before making public or deploying externally.
+2. **Public/cloud deployment or repo visibility?** GitHub repo `shyamdatta010/testflow` is **public**; approve explicitly before or deploying externally.
 3. **SRS delta sign-off:** Confirm whether to keep 3 roles (`QA-BUG-006`) and CSV import/export (`QA-BUG-007`) as final academic scope or schedule changes.
 4. **Live Gemini key / AI test run:** Optional — confirm if you want to configure a key locally to test live Gemini generation.
 

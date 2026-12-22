@@ -59,3 +59,11 @@
 - **Analytics aggregation loads filtered `test_results` rows into Python:** For datasets > `50,000` result rows, push daily/project rollups fully into SQL `GROUP BY` clauses.
 - **Single-process async test runner:** In-memory tasks do not survive backend restarts (`ADR-011`).
 
+---
+
+## 6. `v1.0.0` Production Serving & CI Update (2026-12-22)
+
+- **Nginx Static Delivery Optimization (`frontend/nginx.conf`):** Added gzip compression (`text/plain`, `text/css`, `application/javascript`, `application/json`, `image/svg+xml`), `1y` `public, immutable` caching for hashed Vite `/assets/*`, `no-store, no-cache` revalidation for `/index.html`, and `120s` API proxy read timeout.
+- **Production Preview Parity:** Added `preview.proxy` in `frontend/vite.config.ts` so `start-demo.ps1` serves the exact split production bundle (`310.65 kB` initial JS / `96.16 kB` gzip, `0` warnings) locally with zero CORS preflight overhead.
+- **Docker Container Resource Caps:** `docker-compose.prod.yml` pins `UVICORN_WORKERS=1` (`ADR-011`) with explicit container limits (`backend: 1536m`, `frontend: 256m`) and bounded log rotation (`json-file`).
+- **GitHub Actions CI Verification:** Clean `ubuntu-latest` run [`51119600079`](https://github.com/shyamdatta010/testflow/actions/runs/51119600079) (`74f7add`) confirmed Backend (`ruff`, `mypy`, Playwright Chromium, `pytest`) and Frontend (`npm ci`, `eslint`, `prettier`, `tsc`, `vitest`, `vite build`) both succeed.
