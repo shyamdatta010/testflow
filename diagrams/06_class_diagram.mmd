@@ -1,0 +1,116 @@
+classDiagram
+    class TestExecutor {
+        <<interface>>
+        +supports(case_type: str) bool
+        +execute(test_case: TestCase, base_url: str, guard: URLGuard) ExecutionOutcome
+    }
+
+    class ApiTestExecutor {
+        -timeout_seconds: float
+        +supports(case_type: str) bool
+        +execute(test_case: TestCase, base_url: str, guard: URLGuard) ExecutionOutcome
+        -evaluate_assertions(response, rules) list
+    }
+
+    class PlaywrightWebExecutor {
+        -headless: bool
+        -step_timeout_ms: int
+        -storage_dir: Path
+        +supports(case_type: str) bool
+        +execute(test_case: TestCase, base_url: str, guard: URLGuard) ExecutionOutcome
+        -run_step(page, step, guard) void
+        -capture_screenshot(page, result_id) ArtifactData
+    }
+
+    class URLGuard {
+        -allow_local_targets: bool
+        -allowed_hosts: set
+        +validate(url: str) str
+        -is_private_or_loopback(host: str) bool
+    }
+
+    class TestRunService {
+        -run_repo: TestRunRepository
+        -case_repo: TestCaseRepository
+        -executors: list~TestExecutor~
+        -url_guard: URLGuard
+        -audit_service: AuditService
+        +queue_run(project_id, payload, user) TestRun
+        +execute_run_background(run_id) void
+        +cancel_run(run_id, user) TestRun
+        -resolve_executor(case_type: str) TestExecutor
+    }
+
+    class AITestGenerator {
+        <<interface>>
+        +generate_drafts(prompt: str, context: str) list~DraftTestCase~
+    }
+
+    class GeminiTestGenerator {
+        -api_key: str
+        -model_name: str
+        +generate_drafts(prompt: str, context: str) list~DraftTestCase~
+        -build_response_schema() dict
+    }
+
+    class AIGenerationService {
+        -generator: AITestGenerator
+        -job_repo: AIJobRepository
+        -case_repo: TestCaseRepository
+        +generate(project_id, request, user) AIJobDraftResponse
+        +accept_drafts(job_id, selected_drafts, user) list~TestCase~
+    }
+
+    class DefectStateMachine {
+        -allowed_transitions: dict
+        +validate_transition(current: str, target: str) void
+        +next_states(current: str) list~str~
+    }
+
+    class DefectService {
+        -defect_repo: DefectRepository
+        -result_repo: TestResultRepository
+        -state_machine: DefectStateMachine
+        +create_from_result(result_id, payload, user) Defect
+        +transition_status(defect_id, target, user) Defect
+    }
+
+    class ReportExporter {
+        <<interface>>
+        +content_type() str
+        +export(run_data: dict) bytes
+    }
+
+    class JsonReportExporter {
+        +content_type() str
+        +export(run_data: dict) bytes
+    }
+
+    class CsvReportExporter {
+        +content_type() str
+        +export(run_data: dict) bytes
+    }
+
+    class HtmlReportExporter {
+        +content_type() str
+        +export(run_data: dict) bytes
+    }
+
+    class ReportExporterFactory {
+        +create(fmt: str) ReportExporter
+    }
+
+    TestExecutor <|.. ApiTestExecutor
+    TestExecutor <|.. PlaywrightWebExecutor
+    TestRunService o-- TestExecutor
+    TestRunService --> URLGuard
+    ApiTestExecutor ..> URLGuard
+    PlaywrightWebExecutor ..> URLGuard
+    AITestGenerator <|.. GeminiTestGenerator
+    AIGenerationService o-- AITestGenerator
+    DefectService --> DefectStateMachine
+    ReportExporter <|.. JsonReportExporter
+    ReportExporter <|.. CsvReportExporter
+    ReportExporter <|.. HtmlReportExporter
+    ReportExporterFactory ..> ReportExporter
+

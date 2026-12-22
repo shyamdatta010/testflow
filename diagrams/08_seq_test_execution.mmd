@@ -1,0 +1,47 @@
+sequenceDiagram
+    actor Tester
+    participant FE as React SPA
+    participant API as FastAPI Runs Router
+    participant Svc as TestRunService
+    participant Guard as URLGuard
+    participant Exec as ApiExecutor / PlaywrightExecutor
+    participant Store as Artifact Storage
+    participant DB as PostgreSQL
+    participant SUT as Target App (SUT)
+
+    Tester->>FE: Click "+ New Run" & select cases
+    FE->>API: POST /api/v1/projects/{id}/runs
+    API->>Svc: queue_run(project_id, payload, user)
+    Svc->>DB: INSERT test_runs (status=queued)
+    Svc-->>API: TestRun (queued)
+    API-->>FE: 202 Accepted (run_id)
+    par Async Background Task
+        Svc->>DB: UPDATE test_runs status=running
+        loop Each test case in run
+            Svc->>Guard: validate(target_url)
+            alt URL blocked by guard
+                Guard-->>Svc: SecurityError
+                Svc->>DB: INSERT test_result (status=error)
+            else URL allowed
+                Guard-->>Svc: Normalized URL
+                Svc->>Exec: execute(test_case, base_url, guard)
+                Exec->>SUT: HTTP request or Chromium actions
+                SUT-->>Exec: Response / DOM state / Console logs
+                opt Failure screenshot or API log
+                    Exec->>Store: Save UUID-named file
+                    Store-->>Exec: storage_path, size_bytes
+                end
+                Exec-->>Svc: ExecutionOutcome
+                Svc->>DB: INSERT test_results & artifacts
+            end
+        end
+        Svc->>DB: UPDATE test_runs totals & status=completed/failed
+    and UI Polling
+        loop Until terminal status
+            FE->>API: GET /api/v1/runs/{run_id}
+            API-->>FE: Current status & counters
+        end
+    end
+    FE->>API: GET /api/v1/runs/{run_id}/results
+    API-->>FE: Detailed results & authorized artifact links
+

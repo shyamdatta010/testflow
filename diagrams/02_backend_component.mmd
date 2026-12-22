@@ -1,0 +1,57 @@
+flowchart TD
+    subgraph API["API Layer (app/api/v1)"]
+        Deps["deps.py (DB Session, Auth, RBAC, DI)"]
+        Routers["Domain Routers (auth, projects, suites, cases, runs, defects, ai, analytics, reports)"]
+    end
+
+    subgraph Schemas["DTO Layer (app/schemas)"]
+        DTO["Pydantic v2 Request / Response Schemas"]
+    end
+
+    subgraph Services["Service Layer (app/services)"]
+        AuthSvc["AuthService"]
+        ProjSvc["ProjectService"]
+        CaseSvc["TestCaseService"]
+        RunSvc["TestRunService"]
+        DefectSvc["DefectService"]
+        AISvc["AIGenerationService"]
+        AnalyticsSvc["AnalyticsService"]
+        AuditSvc["AuditService"]
+    end
+
+    subgraph Extensions["Pluggable Core Adapters"]
+        Exec["executors/ (TestExecutor, ApiExecutor, PlaywrightWebExecutor, URLGuard)"]
+        AI["ai/ (AITestGenerator, GeminiTestGenerator)"]
+        Rep["reports/ (ReportExporterFactory: JSON, CSV, HTML)"]
+    end
+
+    subgraph Data["Persistence Layer"]
+        Repos["repositories/ (SQLAlchemy 2 Async Queries)"]
+        Models["models/ (ORM Entities & Constraints)"]
+        DB[("PostgreSQL")]
+        Store[("storage/ (UUID Artifacts)")]
+    end
+
+    subgraph Core["Shared Kernel (app/core)"]
+        Cfg["config.py (Settings)"]
+        Sec["security.py (Argon2 & JWT)"]
+        Log["logging.py (Redacted Logs)"]
+        Errors["exceptions.py (Error Envelope)"]
+    end
+
+    Routers --> Deps
+    Routers --> DTO
+    Routers --> Services
+    Services --> Repos
+    Services --> AuditSvc
+    RunSvc --> Exec
+    AISvc --> AI
+    AnalyticsSvc --> Rep
+    Exec --> Store
+    Repos --> Models
+    Models --> DB
+    Deps --> Sec
+    Services --> Cfg
+    Services --> Errors
+    API --> Log
+

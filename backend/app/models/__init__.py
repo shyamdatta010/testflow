@@ -1,0 +1,34 @@
+"""Export all ORM models so Alembic metadata discovers every table."""
+
+from app.models.ai_job import AIGenerationJob
+from app.models.api_testing import ApiCollection, ApiRequestHistory, ApiSavedRequest
+from app.models.base import Base
+from app.models.defect import Defect, DefectAttachment, DefectComment
+from app.models.execution import Artifact, TestResult, TestRun
+from app.models.project import Project, ProjectMember
+from app.models.report import ActivityLog, Report
+from app.models.testing import TestCase, TestStep, TestSuite
+from app.models.user import RefreshToken, User
+
+__all__ = [
+    "AIGenerationJob",
+    "ActivityLog",
+    "ApiCollection",
+    "ApiRequestHistory",
+    "ApiSavedRequest",
+    "Artifact",
+    "Base",
+    "Defect",
+    "DefectAttachment",
+    "DefectComment",
+    "Project",
+    "ProjectMember",
+    "RefreshToken",
+    "Report",
+    "TestCase",
+    "TestResult",
+    "TestRun",
+    "TestStep",
+    "TestSuite",
+    "User",
+]

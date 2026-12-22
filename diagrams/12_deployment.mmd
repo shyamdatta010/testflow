@@ -1,0 +1,32 @@
+flowchart TB
+    subgraph ClientTier["Client Tier"]
+        Browser["User Browser (Chrome / Edge / Firefox)"]
+    end
+
+    subgraph Host["Host Machine (Windows 11 + Docker Desktop / WSL 2)"]
+        subgraph Compose["Docker Compose Network (testflow_net)"]
+            FE["frontend container (Nginx / Vite build :5173 or :80)"]
+            BE["backend container (FastAPI + Uvicorn + Playwright :8000)"]
+            DB[("db container (PostgreSQL 16/17 :5432)")]
+            VolDB[("Volume: pgdata")]
+            VolArt[("Volume: artifact_storage")]
+        end
+        Env[(".env File (Backend Secrets Only)")]
+    end
+
+    subgraph External["External Services"]
+        Gemini["Google Gemini API (HTTPS)"]
+        GitHub["GitHub & Actions CI"]
+        SUT["Target Web / API App (SUT)"]
+    end
+
+    Browser -->|"HTTP :5173"| FE
+    Browser -->|"REST JSON /api/v1 :8000"| BE
+    BE -->|"asyncpg :5432"| DB
+    DB --- VolDB
+    BE --- VolArt
+    Env -.->|"Injected at runtime"| BE
+    BE -->|"HTTPS (google-genai)"| Gemini
+    BE -->|"HTTP / HTTPS (URLGuard)"| SUT
+    GitHub -.->|"Source & CI checks"| Host
+

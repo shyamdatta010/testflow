@@ -1,0 +1,121 @@
+# Docker Compose for TestFlow (Windows 11 + Docker Desktop / Linux)
+# Dev DB only:      docker compose up -d db
+# Full local stack: docker compose --profile full up -d --build
+# Prod-like local:  docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml --profile full up -d --build
+# Copy .env.example to .env before running compose commands. Do NOT commit .env.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: testflow-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-testflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-testflow_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-testflow_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-testflow} -d $${POSTGRES_DB:-testflow_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - testflow_net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        INSTALL_PLAYWRIGHT: ${INSTALL_PLAYWRIGHT:-true}
+    container_name: testflow-backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-testflow}:${POSTGRES_PASSWORD:-testflow_local_dev}@db:5432/${POSTGRES_DB:-testflow_db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      ALLOW_LOCAL_TARGETS: ${ALLOW_LOCAL_TARGETS:-true}
+      ARTIFACT_STORAGE_DIR: /app/storage
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+      FORWARDED_ALLOW_IPS: "*"
+    ports:
+      - "8000:8000"
+    volumes:
+      - artifact_storage:/app/storage
+      - backend_logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 25s
+      retries: 3
+    profiles: ["full"]
+    networks:
+      - testflow_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    container_name: testflow-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/healthz"]
+      interval: 15s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    profiles: ["full"]
+    networks:
+      - testflow_net
+
+  # Optional controlled demo target for live Playwright & API demos
+  demo_target:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        INSTALL_PLAYWRIGHT: "false"
+    container_name: testflow-demo-target
+    restart: unless-stopped
+    entrypoint: ["uvicorn", "demo_target.app:demo_app", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "127.0.0.1:8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    profiles: ["demo"]
+    networks:
+      - testflow_net
+
+volumes:
+  pgdata:
+  artifact_storage:
+  backend_logs:
+
+networks:
+  testflow_net:
+    driver: bridge

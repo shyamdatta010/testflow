@@ -1,0 +1,13 @@
+flowchart LR
+    User["User (Admin / QA Lead / Tester / Viewer)"]
+    Gemini["Google Gemini API"]
+    SUT["Target System Under Test (Web / API)"]
+    TF(("0.0 TestFlow Platform"))
+
+    User -->|"Credentials, projects, test cases, run triggers, defects, AI prompts"| TF
+    TF -->|"Dashboards, live status, screenshots/logs, defects, draft cases, reports"| User
+    TF -->|"Sanitized prompt + JSON schema"| Gemini
+    Gemini -->|"Structured draft test cases"| TF
+    TF -->|"HTTP requests / browser actions"| SUT
+    SUT -->|"HTTP responses, DOM state, console logs"| TF
+

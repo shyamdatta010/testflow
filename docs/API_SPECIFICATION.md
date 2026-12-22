@@ -1,0 +1,169 @@
+# API Specification — TestFlow (`/api/v1`)
+
+**Version:** 0.1.0 (Design Baseline — Endpoints Not Yet Implemented)  
+**Last Updated:** 2026-12-22  
+**Base URL (Local Dev):** `http://localhost:8000/api/v1`  
+**Interactive Docs (Phase 2+):** `http://localhost:8000/docs` (Swagger UI) & `/redoc`
+
+---
+
+## 1. Conventions
+
+### 1.1 Authentication
+- Protected endpoints require `Authorization: Bearer <access_token>` (JWT).
+- Refresh flow exchanges an HttpOnly/SameSite refresh cookie (or explicit refresh payload) for a fresh access token.
+
+### 1.2 Pagination Envelope
+List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:
+```json
+{
+  "items": [],
+  "total": 0,
+  "page": 1,
+  "page_size": 20
+}
+```
+
+### 1.3 Standard Error Envelope
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Human-readable explanation.",
+    "details": {}
+  }
+}
+```
+
+---
+
+## 2. Planned Endpoints
+
+### 2.1 Health
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health/live` | Public | Confirms FastAPI process is running. |
+| `GET` | `/health/ready` | Public | Verifies PostgreSQL connectivity (`503` if unavailable). |
+
+### 2.2 Auth & Users *(Implemented in Phase 3)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/register` | Public | Register `tester` or `developer` account (Argon2 hash; rejects `admin` self-assignment, duplicate email `409`, weak password `422`). |
+| `POST` | `/auth/login` | Public | Authenticate credentials; returns short-lived JWT `access_token` + sets HttpOnly `testflow_refresh` cookie (`401` generic error on failure). |
+| `POST` | `/auth/refresh` | Refresh Cookie/Body | Rotates refresh token (`refresh_tokens` table) and issues fresh access + refresh tokens; rejects replayed/revoked tokens (`401`). |
+| `POST` | `/auth/logout` | Auth | Revokes active refresh token server-side and clears `testflow_refresh` cookie. |
+| `GET` | `/auth/me` | Auth | Return authenticated user profile & role (never exposes `password_hash`). |
+| `PATCH` | `/auth/me` | Auth | Update current user profile (`full_name`). |
+| `POST` | `/auth/change-password` | Auth | Verify current password, update Argon2 hash, and revoke all existing refresh tokens for the user. |
+| `GET` | `/users` | `admin` | List users (paginated). Returns `403` for non-admin roles. |
+| `PATCH` | `/users/{user_id}` | `admin` | Update user global role (`admin` \| `tester` \| `developer`) or `is_active` status. |
+
+### 2.3 Projects & Members *(Implemented in Phase 3 — Cross-User Isolation Active)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/projects` | Auth | List projects owned by or shared with current user (`admin` sees all). |
+| `POST` | `/projects` | `admin` / `tester` / `developer` | Create project (`name`, `key`, `base_url`, `description`); auto-enrolls creator as member. |
+| `GET` | `/projects/{project_id}` | Member / Owner / Admin | Get project details (`403` if user belongs to another project). |
+| `PATCH` | `/projects/{project_id}` | Owner / Admin | Update project metadata / `base_url` / `status`. |
+| `DELETE` | `/projects/{project_id}` | Owner / Admin | Delete project (`204 No Content`). |
+| `GET` | `/projects/{project_id}/members` | Member / Owner / Admin | List project members (`403` for non-members). |
+| `POST` | `/projects/{project_id}/archive` | Owner / Admin | Archive project (`status = archived`). |
+| `GET` | `/projects/{project_id}/stats` | Member / Owner / Admin | Live project KPIs (`total_suites`, `total_cases`, `automated_cases`, `manual_cases`, `total_runs`, `pass_rate`, `open_defects`, `member_count`). |
+| `GET` | `/projects/{project_id}/activity` | Member / Owner / Admin | Recent `activity_logs` scoped to project, suites, and test cases. |
+| `GET` | `/projects/{project_id}/members` | Member / Owner / Admin | List project members with `full_name` and `email` (`403` for non-members). |
+| `POST` | `/projects/{project_id}/members` | Owner / Admin | Add or update project member role (`admin` \| `tester` \| `developer`). |
+| `DELETE` | `/projects/{project_id}/members/{user_id}` | Owner / Admin | Remove member from project (blocks removing project owner). |
+
+### 2.4 Test Suites & Test Cases
+### 2.4 Test Suites & Test Cases *(Implemented in Phase 4)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/projects/{project_id}/suites` | Member | List test suites in project. |
+| `POST` | `/projects/{project_id}/suites` | Tester+ | Create test suite. |
+| `PATCH` | `/suites/{suite_id}` | Tester+ | Update test suite. |
+| `DELETE` | `/suites/{suite_id}` | QA Lead+ | Delete suite (cases may become ungrouped). |
+| `GET` | `/projects/{project_id}/test-cases` | Member | Filter/search/paginate test cases (`type`, `priority`, `status`, `suite_id`, `source`, `q`). |
+| `POST` | `/projects/{project_id}/test-cases` | Tester+ | Create test case (with optional steps or `request_config`). |
+| `GET` | `/test-cases/{case_id}` | Member | Retrieve test case with ordered steps. |
+| `PATCH` | `/test-cases/{case_id}` | Tester+ | Update test case fields. |
+| `DELETE` | `/test-cases/{case_id}` | QA Lead+ | Delete test case. |
+| `PUT` | `/test-cases/{case_id}/steps` | Tester+ | Replace ordered test steps atomically. |
+| `POST` | `/projects/{project_id}/test-cases/import` | Tester+ | Import validated JSON test cases. |
+| `GET` | `/projects/{project_id}/test-cases/export` | Member | Export test cases as JSON. |
+| `GET` | `/projects/{project_id}/suites` | Member | List suites with `case_count` and `last_run_status` (search & paginated). |
+| `POST` | `/projects/{project_id}/suites` | Member | Create suite (`409` on duplicate name inside project). |
+| `PATCH` | `/suites/{suite_id}` | Member | Rename/update suite. |
+| `DELETE` | `/suites/{suite_id}` | Member | Delete suite (cases become ungrouped). |
+| `GET` | `/suites/{suite_id}/runs` | Member | Suite execution history (`test_runs` scoped to `suite_id`). |
+| `GET` | `/projects/{project_id}/test-cases` | Member | Search, filter (`suite_id`, `type`, `category`, `execution_type`, `priority`, `status`, `source`), sort (`code`, `title`, `priority`, `created_at`, `updated_at`), and paginate. |
+| `POST` | `/projects/{project_id}/test-cases` | Member | Create test case with auto-assigned unique `{KEY}-TC-{NNN}` code and ordered steps. |
+| `GET` | `/test-cases/{case_id}` | Member | Get single test case with ordered steps. |
+| `PATCH` | `/test-cases/{case_id}` | Member | Update test case fields and replace steps atomically. |
+| `POST` | `/test-cases/{case_id}/duplicate` | Member | Duplicate test case + steps into a new `{KEY}-TC-{NNN}` draft case. |
+| `DELETE` | `/test-cases/{case_id}` | Member | Delete test case and cascade-delete its steps. |
+| `GET` | `/projects/{project_id}/test-cases/export.csv` | Member | Export all project test cases to CSV (with formula-injection neutralization). |
+| `POST` | `/projects/{project_id}/test-cases/import-csv` | Member | Import CSV (`text/plain`), auto-create missing suites, report per-row errors. |
+
+### 2.5 Test Runs, Results & Artifacts *(Implemented in Phase 5–6)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/projects/{project_id}/runs` | Member | Queue individual, suite, or batch run asynchronously (`202 Accepted`). Supports `step_timeout_seconds` (1–30), `run_timeout_seconds` (5–120), `headless`. |
+| `GET` | `/projects/{project_id}/runs` | Member | List historical runs (paginated, filterable by `status` / `suite_id`). |
+| `GET` | `/runs/{run_id}` | Member | Get live execution status, counts (`passed_count`, `failed_count`, `skipped_count`), and `duration_ms`. |
+| `GET` | `/runs/{run_id}/results` | Member | List per-test results with expected vs. actual output, error messages, and artifact IDs. |
+| `POST` | `/runs/{run_id}/cancel` | Member | Request cooperative cancellation of a `queued` or `running` execution. |
+| `POST` | `/runs/{run_id}/retry-failed` | Member | Queue a new run (`202 Accepted`) containing only `failed`/`error` cases from a prior run. |
+| `GET` | `/artifacts/{artifact_id}` | Member | Authorized, path-traversal-protected download/inline view of PNG screenshot or log artifacts (`403` for non-members). |
+
+### 2.5b API Testing Module — Postman-Inspired *(Implemented)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET/POST` | `/projects/{project_id}/api-collections` | Member | List or create API request collections (`409` on duplicate name). |
+| `DELETE` | `/api-collections/{collection_id}` | Member | Delete collection (saved requests remain ungrouped). |
+| `GET/POST` | `/projects/{project_id}/api-requests` | Member | List or save reusable API requests (raw Bearer/API-key secrets stripped before DB persistence). |
+| `DELETE` | `/api-requests/{request_id}` | Member | Delete saved API request. |
+| `POST` | `/projects/{project_id}/api-testing/execute` | Member | Execute `GET`/`POST`/`PUT`/`PATCH`/`DELETE` via shared `URLGuard` + `1 MiB` response cap + timeout (`1–30 s`), evaluate all 5 assertions (`status_code`, `response_time_ms`, `json_key`, `body_contains`, `content_type`), and persist sanitized history. |
+| `GET` | `/projects/{project_id}/api-history` | Member | List sanitized API request execution history (newest first). |
+| `POST` | `/projects/{project_id}/api-testing/save-as-test-case` | Member | Convert any API request + assertions into a real automated `test_cases` record executable by TestFlow's automated engine, reports & analytics. |
+
+### 2.5c Web Automation Module — Low-Code Playwright *(Implemented)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/web-automation/actions` | Public / Auth | Return the validated low-code action catalog (`goto`, `click`, `fill`, `select`, `check`, `uncheck`, `press`, `wait_for`, `assert_text`, `assert_title`, `assert_visible`, `assert_url`, `screenshot`) and supported browser engines (`chromium` active; `firefox` & `webkit` planned). |
+| `POST` | `/projects/{project_id}/web-automation/validate` | Member | Validate ordered web steps against the action allowlist, required fields, `timeout_ms` bounds (`500–30000 ms`), `URLGuard`, and authorized project origin. |
+| `POST` | `/projects/{project_id}/web-automation/execute` | Member | Validate and queue an isolated Playwright Chromium run (`202 Accepted`) for a saved `type="web"` test case, producing step-by-step telemetry, per-step duration, PNG screenshots (explicit & on failure), and console logs. |
+
+### 2.6 Defects *(Implemented)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/defects/lifecycle` | Public | Return canonical states (`new` → `open` → `in_progress` → `resolved` → `retest` → `closed` + `reopened`) and allowed transition map. |
+| `GET` | `/projects/{project_id}/defects` | Member | List/filter defects (`status`, `severity`, `priority`, `assigned_to` incl. `unassigned`, `search`, paginated). |
+| `POST` | `/projects/{project_id}/defects` | Member | Create defect in `new` state with unique `{KEY}-BUG-{NNN}` code, expected/actual behaviour, steps, and optional case/run links. |
+| `GET` | `/results/{result_id}/defect-draft` | Member | Read-only auto-draft preview from a failed/errored test result (requires confirmation before creation). |
+| `POST` | `/results/{result_id}/create-defect` | Member | Confirm and persist defect from failed result, optionally copying failure screenshots into `defect_attachments`. |
+| `GET` | `/defects/{defect_id}` | Member | Full defect detail with comments, screenshot attachments, linked case/run, and `activity_logs` history. |
+| `PATCH` | `/defects/{defect_id}` | Member | Update metadata/assignee/links (cannot bypass lifecycle state machine). |
+| `POST` | `/defects/{defect_id}/transition` | Member | Validate & apply `DefectStateMachine` transition (`409` on invalid jump) with optional transition comment. |
+| `DELETE` | `/defects/{defect_id}` | Member | Delete defect and clean up attachment files safely. |
+| `POST` | `/defects/{defect_id}/comments` | Member | Add comment and record audit entry. |
+| `POST` | `/defects/{defect_id}/attachments` | Member | Upload PNG/JPEG/WebP screenshot (magic-byte validated, `5 MiB` cap, UUID filename). |
+| `GET` | `/defect-attachments/{attachment_id}` | Member | Authorized inline download (`403` for non-members, path-traversal protected). |
+| `DELETE` | `/defect-attachments/{attachment_id}` | Member | Delete attachment record and file safely. |
+
+### 2.7 AI Test Case Generation — Gemini API *(Implemented)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/ai/status` | Public | Report AI readiness (`configured`, default model `gemini-4-hydrogen`, rate limits) without ever exposing `GEMINI_API_KEY`. |
+| `POST` | `/projects/{project_id}/ai/generate-test-cases` | Member | Accepts `software_requirement` / `user_story` / `feature_description` / `acceptance_criteria` / `api_spec`, enforces per-user sliding-window rate limit (`429` + `Retry-After`), calls Gemini Interactions API (`store=False`), validates strict Pydantic JSON schema (`502` on malformed output, `503` when unconfigured/unavailable), and records audit job. |
+| `GET` | `/projects/{project_id}/ai/jobs` | Member | List persisted AI generation job history (newest first). |
+| `POST` | `/ai/jobs/{job_id}/accept` | Member | Save human-reviewed/edited drafts as real `test_cases` (`source="ai_generated"`, `type="manual"`, `execution_type="manual"`, `status="draft"`). Never auto-executed. |
+
+### 2.8 Analytics, Reports & Activity Logs *(Implemented — Zero Mock Data)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/analytics/summary` | Auth | Live DB aggregations across authorized projects (`?project_id`, `suite_id`, `category`, `status`, `date_from`, `date_to`), returning KPIs, daily trends, project quality trends, defect severity counts, honest `requirements_coverage`, recent results & exact metric formulas. |
+| `POST` | `/reports/generate` | Member | Build & persist an immutable QA report snapshot (`format`: `pdf` or `csv`) from real DB records matching selected filters. |
+| `GET` | `/reports` | Auth | List generated report snapshots for accessible projects. |
+| `GET` | `/reports/{report_id}/download?format=pdf\|csv` | Member | Stream ReportLab A4 **PDF** or formula-safe **CSV** report (`403` for non-members). |
+| `GET` | `/activity-logs` | Auth | Paginated, searchable, entity-filterable audit log (`admin` sees all; members see their own). |
+

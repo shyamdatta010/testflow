@@ -1,0 +1,102 @@
+"""Domain enum definitions shared across ORM models and Pydantic schemas."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class UserRole(StrEnum):
+    """Platform RBAC roles explicitly supported by TestFlow."""
+
+    ADMIN = "admin"
+    TESTER = "tester"
+    DEVELOPER = "developer"
+
+
+class ProjectStatus(StrEnum):
+    ACTIVE = "active"
+    PAUSED = "paused"
+    ARCHIVED = "archived"
+
+
+class TestCaseType(StrEnum):
+    WEB = "web"
+    API = "api"
+    MANUAL = "manual"
+
+
+class TestCategory(StrEnum):
+    FUNCTIONAL = "functional"
+    REGRESSION = "regression"
+    SMOKE = "smoke"
+    INTEGRATION = "integration"
+
+
+class ExecutionType(StrEnum):
+    MANUAL = "manual"
+    AUTOMATED = "automated"
+
+
+class TestPriority(StrEnum):
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+class TestStatus(StrEnum):
+    DRAFT = "draft"
+    ACTIVE = "active"
+    DEPRECATED = "deprecated"
+
+
+class TestSource(StrEnum):
+    MANUAL = "manual"
+    AI_GENERATED = "ai_generated"
+
+
+class RunStatus(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class ResultStatus(StrEnum):
+    PASSED = "passed"
+    FLAKY = "flaky"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+    ERROR = "error"
+
+
+class DefectSeverity(StrEnum):
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+class DefectPriority(StrEnum):
+    P1 = "p1"
+    P2 = "p2"
+    P3 = "p3"
+    P4 = "p4"
+
+
+class DefectStatus(StrEnum):
+    NEW = "new"
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    RESOLVED = "resolved"
+    RETEST = "retest"
+    CLOSED = "closed"
+    REOPENED = "reopened"
+
+
+class ReportFormat(StrEnum):
+    JSON = "json"
+    CSV = "csv"
+    HTML = "html"
+    PDF = "pdf"

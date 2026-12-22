@@ -1,0 +1,290 @@
+erDiagram
+    USERS {
+        uuid id PK
+        varchar email UK
+        varchar full_name
+        varchar password_hash
+        varchar role "admin | tester | developer"
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    REFRESH_TOKENS {
+        uuid id PK
+        uuid user_id FK
+        varchar token_hash UK
+        timestamptz expires_at
+        timestamptz revoked_at
+        timestamptz created_at
+    }
+
+    PROJECTS {
+        uuid id PK
+        varchar name
+        varchar key UK
+        text description
+        varchar base_url
+        varchar status "active | paused | archived"
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    PROJECT_MEMBERS {
+        uuid project_id PK,FK
+        uuid user_id PK,FK
+        varchar project_role "admin | tester | developer"
+        timestamptz joined_at
+    }
+
+    TEST_SUITES {
+        uuid id PK
+        uuid project_id FK
+        varchar name
+        text description
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    TEST_CASES {
+        uuid id PK
+        uuid project_id FK
+        uuid suite_id FK
+        varchar code
+        varchar title
+        text description
+        varchar type "web | api | manual"
+        varchar priority "critical | high | medium | low"
+        varchar status "draft | active | deprecated"
+        jsonb tags
+        varchar source "manual | ai_generated"
+        text preconditions
+        text expected_result
+        jsonb request_config
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    TEST_STEPS {
+        uuid id PK
+        uuid test_case_id FK
+        integer step_order
+        varchar action
+        varchar selector
+        text input_value
+        text expected_value
+        integer timeout_ms
+    }
+
+    TEST_RUNS {
+        uuid id PK
+        uuid project_id FK
+        uuid suite_id FK
+        varchar name
+        varchar trigger_type
+        varchar environment_url
+        varchar status "queued | running | completed | failed | cancelled"
+        integer total_count
+        integer passed_count
+        integer flaky_count
+        integer failed_count
+        integer skipped_count
+        integer duration_ms
+        timestamptz started_at
+        timestamptz finished_at
+        timestamptz created_at
+        uuid triggered_by FK
+    }
+
+    TEST_RESULTS {
+        uuid id PK
+        uuid test_run_id FK
+        uuid test_case_id FK
+        varchar status "passed | flaky | failed | skipped | error"
+        integer duration_ms
+        text error_message
+        jsonb actual_output
+        timestamptz executed_at
+    }
+
+    ARTIFACTS {
+        uuid id PK
+        uuid test_result_id FK
+        varchar type
+        varchar storage_path
+        varchar mime_type
+        integer size_bytes
+        timestamptz created_at
+    }
+
+    DEFECTS {
+        uuid id PK
+        uuid project_id FK
+        varchar code
+        varchar title
+        text description
+        text steps_to_reproduce
+        text expected_behavior
+        text actual_behavior
+        varchar severity "critical | high | medium | low"
+        varchar priority "p1 | p2 | p3 | p4"
+        varchar status "new | open | in_progress | resolved | retest | closed | reopened"
+        uuid test_case_id FK
+        uuid test_run_id FK
+        uuid test_result_id FK
+        uuid reported_by FK
+        uuid assigned_to FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    DEFECT_ATTACHMENTS {
+        uuid id PK
+        uuid defect_id FK
+        uuid uploaded_by FK
+        varchar original_filename
+        varchar storage_path
+        varchar mime_type
+        integer size_bytes
+        timestamptz created_at
+    }
+
+    DEFECT_COMMENTS {
+        uuid id PK
+        uuid defect_id FK
+        uuid author_id FK
+        text body
+        timestamptz created_at
+    }
+
+    REPORTS {
+        uuid id PK
+        uuid project_id FK
+        uuid test_run_id FK
+        varchar code UK
+        varchar title
+        varchar format "json | csv | html"
+        integer total_cases
+        integer passed_count
+        integer flaky_count
+        integer failed_count
+        jsonb summary_payload
+        uuid generated_by FK
+        timestamptz created_at
+    }
+
+    AI_GENERATION_JOBS {
+        uuid id PK
+        uuid project_id FK
+        uuid user_id FK
+        varchar input_type
+        varchar source_summary
+        varchar model_name
+        jsonb techniques_json
+        jsonb scenario_types_json
+        varchar status "completed | failed"
+        integer generated_count
+        integer accepted_count
+        jsonb drafts_json
+        text error_message
+        timestamptz created_at
+    }
+
+    ACTIVITY_LOGS {
+        uuid id PK
+        uuid user_id FK
+        varchar action
+        varchar entity_type
+        uuid entity_id
+        jsonb metadata_json
+        timestamptz created_at
+    }
+
+    API_COLLECTIONS {
+        uuid id PK
+        uuid project_id FK
+        varchar name
+        text description
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    API_SAVED_REQUESTS {
+        uuid id PK
+        uuid project_id FK
+        uuid collection_id FK
+        varchar name
+        varchar method
+        varchar url
+        jsonb params_json
+        jsonb headers_json
+        jsonb auth_config_json
+        jsonb body_json
+        jsonb assertions_json
+        integer timeout_seconds
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    API_REQUEST_HISTORY {
+        uuid id PK
+        uuid project_id FK
+        uuid saved_request_id FK
+        uuid user_id FK
+        varchar method
+        varchar url
+        integer status_code
+        integer response_time_ms
+        integer response_size_bytes
+        boolean response_truncated
+        varchar response_content_type
+        jsonb response_headers_json
+        text response_body_preview
+        jsonb assertions_json
+        integer assertions_passed
+        integer assertions_total
+        text error_message
+        timestamptz executed_at
+    }
+
+    USERS ||--o{ REFRESH_TOKENS : "owns"
+    USERS ||--o{ PROJECT_MEMBERS : "joins"
+    PROJECTS ||--o{ PROJECT_MEMBERS : "has"
+    USERS ||--o{ PROJECTS : "creates"
+    PROJECTS ||--o{ TEST_SUITES : "organizes"
+    PROJECTS ||--o{ TEST_CASES : "owns"
+    TEST_SUITES |o--o{ TEST_CASES : "groups"
+    TEST_CASES ||--o{ TEST_STEPS : "defines"
+    PROJECTS ||--o{ TEST_RUNS : "executes"
+    TEST_SUITES |o--o{ TEST_RUNS : "scopes"
+    USERS ||--o{ TEST_RUNS : "triggers"
+    TEST_RUNS ||--o{ TEST_RESULTS : "records"
+    TEST_CASES |o--o{ TEST_RESULTS : "evaluated_in"
+    TEST_RESULTS ||--o{ ARTIFACTS : "produces"
+    PROJECTS ||--o{ DEFECTS : "tracks"
+    TEST_RESULTS |o--o{ DEFECTS : "raises"
+    USERS ||--o{ DEFECTS : "reports"
+    USERS |o--o{ DEFECTS : "assigned"
+    DEFECTS ||--o{ DEFECT_COMMENTS : "has"
+    DEFECTS ||--o{ DEFECT_ATTACHMENTS : "attaches"
+    TEST_CASES |o--o{ DEFECTS : "triggers"
+    TEST_RUNS |o--o{ DEFECTS : "links"
+    USERS ||--o{ DEFECT_COMMENTS : "authors"
+    PROJECTS ||--o{ REPORTS : "generates"
+    TEST_RUNS |o--o{ REPORTS : "summarizes"
+    USERS ||--o{ REPORTS : "exports"
+    USERS |o--o{ ACTIVITY_LOGS : "performs"
+    PROJECTS ||--o{ API_COLLECTIONS : "organizes"
+    PROJECTS ||--o{ API_SAVED_REQUESTS : "stores"
+    API_COLLECTIONS |o--o{ API_SAVED_REQUESTS : "groups"
+    PROJECTS ||--o{ API_REQUEST_HISTORY : "logs"
+    API_SAVED_REQUESTS |o--o{ API_REQUEST_HISTORY : "records"
+    USERS ||--o{ API_REQUEST_HISTORY : "executes"
+
+    PROJECTS ||--o{ AI_GENERATION_JOBS : "audits"
+    USERS ||--o{ AI_GENERATION_JOBS : "requests"

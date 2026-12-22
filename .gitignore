@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+frontend/playwright-report/
+frontend/test-results/
+*.local
+
+# Environment & Secrets (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+
+# Runtime artifacts & local storage
+backend/storage/*
+!backend/storage/.gitkeep
+
+# Database / Docker local data
+pgdata/
+*.sqlite
+*.db
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+
+# Backups & logs
+backups/
+backend/logs/

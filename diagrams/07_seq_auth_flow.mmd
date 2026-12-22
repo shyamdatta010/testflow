@@ -1,0 +1,29 @@
+sequenceDiagram
+    actor User
+    participant FE as React SPA
+    participant API as FastAPI /api/v1/auth
+    participant Sec as Security (Argon2 & JWT)
+    participant DB as PostgreSQL
+
+    User->>FE: Submit email & password
+    FE->>API: POST /auth/login
+    API->>DB: Lookup user by email
+    DB-->>API: User record (password_hash, role)
+    API->>Sec: verify_password(plain, hash)
+    alt Invalid credentials
+        Sec-->>API: False
+        API-->>FE: 401 Unauthorized (generic error)
+    else Valid credentials
+        Sec-->>API: True
+        API->>Sec: create_access_token & create_refresh_token
+        API-->>FE: 200 OK (access_token + HttpOnly refresh cookie)
+        FE->>API: GET /auth/me (Bearer access_token)
+        API->>Sec: decode_and_verify_jwt()
+        API-->>FE: 200 OK (user profile & role)
+    end
+    Note over FE,API: Later when access token expires
+    FE->>API: Protected request -> 401 Token Expired
+    FE->>API: POST /auth/refresh (refresh cookie)
+    API-->>FE: 200 OK (new access_token)
+    FE->>API: Retry original protected request -> 200 OK
+

@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> new : Defect created (manual or confirmed from failed test_result)
+    new --> open : Triaged & confirmed
+    open --> in_progress : Assigned developer starts fix
+    in_progress --> resolved : Fix implemented
+    resolved --> retest : Submitted for QA retest
+    resolved --> reopened : Incomplete fix
+    retest --> closed : Retest passed
+    retest --> reopened : Retest failed
+    closed --> reopened : Issue recurs
+    reopened --> open : Re-triage
+    reopened --> in_progress : Resume fix
+    closed --> [*]

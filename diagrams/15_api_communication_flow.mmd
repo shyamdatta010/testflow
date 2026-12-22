@@ -1,0 +1,31 @@
+sequenceDiagram
+    participant Comp as React Feature Component
+    participant TQ as TanStack Query Hook
+    participant Client as apiClient.ts
+    participant MW as FastAPI Middleware (CORS / Logging)
+    participant Deps as FastAPI Deps (JWT + RBAC + DTO)
+    participant Svc as Domain Service
+    participant Repo as Repository
+    participant DB as PostgreSQL
+
+    Comp->>TQ: Invoke query or mutation
+    TQ->>Client: apiFetch("/projects/...", options)
+    Client->>MW: HTTP Request + Bearer JWT + JSON body
+    MW->>Deps: Route matched; validate origin & headers
+    Deps->>Deps: Verify JWT, RBAC & Pydantic DTO
+    alt Validation or Auth fails
+        Deps-->>Client: 401 / 403 / 422 JSON Error Envelope
+        Client-->>TQ: Typed ApiError
+        TQ-->>Comp: Error banner / field messages
+    else Valid request
+        Deps->>Svc: Call service method (injected deps)
+        Svc->>Repo: Query / persist data
+        Repo->>DB: Parameterized SQLAlchemy query
+        DB-->>Repo: Rows / committed record
+        Repo-->>Svc: ORM entity
+        Svc-->>Deps: Pydantic Read DTO
+        Deps-->>Client: 200 / 201 / 202 JSON Response
+        Client-->>TQ: Typed data payload
+        TQ-->>Comp: Re-render UI & invalidate cache
+    end
+

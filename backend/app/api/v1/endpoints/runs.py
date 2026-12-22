@@ -1,0 +1,361 @@
+"""Automated Test Runs, Results, Cancellation, Retry-Failed & Artifact endpoints."""
+
+from __future__ import annotations
+
+import asyncio
+import uuid
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import FileResponse
+from sqlalchemy import Engine, func, select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+from sqlalchemy.orm import selectinload
+
+from app.api.deps import (
+    Settings,
+    get_current_user,
+    get_db_session,
+    get_project_service,
+    get_settings,
+)
+from app.executors.runner import execute_run_job, request_run_cancellation
+from app.models.execution import Artifact, TestResult, TestRun
+from app.models.testing import TestCase
+from app.models.user import User
+from app.repositories.user_repo import ActivityLogRepository
+from app.schemas.run import ArtifactRead, RunCreateRequest, TestResultRead, TestRunRead
+from app.services.project_service import ProjectService
+
+router = APIRouter(tags=["Test Execution"])
+
+# Track background tasks weakly so Python garbage collection cannot cancel them early.
+_BACKGROUND_TASKS: set[asyncio.Task[None]] = set()
+
+
+def _spawn_run_task(
+    *,
+    run_id: uuid.UUID,
+    case_ids: list[uuid.UUID],
+    session: AsyncSession,
+    settings: Settings,
+    step_timeout_seconds: int,
+    run_timeout_seconds: int,
+    headless: bool,
+    browser: str = "chromium",
+) -> None:
+    sync_bind = session.get_bind()
+    async_bind = AsyncEngine(sync_bind) if isinstance(sync_bind, Engine) else sync_bind
+    session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(
+        bind=async_bind,  # type: ignore[arg-type]
+        class_=AsyncSession,
+        expire_on_commit=False,
+    )
+    task = asyncio.create_task(
+        execute_run_job(
+            run_id=run_id,
+            test_case_ids=case_ids,
+            session_factory=session_factory,
+            settings=settings,
+            step_timeout_seconds=step_timeout_seconds,
+            run_timeout_seconds=run_timeout_seconds,
+            headless=headless,
+            browser=browser,
+        )
+    )
+    _BACKGROUND_TASKS.add(task)
+    task.add_done_callback(_BACKGROUND_TASKS.discard)
+
+
+@router.post(
+    "/projects/{project_id}/runs",
+    response_model=TestRunRead,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def create_and_queue_run(
+    project_id: uuid.UUID,
+    payload: RunCreateRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    project_service: Annotated[ProjectService, Depends(get_project_service)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> TestRunRead:
+    project = await project_service.get_project_authorized(user=current_user, project_id=project_id)
+
+    # Resolve target test case IDs (single case, batch list, or suite).
+    if payload.test_case_ids:
+        stmt = select(TestCase.id).where(
+            TestCase.project_id == project.id,
+            TestCase.id.in_(payload.test_case_ids),
+        )
+        case_ids = list((await session.execute(stmt)).scalars().all())
+    elif payload.suite_id is not None:
+        stmt = (
+            select(TestCase.id)
+            .where(TestCase.project_id == project.id, TestCase.suite_id == payload.suite_id)
+            .order_by(TestCase.code.asc())
+        )
+        case_ids = list((await session.execute(stmt)).scalars().all())
+    else:
+        stmt = (
+            select(TestCase.id)
+            .where(TestCase.project_id == project.id)
+            .order_by(TestCase.code.asc())
+            .limit(50)
+        )
+        case_ids = list((await session.execute(stmt)).scalars().all())
+
+    if not case_ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No executable test cases matched the selected target.",
+        )
+
+    run = TestRun(
+        project_id=project.id,
+        suite_id=payload.suite_id,
+        name=payload.name.strip(),
+        trigger_type="manual",
+        environment_url=(payload.environment_url or project.base_url).strip(),
+        status="queued",
+        total_count=len(case_ids),
+        triggered_by=current_user.id,
+    )
+    session.add(run)
+    await session.flush()
+
+    await ActivityLogRepository(session).record(
+        user_id=current_user.id,
+        action="run.queued",
+        entity_type="run",
+        entity_id=run.id,
+        metadata={"project_id": str(project.id), "cases": len(case_ids)},
+    )
+    await session.commit()
+    await session.refresh(run)
+
+    _spawn_run_task(
+        run_id=run.id,
+        case_ids=case_ids,
+        session=session,
+        settings=settings,
+        step_timeout_seconds=payload.step_timeout_seconds,
+        run_timeout_seconds=payload.run_timeout_seconds,
+        headless=payload.headless,
+    )
+    return TestRunRead.model_validate(run)
+
+
+@router.get("/projects/{project_id}/runs", response_model=dict[str, Any])
+async def list_project_runs(
+    project_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    project_service: Annotated[ProjectService, Depends(get_project_service)],
+    status_filter: Annotated[str | None, Query(alias="status")] = None,
+    suite_id: Annotated[uuid.UUID | None, Query()] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> dict[str, Any]:
+    await project_service.get_project_authorized(user=current_user, project_id=project_id)
+    filters = [TestRun.project_id == project_id]
+    if status_filter:
+        filters.append(TestRun.status == status_filter)
+    if suite_id is not None:
+        filters.append(TestRun.suite_id == suite_id)
+
+    total = int(
+        (await session.execute(select(func.count(TestRun.id)).where(*filters))).scalar_one()
+    )
+    stmt = (
+        select(TestRun)
+        .where(*filters)
+        .order_by(TestRun.created_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+    rows = list((await session.execute(stmt)).scalars().all())
+    return {
+        "items": [TestRunRead.model_validate(r).model_dump(mode="json") for r in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+@router.get("/runs/{run_id}", response_model=TestRunRead)
+async def get_run(
+    run_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    project_service: Annotated[ProjectService, Depends(get_project_service)],
+) -> TestRunRead:
+    run = await session.get(TestRun, run_id)
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test run not found.")
+    await project_service.get_project_authorized(user=current_user, project_id=run.project_id)
+    return TestRunRead.model_validate(run)
+
+
+@router.get("/runs/{run_id}/results", response_model=list[TestResultRead])
+async def get_run_results(
+    run_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    project_service: Annotated[ProjectService, Depends(get_project_service)],
+) -> list[TestResultRead]:
+    run = await session.get(TestRun, run_id)
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test run not found.")
+    await project_service.get_project_authorized(user=current_user, project_id=run.project_id)
+
+    stmt = (
+        select(TestResult, TestCase.code, TestCase.title)
+        .outerjoin(TestCase, TestResult.test_case_id == TestCase.id)
+        .where(TestResult.test_run_id == run_id)
+        .options(selectinload(TestResult.artifacts))
+        .order_by(TestResult.executed_at.asc())
+    )
+    rows = (await session.execute(stmt)).all()
+    return [
+        TestResultRead(
+            id=res.id,
+            test_run_id=res.test_run_id,
+            test_case_id=res.test_case_id,
+            test_case_code=code,
+            test_case_title=title,
+            status=res.status,
+            duration_ms=res.duration_ms,
+            error_message=res.error_message,
+            actual_output=res.actual_output,
+            executed_at=res.executed_at,
+            artifacts=[ArtifactRead.model_validate(a) for a in res.artifacts],
+        )
+        for res, code, title in rows
+    ]
+
+
+@router.post("/runs/{run_id}/cancel", response_model=TestRunRead)
+async def cancel_run(
+    run_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    project_service: Annotated[ProjectService, Depends(get_project_service)],
+) -> TestRunRead:
+    run = await session.get(TestRun, run_id)
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test run not found.")
+    await project_service.get_project_authorized(user=current_user, project_id=run.project_id)
+
+    if run.status in {"completed", "failed", "cancelled"}:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Cannot cancel a run already in '{run.status}' state.",
+        )
+
+    request_run_cancellation(run.id)
+    run.status = "cancelled"
+    await ActivityLogRepository(session).record(
+        user_id=current_user.id,
+        action="run.cancelled",
+        entity_type="run",
+        entity_id=run.id,
+    )
+    await session.commit()
+    await session.refresh(run)
+    return TestRunRead.model_validate(run)
+
+
+@router.post(
+    "/runs/{run_id}/retry-failed",
+    response_model=TestRunRead,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def retry_failed_tests(
+    run_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    project_service: Annotated[ProjectService, Depends(get_project_service)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> TestRunRead:
+    original = await session.get(TestRun, run_id)
+    if original is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test run not found.")
+    await project_service.get_project_authorized(user=current_user, project_id=original.project_id)
+
+    stmt = select(TestResult.test_case_id).where(
+        TestResult.test_run_id == original.id,
+        TestResult.status.in_(["failed", "error"]),
+        TestResult.test_case_id.is_not(None),
+    )
+    failed_case_ids = [
+        cid for cid in (await session.execute(stmt)).scalars().all() if cid is not None
+    ]
+    if not failed_case_ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No failed or errored test cases found to retry.",
+        )
+
+    retry_run = TestRun(
+        project_id=original.project_id,
+        suite_id=original.suite_id,
+        name=f"Retry Failed — {original.name}",
+        trigger_type="retry",
+        environment_url=original.environment_url,
+        status="queued",
+        total_count=len(failed_case_ids),
+        triggered_by=current_user.id,
+    )
+    session.add(retry_run)
+    await session.flush()
+    await ActivityLogRepository(session).record(
+        user_id=current_user.id,
+        action="run.retried",
+        entity_type="run",
+        entity_id=retry_run.id,
+        metadata={"original_run_id": str(original.id), "cases": len(failed_case_ids)},
+    )
+    await session.commit()
+    await session.refresh(retry_run)
+
+    _spawn_run_task(
+        run_id=retry_run.id,
+        case_ids=failed_case_ids,
+        session=session,
+        settings=settings,
+        step_timeout_seconds=15,
+        run_timeout_seconds=90,
+        headless=settings.playwright_headless,
+    )
+    return TestRunRead.model_validate(retry_run)
+
+
+@router.get("/artifacts/{artifact_id}")
+async def download_artifact(
+    artifact_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    project_service: Annotated[ProjectService, Depends(get_project_service)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> FileResponse:
+    artifact = await session.get(Artifact, artifact_id)
+    if artifact is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Artifact not found.")
+
+    result = await session.get(TestResult, artifact.test_result_id)
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Result not found.")
+    run = await session.get(TestRun, result.test_run_id)
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found.")
+
+    await project_service.get_project_authorized(user=current_user, project_id=run.project_id)
+
+    storage_root = Path(settings.artifact_storage_dir).resolve()
+    file_path = (storage_root / artifact.storage_path).resolve()
+    if not file_path.is_relative_to(storage_root) or not file_path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Artifact file missing.")
+
+    return FileResponse(path=file_path, media_type=artifact.mime_type)

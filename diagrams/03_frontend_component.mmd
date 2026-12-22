@@ -1,0 +1,57 @@
+flowchart TD
+    Main["main.tsx"] --> App["App.tsx"]
+
+    subgraph Providers["App Shell & Providers (src/app)"]
+        Router["React Router"]
+        QC["TanStack QueryClientProvider"]
+        AuthP["AuthProvider (Session & Role)"]
+        ErrB["Global ErrorBoundary"]
+    end
+
+    App --> ErrB --> QC --> AuthP --> Router
+
+    subgraph Layout["Shared Layout Shell (src/components/layout)"]
+        Shell["AppShell"]
+        Sidebar["Sidebar (Brand, New AI Session, Nav, Recent Projects/AI, User)"]
+        Topbar["Topbar (Breadcrumb, View Tabs, + New Run CTA)"]
+        UI["UI Primitives (KpiCard, StatusBadge, DataTable, Modal, EmptyState, Skeleton)"]
+    end
+
+    Router -->|"Protected Routes"| Shell
+    Shell --> Sidebar
+    Shell --> Topbar
+
+    subgraph Features["Feature Slices (src/features)"]
+        FAuth["auth/ (Login, Register)"]
+        FDash["dashboard/ (KPIs, Runs Chart, Recent Table)"]
+        FProj["projects/ (Projects List, Members, Base URL)"]
+        FCases["test-cases/ (Suites, Case Table, Step Builder, API Editor)"]
+        FRuns["test-runs/ (Trigger Modal, Run History, Result Detail, Artifact Viewer)"]
+        FDef["defects/ (Defect Table, State Machine Actions, Comments)"]
+        FAI["ai-generator/ (Prompt Form, Draft Review, Selective Accept)"]
+        FRep["analytics/ (Recharts Trends, Severity Charts, JSON/CSV/HTML Export)"]
+        FSet["settings/ (Profile, Allowlist, Readiness)"]
+    end
+
+    Router -->|"Public Routes"| FAuth
+    Shell --> FDash
+    Shell --> FProj
+    Shell --> FCases
+    Shell --> FRuns
+    Shell --> FDef
+    Shell --> FAI
+    Shell --> FRep
+    Shell --> FSet
+
+    subgraph Lib["Shared Client & Types"]
+        Client["lib/apiClient.ts (Typed Fetch, Bearer JWT, Refresh Retry)"]
+        Valid["lib/validators.ts (Zod Form Schemas)"]
+        Types["types/api.ts (OpenAPI-Aligned Interfaces)"]
+    end
+
+    Features --> UI
+    Features --> Client
+    Features --> Valid
+    Client --> Types
+    Client -->|"REST JSON (/api/v1)"| Backend["FastAPI Backend"]
+

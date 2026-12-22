@@ -1,0 +1,80 @@
+"""FastAPI application factory for TestFlow."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1.router import api_router
+from app.core.config import get_settings
+from app.core.database import dispose_engine
+from app.core.exceptions import register_exception_handlers
+from app.core.logging import configure_logging
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Manage startup and graceful shutdown resources."""
+    settings = get_settings()
+    configure_logging(
+        debug=settings.app_debug,
+        log_format=settings.log_format,
+        log_file=settings.log_file,
+    )
+    weak_key = (
+        settings.secret_key == "dev-only-change-before-production" or len(settings.secret_key) < 32
+    )
+    if weak_key:
+        if settings.app_env.lower() == "production":
+            raise RuntimeError("SECRET_KEY must be a strong 32+ char secret in production.")
+        logging.getLogger(__name__).warning(
+            "Using development SECRET_KEY; set a 32+ char secret before production."
+        )
+    yield
+    await dispose_engine()
+
+
+def create_app() -> FastAPI:
+    """Create and configure the FastAPI application instance."""
+    settings = get_settings()
+    expose_docs = settings.app_debug or settings.app_env.lower() != "production"
+    app = FastAPI(
+        title=f"{settings.app_name} API",
+        version=settings.app_version,
+        description="Automated Software Testing and Quality Assurance Platform API.",
+        docs_url="/docs" if expose_docs else None,
+        redoc_url="/redoc" if expose_docs else None,
+        openapi_url="/openapi.json" if expose_docs else None,
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Filename", "Accept"],
+    )
+
+    @app.middleware("http")
+    async def add_security_headers(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        return response
+
+    register_exception_handlers(app)
+    app.include_router(api_router)
+    return app
+
+
+app = create_app()

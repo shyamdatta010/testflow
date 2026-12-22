@@ -1,0 +1,20 @@
+flowchart LR
+    User["QA Engineer / Developer / Viewer"] --> Browser["Modern Web Browser"]
+    Browser -->|"HTTPS / HTTP (Vite SPA)"| FE["React + TypeScript + Tailwind SPA"]
+    FE -->|"REST JSON + JWT (/api/v1)"| API["FastAPI Modular Monolith"]
+
+    subgraph Platform["TestFlow Platform (Docker Compose / Windows 11)"]
+        FE
+        API
+        DB[("PostgreSQL 16/17")]
+        Artifacts[("Artifact Volume (UUID files)")]
+        Chromium["Playwright Headless Chromium"]
+    end
+
+    API -->|"SQLAlchemy 2 Async"| DB
+    API -->|"Authorized File I/O"| Artifacts
+    API -->|"Subprocess (Proactor Loop)"| Chromium
+    API -->|"HTTPS JSON (API Key in .env)"| Gemini["Google Gemini API"]
+    API -->|"HTTPX (URL Guard)"| SUT["Target System Under Test (API / Web)"]
+    Chromium -->|"HTTPS / HTTP (URL Guard)"| SUT
+

@@ -1,0 +1,38 @@
+sequenceDiagram
+    actor Tester
+    participant FE as React SPA (New AI Session)
+    participant API as FastAPI AI Router
+    participant Svc as AIGenerationService
+    participant Adapter as GeminiTestGenerator
+    participant Gemini as Google Gemini API
+    participant DB as PostgreSQL
+
+    Tester->>FE: Enter requirements / OpenAPI snippet
+    FE->>API: POST /api/v1/projects/{id}/ai/generate-test-cases
+    API->>Svc: generate(project_id, prompt, user)
+    alt GEMINI_API_KEY missing
+        Svc-->>API: MissingConfigError
+        API-->>FE: 503 Service Unavailable (no fake drafts)
+    else Key configured
+        Svc->>Adapter: generate_drafts(prompt, context)
+        Adapter->>Gemini: interactions.create(model, JSON schema)
+        alt Quota exceeded
+            Gemini-->>Adapter: 429 Rate Limit
+            Adapter-->>Svc: RateLimitError
+            Svc->>DB: INSERT ai_generation_jobs (status=failed)
+            API-->>FE: 429 Too Many Requests
+        else Valid JSON returned
+            Gemini-->>Adapter: Structured JSON payload
+            Adapter->>Adapter: Pydantic schema validation
+            Adapter-->>Svc: list[DraftTestCase]
+            Svc->>DB: INSERT ai_generation_jobs (status=completed, generated_count)
+            API-->>FE: 200 OK (job_id, drafts)
+            Tester->>FE: Review, edit & check selected drafts
+            FE->>API: POST /api/v1/ai/jobs/{job_id}/accept
+            API->>Svc: accept_drafts(job_id, selected, user)
+            Svc->>DB: INSERT test_cases (source="ai_generated")
+            Svc->>DB: UPDATE ai_generation_jobs (accepted_count)
+            API-->>FE: 201 Created (persisted test cases)
+        end
+    end
+

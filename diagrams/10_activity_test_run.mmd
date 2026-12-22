@@ -1,0 +1,22 @@
+flowchart TD
+    Start(["Start: Trigger Test Run"]) --> CreateRun["Persist test_runs record (status = queued)"]
+    CreateRun --> Return202["Return HTTP 202 Accepted to Frontend"]
+    Return202 --> MarkRunning["Update status = running & set started_at"]
+    MarkRunning --> NextCase{"More test cases in queue?"}
+    NextCase -->|"No"| Finalize["Compute totals, duration & final status"]
+    Finalize --> End(["End: Persist Completed / Failed / Cancelled"])
+    NextCase -->|"Yes"| CheckCancel{"Cancellation requested?"}
+    CheckCancel -->|"Yes"| MarkCancelled["Set status = cancelled"] --> End
+    CheckCancel -->|"No"| Guard{"URLGuard validates target URL?"}
+    Guard -->|"Blocked"| SaveErr["Record result (status = error) with reason"] --> NextCase
+    Guard -->|"Allowed"| TypeSwitch{"Test case type?"}
+    TypeSwitch -->|"api"| RunApi["ApiTestExecutor: HTTPX request & assertions"]
+    TypeSwitch -->|"web"| RunWeb["PlaywrightWebExecutor: Isolated Chromium steps"]
+    RunApi --> SaveApiLog["Save sanitized API log artifact"]
+    RunWeb --> PassedCheck{"All assertions passed?"}
+    PassedCheck -->|"Yes"| SavePass["Record result (status = passed)"] --> NextCase
+    PassedCheck -->|"No"| Capture["Capture PNG screenshot & console errors"]
+    Capture --> SaveFail["Record result (status = failed) + artifacts"]
+    SaveApiLog --> SaveApiRes["Record API result (passed / failed)"] --> NextCase
+    SaveFail --> OfferDefect["UI offers one-click 'Create Defect'"] --> NextCase
+

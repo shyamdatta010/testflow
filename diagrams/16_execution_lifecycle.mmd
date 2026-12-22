@@ -1,0 +1,25 @@
+stateDiagram-v2
+    [*] --> queued : POST /projects/{id}/runs (202 Accepted)
+    queued --> running : Background worker picks up run
+    queued --> cancelled : Cancel requested before start
+    running --> completed : All cases finished (all passed or skipped)
+    running --> failed : All cases finished with >=1 failed/error
+    running --> cancelled : Cancel requested mid-run
+    completed --> [*]
+    failed --> [*]
+    cancelled --> [*]
+
+    state running {
+        [*] --> pending_case
+        pending_case --> validating_url : Resolve target URL
+        validating_url --> executing : URLGuard approved
+        validating_url --> case_error : URLGuard blocked
+        executing --> capturing_evidence : Response / Failure / Console logs
+        capturing_evidence --> case_passed : Assertions passed
+        capturing_evidence --> case_failed : Assertion failed
+        capturing_evidence --> case_error : Timeout / crash
+        case_passed --> [*]
+        case_failed --> [*]
+        case_error --> [*]
+    }
+
