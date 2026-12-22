@@ -395,7 +395,7 @@ export function TestCasesPage() {
           <Button
             variant="secondary"
             disabled={!projectId}
-            leftIcon={<Upload className="h-3.5 w-3.5" />}
+            leftIcon={<Download className="h-3.5 w-3.5" />}
             onClick={() => fileRef.current?.click()}
           >
             Import CSV
@@ -403,7 +403,7 @@ export function TestCasesPage() {
           <Button
             variant="secondary"
             disabled={!projectId}
-            leftIcon={<Download className="h-3.5 w-3.5" />}
+            leftIcon={<Upload className="h-3.5 w-3.5" />}
             onClick={() => void handleExportCsv()}
           >
             Export CSV

@@ -60,6 +60,9 @@ Build **TestFlow — Automated Software Testing and Quality Assurance Platform**
 - `docs/assets/bug-tracker-preview.png`, `docs/assets/project-details-preview.png` (and refreshed `login-preview.png`, `dashboard-preview.png`, `analytics-preview.png`, `ai-generator-preview.png`)
 
 ## 8. Files Modified (Recent Session)
+- `frontend/src/features/test-cases/TestCasesPage.tsx` (`UX-001`: swapped `Import CSV` ↔ `Export CSV` icons)
+- `backend/scripts/seed_demo.py`, `scripts/start-demo.ps1`, `docs/DEPLOYMENT.md` (`DEMO-001`: `@demo.testflow.org` + `_ensure_sqlite_schema()`)
+- `docs/TEST_REPORT.md`, `docs/SECURITY_AUDIT.md`, `docs/PERFORMANCE_REPORT.md`, `docs/PROGRESS.md`, `docs/HANDOFF.md`
 - `backend/app/core/config.py` (version `1.0.0`, `log_format`, `log_file`)
 - `backend/app/core/logging.py` (JSON/text formatter, rotating file handler, enhanced `RedactingFilter`)
 - `backend/app/main.py` (hides `/docs`, `/redoc`, `/openapi.json` in `production` when `APP_DEBUG=false`)

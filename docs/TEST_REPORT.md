@@ -160,3 +160,9 @@
 3. *(Completed)* All 16 routes use `React.lazy()` code splitting (`QA-BUG-005` / `PERF-003`).
 4. **Enable `concurrency = ["greenlet", "thread"]`** in `coverage` config and install `@vitest/coverage-v8` for complete async Python + JS coverage reporting.
 5. **Either add read-only `Viewer` role checks** or update SRS §8 to reflect the final 3-role (`admin`, `tester`, `developer`) model before supervisor sign-off (`QA-BUG-006`).
+
+---
+
+## 9. Post-Release UX & Demo Hygiene Fixes (2026-12-22)
+- **`UX-001` (`TestCasesPage.tsx`):** Swapped CSV action icons to match data-flow intuition (`Import CSV` → `Download` arrow *into* app; `Export CSV` → `Upload` arrow *out of* app).
+- **`DEMO-001` (`seed_demo.py`, `start-demo.ps1`, `DEPLOYMENT.md`):** Fixed `@testflow.local` → `@demo.testflow.org` (RFC 6762 compliance with Pydantic `EmailStr`), restored `_ensure_sqlite_schema()` in `seed_demo.py`, and removed PostgreSQL-only `alembic upgrade head` from the SQLite demo launcher.

@@ -1,7 +1,7 @@
 """Idempotent demonstration data seeder for TestFlow (local viva / demo use only).
 
 Every seeded user, project, test case, run, defect, report, and log is explicitly
-labeled with ``[DEMO]`` or uses the ``@testflow.local`` domain so demonstration
+labeled with ``[DEMO]`` or uses the ``@demo.testflow.org`` domain so demonstration
 data can never be confused with real production records.
 
 Usage (from backend/ directory):
@@ -22,7 +22,8 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.core.database import dispose_engine, get_session_factory  # noqa: E402
+from app.core.config import get_settings  # noqa: E402
+from app.core.database import dispose_engine, get_engine, get_session_factory  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
 from app.models.ai_job import AIGenerationJob  # noqa: E402
 from app.models.api_testing import (  # noqa: E402
@@ -30,6 +31,7 @@ from app.models.api_testing import (  # noqa: E402
     ApiRequestHistory,
     ApiSavedRequest,
 )
+from app.models.base import Base  # noqa: E402
 from app.models.defect import Defect, DefectComment  # noqa: E402
 from app.models.enums import (  # noqa: E402
     DefectPriority,
@@ -56,9 +58,19 @@ from app.models.user import User  # noqa: E402
 DEMO_TARGET_URL = "http://127.0.0.1:8001"
 
 DEMO_USERS = [
-    ("demo.admin@testflow.local", "Ananya Sharma (Demo Admin)", "DemoAdmin!2026", UserRole.ADMIN),
-    ("demo.tester@testflow.local", "Rohan Mehta (Demo Tester)", "DemoTester!2026", UserRole.TESTER),
-    ("demo.dev@testflow.local", "Kabir Nair (Demo Dev)", "DemoDev!2026", UserRole.DEVELOPER),
+    (
+        "demo.admin@demo.testflow.org",
+        "Ananya Sharma (Demo Admin)",
+        "DemoAdmin!2026",
+        UserRole.ADMIN,
+    ),
+    (
+        "demo.tester@demo.testflow.org",
+        "Rohan Mehta (Demo Tester)",
+        "DemoTester!2026",
+        UserRole.TESTER,
+    ),
+    ("demo.dev@demo.testflow.org", "Kabir Nair (Demo Dev)", "DemoDev!2026", UserRole.DEVELOPER),
 ]
 
 
@@ -202,8 +214,18 @@ async def _get_or_create_case(
     return tc
 
 
+async def _ensure_sqlite_schema() -> None:
+    """Create ORM tables on SQLite demo DBs (PostgreSQL uses Alembic 0001-0008)."""
+    if get_settings().database_url.startswith("sqlite"):
+        import app.models  # noqa: F401
+
+        async with get_engine().begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
+
 async def seed_demo_data() -> None:
     """Populate realistic, clearly marked [DEMO] data idempotently."""
+    await _ensure_sqlite_schema()
     factory = get_session_factory()
     async with factory() as session:
         # Check whether demo data already seeded

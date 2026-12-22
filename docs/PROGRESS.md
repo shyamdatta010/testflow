@@ -4,6 +4,13 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-22 — UX Icon Swap (`TestCasesPage`) & Demo Seed Regression Fix
+- Swapped CSV button icons in `frontend/src/features/test-cases/TestCasesPage.tsx`: `Import CSV` now uses `Download` (data into app), `Export CSV` now uses `Upload` (data out of app) (`UX-001`).
+- Fixed `@testflow.local` → `@demo.testflow.org` and restored `_ensure_sqlite_schema()` in `backend/scripts/seed_demo.py`, cleaned `scripts/start-demo.ps1` and `docs/DEPLOYMENT.md` (`DEMO-001`).
+- Updated `docs/TEST_REPORT.md`, `docs/PROGRESS.md`, and `docs/HANDOFF.md`, rebuilt `frontend/dist/`, verified formatting/lint/tests, and pushed to public `shyamdatta010/testflow`.
+
+---
+
 ## 2026-12-22 — Initial Private GitHub Upload (`shyamdatta010/testflow`)
 - Created private repository https://github.com/shyamdatta010/testflow (`main` branch).
 - Verified clean manifest (`244` files, `2.66 MB`) honoring `.gitignore` (excluded `.venv`, `node_modules`, `dist`, caches, `.db`, `backups/`, `backend/logs/`, `.env*` secrets; retained `.env.example`, `.env.production.example`, and `backend/storage/.gitkeep`).

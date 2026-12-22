@@ -42,9 +42,9 @@
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| Admin | `demo.admin@testflow.local` | `DemoAdmin!2026` |
-| Tester | `demo.tester@testflow.local` | `DemoTester!2026` |
-| Developer | `demo.dev@testflow.local` | `DemoDev!2026` |
+| Admin | `demo.admin@demo.testflow.org` | `DemoAdmin!2026` |
+| Tester | `demo.tester@demo.testflow.org` | `DemoTester!2026` |
+| Developer | `demo.dev@demo.testflow.org` | `DemoDev!2026` |
 
 4. **Stop:** Press `Ctrl+C` in each launched PowerShell window.
 
