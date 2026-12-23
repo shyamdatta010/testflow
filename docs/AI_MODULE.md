@@ -1,41 +1,116 @@
 # AI-Assisted Test Case Generation Module — TestFlow
 
-**Last Updated:** 2026-12-22  
-**Model Default:** `gemini-4-hydrogen` (`GEMINI_MODEL` env override)  
-**SDK:** Official `google-genai` >= 3.8.0 (Interactions API, `store=False`)
+**Last Updated:** 2026-12-23 (`v1.5.0`)  
+**Default Model:** `gemini-helium` (`GEMINI_MODEL` env override; `gemini-4-hydrogen` remains valid)  
+**Verified SDK:** Official `google-genai` **`3.12.0`** (minimum `>= 3.8.0`; Interactions API stable on `v1`, `store=False`)
 
 ---
 
-## 1. Purpose & Supported Inputs
+## 1. Official SDK, API Surface & Model Audit (`2026-12-23`)
 
-Generates structured, human-reviewable test case drafts from:
+| Component | Configured / Installed | Official Status | Audit Action |
+| :--- | :--- | :--- | :--- |
+| Python SDK | `google-genai 3.12.0` | Current (`>= 3.8.0`; legacy `google-generativeai` deprecated and NOT used) | Verified installed locally |
+| API Surface | `client.interactions.create(..., store=False)` | Stable on default `v1` | Verified `output_text` helper & `TextResponseFormat` alias |
+| Structured Schema | `response_format={"type": "text", "mime_type": "application/json", "schema": ...}` | SDK docstring warns nested `maxItems` can cause `400 INVALID_ARGUMENT`; `minLength`/`maxLength` ignored server-side | Replaced raw Pydantic JSON schema with flat `_build_provider_json_schema()` (no `$defs`/`$ref`/`maxItems`) while keeping strict full `AIGeneratedBatch` Pydantic validation backend-side |
+| Default Model | Previously `gemini-4-hydrogen` | Active/valid (`1M` tokens), **not deprecated**, but official docs recommend **`gemini-helium`** for new workloads | Updated default `GEMINI_MODEL` to **`gemini-helium`**; kept 100% env-configurable (`gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`, `gemini-3.5-flash-lite` all work via `GEMINI_MODEL`) |
+
+---
+
+## 2. Supported Inputs, Scenarios & Test Design Strategies
+
+**Input Types:**
 - Software requirements (`software_requirement`)
 - User stories (`user_story`)
 - Feature descriptions (`feature_description`)
 - Acceptance criteria (`acceptance_criteria`)
 - API specifications (`api_spec`)
 
-Drafts cover **positive**, **negative**, **boundary**, and **edge-case** scenarios and apply **Equivalence Partitioning (EP)** and **Boundary Value Analysis (BVA)** when numeric, length, date, or enum constraints are present.
+**Scenario Coverage:**
+- `positive` — happy-path and valid inputs
+- `negative` — invalid inputs, missing fields, denied permissions
+- `boundary` — threshold/edge-of-range inputs (`min-1`, `min`, `min+1`, `max-1`, `max`, `max+1`)
+- `edge_case` — Unicode, concurrency/state guards, unusual combinations
+
+**Test Design Strategies:**
+1. **Equivalence Partitioning (`equivalence_partitioning`)** — valid and invalid input partitions
+2. **Boundary Value Analysis (`boundary_value_analysis`)** — boundary edges and off-by-one checks
+3. **Decision Table Testing (`decision_table`)** — combinations of conditions/rules producing distinct outcomes
+4. **State Transition Testing (`state_transition`)** — valid transitions, invalid transitions, and terminal states
+5. **General (`general`)** — fallback unstructured strategy if all specialized toggles are off
 
 ---
 
-## 2. Security, Privacy & Reliability Safeguards
+## 3. Requirement Linking, Duplicate Detection & Human Approval
 
-- **Backend-only credentials:** `GEMINI_API_KEY` is read strictly from backend environment variables (`.env`), never returned in HTTP responses, never logged, and never bundled into the frontend.
-- **No retention (`store=False`):** Requests opt out of server-side interaction storage so user requirements and API specs are not retained.
-- **Prompt-injection delimiting:** Untrusted user specification text is wrapped inside explicit delimiters instructing the model not to follow embedded instructions.
-- **Strict schema validation:** Responses must pass both Gemini's JSON Schema constraint (`response_format`) and strict Pydantic v2 validation (`AIGeneratedBatch.model_validate_json`). Empty, non-JSON, or malformed responses are rejected with `502 Bad Gateway` and recorded as `failed` jobs.
-- **Never auto-executed:** Every accepted AI draft is stored in `test_cases` with `source="ai_generated"`, `type="manual"`, `execution_type="manual"`, and `status="draft"`. Humans must review, edit, approve, and explicitly promote or automate any case.
-- **Per-user rate limiting:** `SlidingWindowRateLimiter` defaults to `10 requests / 60 seconds` per user (`429 Too Many Requests` with `Retry-After` header).
-- **Graceful offline fallback:** Without `GEMINI_API_KEY` (or during `429`/`503` outages), `/ai/generate-test-cases` returns an honest structured error while **all core TestFlow modules remain 100% functional**.
+- **Requirement-linked generation:** Optional `requirement_ids` load selected same-project requirements (`400` on cross-project IDs) into an explicitly delimited untrusted prompt section. Accepted drafts are automatically linked in `requirement_test_cases` so AI-reviewed test cases trace immediately inside the **Requirements Traceability Matrix (RTM)**.
+- **Duplicate detection:** Every generated batch and historical AI job computes live duplicate matches against existing project `test_cases` (case-insensitive normalized title) and intra-batch duplicates. Matching drafts display warning badges and are **unselected by default**. Reviewers may choose `skip` (default) or `create_new` when approving.
+- **Human-in-the-loop safety invariant:** Accepted drafts are **always** persisted with `source="ai_generated"`, `type="manual"`, `execution_type="manual"`, `status="draft"`, `request_config=None`, and `selector=""`. Nothing generated by AI is ever executed automatically.
 
 ---
 
-## 3. Known Limitations
+## 4. Error Handling Matrix
 
-1. **In-process rate limiter:** `SlidingWindowRateLimiter` lives in backend process memory and resets on server restart; multi-worker deployments should swap it for Redis.
-2. **Manual QA review required:** LLMs can hallucinate edge cases, miss domain-specific business rules, or suggest incorrect expected results. AI drafts are starting points, not verified oracles.
-3. **No automatic script generation/execution:** TestFlow intentionally does not ask Gemini to emit executable Python/Playwright/shell scripts to avoid unsafe execution and brittle selectors.
-4. **Input size cap:** Requests are bounded to `12,000` characters per prompt and `1–12` generated drafts per call to control latency and cost.
-5. **External API dependency:** Live generation requires internet access and a valid `GEMINI_API_KEY` with available quota. Unit and integration tests mock the `AITestGenerator` protocol so CI never depends on live tokens.
+| Failure Condition | Internal Exception | HTTP Status | User-Facing Behavior |
+| :--- | :--- | :--- | :--- |
+| `GEMINI_API_KEY` missing / placeholder | `AIUnconfiguredError` | `503` | Honest offline notice + failed job logged; core TestFlow remains 100% usable |
+| Invalid / rejected API key (`401`/`403`/`API_KEY_INVALID`) | `AIAuthenticationError` | **`502`** *(not `401`, so frontend won't log out user JWT!)* | Clear guidance to check backend `.env`; never echoes API key |
+| Invalid / unavailable / deprecated `GEMINI_MODEL` (`404`) | `AIModelUnavailableError` | `503` | Names configured model and suggests `gemini-helium` in `GEMINI_MODEL` |
+| Upstream / local request timeout (`DEADLINE_EXCEEDED`) | `AITimeoutError` | **`504`** | Advises fewer cases or shorter specification |
+| Upstream quota / rate limit (`429`) | `AIRateLimitedError` | `429` | Clear quota notice |
+| Local per-user sliding window (`10 req / 60s`) | `SlidingWindowRateLimiter` | `429` + `Retry-After` | Prevents accidental token spikes |
+| Empty, non-JSON, or schema-invalid response | `AIMalformedOutputError` | `502` | Rejected strictly by `AIGeneratedBatch.model_validate_json()` |
+| Network outage / upstream `5xx` | `AIUnavailableError` | `503` | Honest temporary outage notice; manual test creation unaffected |
 
+---
+
+## 5. Secure Local Configuration (`GEMINI_API_KEY`)
+
+> **Never paste your API key into chat, source files, Git commits, screenshots, or documentation.**
+
+1. Obtain a key from **Google AI Studio** (free tier or your own billing-enabled project).
+2. In Windows PowerShell, copy `.env.example` to `.env` if you do not already have a local `.env`:
+   ```powershell
+   cd C:\Users\shyam\.gemini\antigravity\scratch\testflow
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   ```
+3. Open `.env` locally in Notepad/VS Code and set:
+   ```dotenv
+   GEMINI_API_KEY=<paste-your-key-locally-only>
+   GEMINI_MODEL=gemini-helium
+   ```
+   *(Verify `.env` is ignored by Git: `D:\Git\cmd\git.exe check-ignore -v .env`)*
+4. Restart the TestFlow backend so `get_settings()` picks up the new environment variable.
+5. Check readiness at `GET http://127.0.0.1:8000/api/v1/ai/status` — it reports `"configured": true` and `"model": "gemini-helium"` **without ever returning the key**.
+
+---
+
+## 6. Security, Privacy & Reliability Safeguards
+
+- **Backend-only credentials:** `GEMINI_API_KEY` is never sent to the frontend, never returned in HTTP responses, and never logged (`RedactingFilter` + scrubbed error classifier).
+- **No retention (`store=False`):** Requests opt out of server-side Gemini interaction storage.
+- **Prompt-injection delimiting:** User specification text and linked requirement text are wrapped in explicit `UNTRUSTED DATA` delimiters.
+- **RBAC:** Read-only `viewer` role receives `403 Forbidden` on AI endpoints and `ForbiddenState (403)` in the UI.
+- **Offline continuity:** Core TestFlow (projects, suites, cases, manual/automated runs, API testing, web automation, defects, RTM, analytics, reports) works completely without `GEMINI_API_KEY`.
+
+---
+
+## 7. Mocked vs. Live Verification Status *(Honest Separation)*
+
+| Verification Type | Status | Details |
+| :--- | :--- | :--- |
+| **SDK / API / Model Doc Audit** | **VERIFIED** | `google-genai 3.12.0`, Interactions API `v1`, `TextResponseFormat` schema alias & nesting constraints, `gemini-helium` recommended default vs `gemini-4-hydrogen` previous-but-valid |
+| **Backend Unit & Integration Tests (Mocked `AITestGenerator`)** | **VERIFIED** | `backend/tests/test_ai_generator.py` — schema flatness, all 4 strategies (`EP`, `BVA`, `decision_table`, `state_transition`), all 4 scenarios, requirement-linked prompt & RTM link persistence, cross-project `400`, duplicate detection & `skip`/`create_new`, exception classifier secret-scrubbing, `401→502`, `404→503`, `timeout→504`, `malformed→502`, `429` + `Retry-After`, offline `503`, `viewer` `403` |
+| **Frontend Vitest Component Tests (Mocked API)** | **VERIFIED** | `frontend/src/features/ai-generator/AiGenerator.test.tsx` — badges, strategy toggles, requirement selection, duplicate warning + unselected default, `Approve & Save` payload, `Viewer` `403` |
+| **Live Browser E2E (Offline Mode, No Paid Call)** | **VERIFIED** | `qa_ai_browser.py` — `7/7 PASS`, `0` page errors, screenshot `docs/assets/audit/13_ai_generator_strategies.png` |
+| **Live Gemini API Generation (`GEMINI_API_KEY`)** | **PENDING** | Intentionally **not executed** yet. Awaits user configuring `GEMINI_API_KEY` in local `.env` and explicitly approving a single low-cost live verification request. |
+
+---
+
+## 8. Known Limitations
+
+1. **In-process rate limiter:** `SlidingWindowRateLimiter` lives in backend process memory and resets on restart; multi-worker deployments should replace it with Redis.
+2. **Human QA review required:** LLMs can hallucinate edge cases or misstate expected results. Drafts are starting points, not verified oracles.
+3. **No automatic script generation/execution:** TestFlow intentionally does not emit or execute AI-generated Python/Playwright/shell scripts.
+4. **Input & output caps:** Bounded to `12,000` characters per prompt, `20` linked requirements, and `1–12` requested drafts per call.
+5. **External API dependency:** Live generation requires internet access and a valid `GEMINI_API_KEY` with available quota.

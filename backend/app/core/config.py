@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     playwright_headless: bool = True
 
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-4-hydrogen"
+    gemini_model: str = "gemini-helium"
     ai_rate_limit_requests: int = 10
     ai_rate_limit_window_seconds: int = 60
     ai_request_timeout_seconds: int = 45

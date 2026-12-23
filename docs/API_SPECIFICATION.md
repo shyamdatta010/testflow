@@ -1,6 +1,6 @@
 # API Specification — TestFlow (`/api/v1`)
 
-**Version:** 1.4.0 (Implemented — Alembic Head `0011_viewer_role`, JSON + CSV Exchange)  
+**Version:** 1.5.0 (Implemented — Alembic Head `0011_viewer_role`, Upgraded Gemini AI Generator)  
 **Last Updated:** 2026-12-23  
 **Base URL (Local Dev):** `http://localhost:8000/api/v1`  
 **Interactive Docs (Dev only; `404` in Prod):** `http://localhost:8000/docs` (Swagger UI) & `/redoc`
@@ -160,13 +160,13 @@ List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:
 | `GET` | `/defect-attachments/{attachment_id}` | Member | Authorized inline download (`403` for non-members, path-traversal protected). |
 | `DELETE` | `/defect-attachments/{attachment_id}` | Member | Delete attachment record and file safely. |
 
-### 2.7 AI Test Case Generation — Gemini API *(Implemented)*
+### 2.7 AI Test Case Generation — Gemini API *(Audited & Upgraded `v1.5.0`)*
 | Method | Path | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/ai/status` | Public | Report AI readiness (`configured`, default model `gemini-4-hydrogen`, rate limits) without ever exposing `GEMINI_API_KEY`. |
-| `POST` | `/projects/{project_id}/ai/generate-test-cases` | Member | Accepts `software_requirement` / `user_story` / `feature_description` / `acceptance_criteria` / `api_spec`, enforces per-user sliding-window rate limit (`429` + `Retry-After`), calls Gemini Interactions API (`store=False`), validates strict Pydantic JSON schema (`502` on malformed output, `503` when unconfigured/unavailable), and records audit job. |
-| `GET` | `/projects/{project_id}/ai/jobs` | Member | List persisted AI generation job history (newest first). |
-| `POST` | `/ai/jobs/{job_id}/accept` | Member | Save human-reviewed/edited drafts as real `test_cases` (`source="ai_generated"`, `type="manual"`, `execution_type="manual"`, `status="draft"`). Never auto-executed. |
+| `GET` | `/ai/status` | Public | Report AI readiness (`configured`, default model `gemini-helium`, `sdk_version`, `api_surface: "interactions_v1"`, `supported_techniques`, `supported_scenarios`, `default_model_note`, rate limits) without ever exposing `GEMINI_API_KEY`. |
+| `POST` | `/projects/{project_id}/ai/generate-test-cases` | Write Member | Accepts `software_requirement` / `user_story` / `feature_description` / `acceptance_criteria` / `api_spec`, optional `requirement_ids` (same-project validated `400`), all 4 scenarios (`positive`, `negative`, `boundary`, `edge_case`), and 4 strategies (`equivalence_partitioning`, `boundary_value_analysis`, `decision_table`, `state_transition`). Enforces per-user rate limit (`429` + `Retry-After`), calls Gemini Interactions API (`v1`, `store=False`, flat JSON schema), validates strict Pydantic output, computes live duplicate matches, and maps errors cleanly (`503` unconfigured/model/outage, `502` auth/malformed, `504` timeout, `429` quota). |
+| `GET` | `/projects/{project_id}/ai/jobs` | Write Member | List persisted AI generation job history with live `duplicate_matches` / `duplicate_count` (newest first; `403` for `viewer`). |
+| `POST` | `/ai/jobs/{job_id}/accept` | Write Member | Save human-reviewed/edited drafts as manual `DRAFT` test cases (`source="ai_generated"`, `type="manual"`, `execution_type="manual"`, `status="draft"`). Supports `duplicate_strategy` (`skip` \| `create_new`) and auto-links `requirement_ids` / draft `requirement_codes` in `requirement_test_cases`. Never auto-executed. |
 
 ### 2.8 Analytics, Reports & Activity Logs *(Implemented — Zero Mock Data)*
 | Method | Path | Auth | Description |

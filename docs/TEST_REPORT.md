@@ -248,3 +248,15 @@ Full defect register, screenshot evidence, and live matrix: [FUNCTIONAL_AUDIT.md
   - `vitest run --coverage`: **`6` files, `20 / 20` passed** · **`66.70%` stmts/lines · `71.67%` branches · `28.20%` funcs**.
 - **Live Browser E2E (`qa_json_browser.py` — Playwright Chromium):** **`7 / 7` PASS**, `0` failures, `0` page errors (`JSON I/O` + `Import CSV` + `Export CSV`, row selection `JSON (2)`, `testflow-cases-template.json`, `testflow-cases-template.csv`, `selected-test-cases.json`, preview with secret warning, commit saving 2 cases).
 - **Documentation & Visual Evidence:** [IMPORT_EXPORT_GUIDE.md](IMPORT_EXPORT_GUIDE.md) and [12_json_import_export_modal.png](assets/audit/12_json_import_export_modal.png).
+
+---
+
+## 15. Gemini AI Test Case Generator Audit & Upgrade (`v1.5.0`, `2026-12-23`)
+
+- **SDK & Model Audit:** Verified installed **`google-genai 3.12.0`** (`>= 3.8.0`), stable Interactions API (`v1`, `store=False`), `TextResponseFormat` alias & nesting constraints (switched to flat `_build_provider_json_schema()` to prevent `400 INVALID_ARGUMENT` on nested `maxItems`), and updated default `GEMINI_MODEL` from previous-but-valid `gemini-4-hydrogen` to officially recommended **`gemini-helium`** (kept 100% env-configurable).
+- **Functional Enhancements:** Added **`decision_table`** and **`state_transition`** test design strategies, **requirement-linked generation & RTM persistence** (`requirement_ids` + `requirement_codes`), **live duplicate detection** (existing project cases + intra-batch, `skip`/`create_new` on accept), and **fine-grained secret-scrubbed error mapping** (`401/403 → 502`, `404/model → 503`, `timeout → 504`, `429 → 429`, `malformed → 502`, `unconfigured → 503`).
+- **Mocked / Offline Verification Results (Actual):**
+  - Backend: `ruff format --check` (`116` files), `ruff check` (`0` errors), `mypy app` (`0` errors / `84` files), **`pytest --cov=app`: `56 passed, 17 warnings` · `89%` (`5,629 / 6,346` statements)** (`ai_service.py` `93%`, `schemas/ai.py` `99%`).
+  - Frontend: `prettier`, `eslint .`, `tsc -b --noEmit` (`0` errors, `0` warnings), **`vitest run --coverage`: `7` files / `22/22` passed · `68.59%` stmts · `71.63%` branches**, `vite build` `5.43s`.
+  - Live Playwright E2E (`qa_ai_browser.py`, offline mode): **`7 / 7` PASS**, `0` page errors, screenshot [13_ai_generator_strategies.png](assets/audit/13_ai_generator_strategies.png).
+- **Live Gemini API Verification:** **PENDING** — no live/paid Gemini request was executed. Awaits user configuring `GEMINI_API_KEY` locally in `.env` and approving a single low-cost live verification call. See [AI_MODULE.md](AI_MODULE.md).

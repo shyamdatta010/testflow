@@ -46,6 +46,8 @@ def register_exception_handlers(app: FastAPI) -> None:
             code = "SERVICE_UNAVAILABLE"
         elif exc.status_code == status.HTTP_502_BAD_GATEWAY:
             code = "BAD_GATEWAY"
+        elif exc.status_code == status.HTTP_504_GATEWAY_TIMEOUT:
+            code = "GATEWAY_TIMEOUT"
         return JSONResponse(
             status_code=exc.status_code,
             content=error_payload(code=code, message=str(exc.detail)),

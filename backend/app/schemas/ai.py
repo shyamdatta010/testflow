@@ -23,18 +23,39 @@ AITechnique = Literal[
     "general",
     "equivalence_partitioning",
     "boundary_value_analysis",
+    "decision_table",
+    "state_transition",
 ]
+DuplicateStrategy = Literal["skip", "create_new"]
 
-_DEFAULT_SCENARIOS: tuple[AIScenarioType, ...] = (
+SUPPORTED_SCENARIOS: tuple[AIScenarioType, ...] = (
     "positive",
     "negative",
     "boundary",
     "edge_case",
 )
+SUPPORTED_TECHNIQUES: tuple[AITechnique, ...] = (
+    "equivalence_partitioning",
+    "boundary_value_analysis",
+    "decision_table",
+    "state_transition",
+    "general",
+)
 _DEFAULT_TECHNIQUES: tuple[AITechnique, ...] = (
     "equivalence_partitioning",
     "boundary_value_analysis",
 )
+
+
+class AIRequirementContext(BaseModel):
+    """Project requirement summary passed safely to the AI prompt builder."""
+
+    id: uuid.UUID
+    code: str
+    title: str
+    category: str
+    description: str
+    acceptance_criteria: str
 
 
 class AIGeneratedStep(BaseModel):
@@ -60,6 +81,7 @@ class AIGeneratedTestCaseDraft(BaseModel):
     scenario_type: AIScenarioType = "positive"
     technique: AITechnique = "general"
     analysis_note: str = Field(default="", max_length=500)
+    requirement_codes: list[str] = Field(default_factory=list, max_length=10)
 
 
 class AIGeneratedBatch(BaseModel):
@@ -71,9 +93,10 @@ class AIGeneratedBatch(BaseModel):
 class AIGenerateRequest(BaseModel):
     input_type: AIInputType = "software_requirement"
     content: str = Field(min_length=10, max_length=12000)
-    scenario_types: list[AIScenarioType] = Field(default_factory=lambda: list(_DEFAULT_SCENARIOS))
+    scenario_types: list[AIScenarioType] = Field(default_factory=lambda: list(SUPPORTED_SCENARIOS))
     techniques: list[AITechnique] = Field(default_factory=lambda: list(_DEFAULT_TECHNIQUES))
     max_cases: int = Field(default=6, ge=1, le=12)
+    requirement_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20)
 
     @field_validator("content")
     @classmethod
@@ -97,11 +120,14 @@ class AIAcceptDraftItem(BaseModel):
     scenario_type: AIScenarioType = "positive"
     technique: AITechnique = "general"
     analysis_note: str = Field(default="", max_length=500)
+    requirement_codes: list[str] = Field(default_factory=list, max_length=10)
     steps: list[AIGeneratedStep] = Field(default_factory=list, max_length=30)
 
 
 class AIAcceptRequest(BaseModel):
     suite_id: uuid.UUID | None = None
+    requirement_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20)
+    duplicate_strategy: DuplicateStrategy = "skip"
     approved_cases: list[AIAcceptDraftItem] = Field(min_length=1, max_length=15)
 
 
@@ -110,6 +136,19 @@ class AIAcceptResponse(BaseModel):
     accepted_count: int
     created_codes: list[str]
     created_ids: list[uuid.UUID]
+    skipped_count: int = 0
+    skipped_titles: list[str] = Field(default_factory=list)
+    linked_requirement_count: int = 0
+
+
+class AIDuplicateMatch(BaseModel):
+    """Duplicate detection match computed against project test cases or same batch."""
+
+    draft_index: int
+    existing_case_id: uuid.UUID | None = None
+    existing_code: str | None = None
+    existing_title: str
+    reason: Literal["existing_project_case", "duplicate_in_batch"]
 
 
 class AIJobRead(BaseModel):
@@ -129,6 +168,8 @@ class AIJobRead(BaseModel):
     drafts_json: list[dict[str, object]]
     error_message: str | None
     created_at: datetime
+    duplicate_matches: list[AIDuplicateMatch] = Field(default_factory=list)
+    duplicate_count: int = 0
 
 
 class AIStatusRead(BaseModel):
@@ -137,3 +178,12 @@ class AIStatusRead(BaseModel):
     rate_limit_requests: int
     rate_limit_window_seconds: int
     notice: str
+    sdk_version: str = ""
+    api_surface: str = "interactions_v1"
+    supported_techniques: list[str] = Field(
+        default_factory=lambda: [str(t) for t in SUPPORTED_TECHNIQUES]
+    )
+    supported_scenarios: list[str] = Field(
+        default_factory=lambda: [str(s) for s in SUPPORTED_SCENARIOS]
+    )
+    default_model_note: str = ""

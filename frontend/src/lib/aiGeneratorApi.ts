@@ -10,7 +10,13 @@ export type AIInputType =
   | "api_spec";
 
 export type AIScenarioType = "positive" | "negative" | "boundary" | "edge_case";
-export type AITechnique = "general" | "equivalence_partitioning" | "boundary_value_analysis";
+export type AITechnique =
+  | "general"
+  | "equivalence_partitioning"
+  | "boundary_value_analysis"
+  | "decision_table"
+  | "state_transition";
+export type DuplicateStrategy = "skip" | "create_new";
 
 export interface AIGeneratedStep {
   step_number: number;
@@ -31,6 +37,15 @@ export interface AIDraftDTO {
   scenario_type: AIScenarioType;
   technique: AITechnique;
   analysis_note: string;
+  requirement_codes?: string[];
+}
+
+export interface AIDuplicateMatchDTO {
+  draft_index: number;
+  existing_case_id: string | null;
+  existing_code: string | null;
+  existing_title: string;
+  reason: "existing_project_case" | "duplicate_in_batch";
 }
 
 export interface AIJobDTO {
@@ -48,6 +63,8 @@ export interface AIJobDTO {
   drafts_json: AIDraftDTO[];
   error_message: string | null;
   created_at: string;
+  duplicate_matches?: AIDuplicateMatchDTO[];
+  duplicate_count?: number;
 }
 
 export interface AIStatusDTO {
@@ -56,6 +73,11 @@ export interface AIStatusDTO {
   rate_limit_requests: number;
   rate_limit_window_seconds: number;
   notice: string;
+  sdk_version?: string;
+  api_surface?: string;
+  supported_techniques?: string[];
+  supported_scenarios?: string[];
+  default_model_note?: string;
 }
 
 export interface AIAcceptResultDTO {
@@ -63,6 +85,9 @@ export interface AIAcceptResultDTO {
   accepted_count: number;
   created_codes: string[];
   created_ids: string[];
+  skipped_count?: number;
+  skipped_titles?: string[];
+  linked_requirement_count?: number;
 }
 
 async function call<T>(path: string, token: string | null, init: RequestInit = {}): Promise<T> {
@@ -104,6 +129,7 @@ export const aiGeneratorApi = {
       scenario_types: AIScenarioType[];
       techniques: AITechnique[];
       max_cases: number;
+      requirement_ids?: string[];
     },
   ) =>
     call<AIJobDTO>(`/projects/${projectId}/ai/generate-test-cases`, token, {
@@ -115,6 +141,8 @@ export const aiGeneratorApi = {
     jobId: string,
     payload: {
       suite_id: string | null;
+      requirement_ids?: string[];
+      duplicate_strategy?: DuplicateStrategy;
       approved_cases: AIDraftDTO[];
     },
   ) =>

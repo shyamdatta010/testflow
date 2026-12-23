@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   CheckSquare,
   Edit3,
+  Link2,
   LogIn,
   ShieldAlert,
   Sparkles,
@@ -25,17 +26,21 @@ import {
 import {
   aiGeneratorApi,
   type AIDraftDTO,
+  type AIDuplicateMatchDTO,
   type AIInputType,
   type AIJobDTO,
   type AIScenarioType,
   type AIStatusDTO,
   type AITechnique,
+  type DuplicateStrategy,
 } from "../../lib/aiGeneratorApi";
+import { requirementsApi, type RequirementDTO } from "../../lib/requirementsApi";
 import { workspaceApi, type ApiProject, type ApiTestSuite } from "../../lib/workspaceApi";
 import type { SystemHealthSnapshot } from "../../types/health";
 
 interface ReviewDraft extends AIDraftDTO {
   localId: string;
+  draftIndex: number;
   selected: boolean;
 }
 
@@ -57,6 +62,8 @@ const SCENARIO_OPTIONS: Array<{ id: AIScenarioType; label: string }> = [
 const TECHNIQUE_OPTIONS: Array<{ id: AITechnique; label: string }> = [
   { id: "equivalence_partitioning", label: "Equivalence Partitioning" },
   { id: "boundary_value_analysis", label: "Boundary Value Analysis" },
+  { id: "decision_table", label: "Decision Table Testing" },
+  { id: "state_transition", label: "State Transition Testing" },
 ];
 
 export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }) {
@@ -67,6 +74,8 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
   const [projectId, setProjectId] = useState("");
   const [suites, setSuites] = useState<ApiTestSuite[]>([]);
   const [suiteId, setSuiteId] = useState("");
+  const [requirements, setRequirements] = useState<RequirementDTO[]>([]);
+  const [selectedReqIds, setSelectedReqIds] = useState<string[]>([]);
 
   const [aiStatus, setAiStatus] = useState<AIStatusDTO | null>(null);
   const [inputType, setInputType] = useState<AIInputType>("software_requirement");
@@ -80,10 +89,14 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
   const [techniques, setTechniques] = useState<AITechnique[]>([
     "equivalence_partitioning",
     "boundary_value_analysis",
+    "decision_table",
+    "state_transition",
   ]);
   const [maxCases, setMaxCases] = useState("6");
+  const [duplicateStrategy, setDuplicateStrategy] = useState<DuplicateStrategy>("skip");
 
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [duplicateMatches, setDuplicateMatches] = useState<AIDuplicateMatchDTO[]>([]);
   const [drafts, setDrafts] = useState<ReviewDraft[]>([]);
   const [editingDraft, setEditingDraft] = useState<ReviewDraft | null>(null);
   const [jobs, setJobs] = useState<AIJobDTO[]>([]);
@@ -93,6 +106,14 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
 
   const geminiConfigured = aiStatus?.configured ?? health.ready?.ai_provider.status === "up";
   const selectedCount = drafts.filter((d) => d.selected).length;
+
+  const duplicateByIndex = useMemo(() => {
+    const map = new Map<number, AIDuplicateMatchDTO>();
+    for (const m of duplicateMatches) {
+      map.set(m.draft_index, m);
+    }
+    return map;
+  }, [duplicateMatches]);
 
   useEffect(() => {
     void aiGeneratorApi
@@ -106,23 +127,27 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
     });
   }, [accessToken, projectId]);
 
-  const loadJobsAndSuites = useCallback(async () => {
+  const loadProjectContext = useCallback(async () => {
     if (!accessToken || !projectId || isViewer) return;
     try {
-      const [sRes, jRes] = await Promise.all([
+      const [sRes, jRes, rRes] = await Promise.all([
         workspaceApi.listSuites(accessToken, projectId, "", 1, 100),
         aiGeneratorApi.listJobs(accessToken, projectId),
+        requirementsApi
+          .list(accessToken, projectId, { page: 1, page_size: 100 })
+          .catch(() => ({ items: [] as RequirementDTO[] })),
       ]);
       setSuites(sRes.items);
       setJobs(jRes);
+      setRequirements(rRes.items);
     } catch {
       // Keep UI functional even if optional refresh fails
     }
   }, [accessToken, projectId, isViewer]);
 
   useEffect(() => {
-    void loadJobsAndSuites();
-  }, [loadJobsAndSuites]);
+    void loadProjectContext();
+  }, [loadProjectContext]);
 
   function toggleScenario(id: AIScenarioType) {
     setScenarios((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -132,14 +157,22 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
     setTechniques((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
+  function toggleRequirement(id: string) {
+    setSelectedReqIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
   function loadJobDrafts(job: AIJobDTO) {
     setActiveJobId(job.id);
     setFallbackError(job.status === "failed" ? job.error_message : null);
+    const matches = job.duplicate_matches ?? [];
+    setDuplicateMatches(matches);
+    const dupIdx = new Set(matches.map((m) => m.draft_index));
     setDrafts(
       (job.drafts_json ?? []).map((d, idx) => ({
         ...d,
         localId: `${job.id}-${idx}`,
-        selected: true,
+        draftIndex: idx,
+        selected: !dupIdx.has(idx),
       })),
     );
   }
@@ -155,14 +188,19 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
         scenario_types: scenarios.length > 0 ? scenarios : ["positive", "negative"],
         techniques: techniques.length > 0 ? techniques : ["general"],
         max_cases: Math.min(12, Math.max(1, Number(maxCases) || 6)),
+        requirement_ids: selectedReqIds,
       });
       loadJobDrafts(job);
+      const dupCount = job.duplicate_count ?? 0;
       notify({
-        tone: "pass",
+        tone: dupCount > 0 ? "warn" : "pass",
         title: `Generated ${job.generated_count} structured draft(s)`,
-        description: "Review, edit, and approve before saving to Test Cases.",
+        description:
+          dupCount > 0
+            ? `${dupCount} potential duplicate(s) flagged and unselected by default.`
+            : "Review, edit, and approve before saving to Test Cases.",
       });
-      await loadJobsAndSuites();
+      await loadProjectContext();
     } catch (err) {
       const msg =
         err instanceof Error
@@ -170,7 +208,7 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
           : "AI service is currently unavailable. Core TestFlow remains fully usable.";
       setFallbackError(msg);
       notify({ tone: "warn", title: "AI generation unavailable", description: msg });
-      await loadJobsAndSuites();
+      await loadProjectContext();
     } finally {
       setGenerating(false);
     }
@@ -184,6 +222,8 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
     try {
       const res = await aiGeneratorApi.accept(accessToken, activeJobId, {
         suite_id: suiteId || null,
+        requirement_ids: selectedReqIds,
+        duplicate_strategy: duplicateStrategy,
         approved_cases: approved.map((d) => ({
           title: d.title,
           description: d.description,
@@ -196,15 +236,31 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
           scenario_type: d.scenario_type,
           technique: d.technique,
           analysis_note: d.analysis_note,
+          requirement_codes: d.requirement_codes ?? [],
         })),
       });
+      const extras: string[] = [];
+      if (res.skipped_count) extras.push(`skipped ${res.skipped_count} duplicate(s)`);
+      if (res.linked_requirement_count) {
+        extras.push(`added ${res.linked_requirement_count} RTM link(s)`);
+      }
       notify({
-        tone: "pass",
-        title: `Saved ${res.accepted_count} AI-reviewed draft(s)`,
-        description: `Created as manual DRAFT cases: ${res.created_codes.join(", ")}`,
+        tone: res.accepted_count > 0 ? "pass" : "warn",
+        title:
+          res.accepted_count > 0
+            ? `Saved ${res.accepted_count} AI-reviewed draft(s)`
+            : "No new test cases saved",
+        description: [
+          res.created_codes.length > 0
+            ? `Created as manual DRAFT cases: ${res.created_codes.join(", ")}`
+            : "",
+          extras.join(" · "),
+        ]
+          .filter(Boolean)
+          .join(" — "),
       });
       setDrafts((prev) => prev.filter((d) => !d.selected));
-      await loadJobsAndSuites();
+      await loadProjectContext();
     } catch (err) {
       notify({
         tone: "fail",
@@ -252,14 +308,21 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
         <div>
           <h1 className="text-base font-semibold text-text">AI Test Generator</h1>
           <p className="text-xs text-text-secondary">
-            Gemini-assisted structured drafts with equivalence partitioning, boundary analysis, and
-            human review.
+            Gemini-assisted drafts with EP, BVA, Decision Table, State Transition, RTM linking, and
+            duplicate detection.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="neutral">Human Review Required</Badge>
+          {aiStatus?.sdk_version && (
+            <Badge tone="neutral">
+              google-genai {aiStatus.sdk_version} · {aiStatus.api_surface ?? "v1"}
+            </Badge>
+          )}
           <Badge tone={geminiConfigured ? "pass" : "warn"}>
-            Gemini Key: {geminiConfigured ? (aiStatus?.model ?? "Configured") : "Not Set in .env"}
+            {geminiConfigured
+              ? `Model: ${aiStatus?.model ?? "gemini-helium"}`
+              : `Offline · ${aiStatus?.model ?? "gemini-helium"}`}
           </Badge>
         </div>
       </div>
@@ -273,12 +336,12 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
                 <p className="text-xs font-medium text-text">
                   {geminiConfigured
                     ? "AI generation fallback notice"
-                    : "Gemini API key is not configured"}
+                    : "Gemini API key is not configured locally"}
                 </p>
                 <p className="text-[11.5px] text-text-secondary">
                   {fallbackError ??
                     aiStatus?.notice ??
-                    "Core TestFlow works normally without an AI API key."}
+                    "Set GEMINI_API_KEY in your local backend .env file. Never paste keys into chat or commit .env."}
                 </p>
               </div>
             </div>
@@ -301,6 +364,7 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
                 onChange={(e) => {
                   setProjectId(e.target.value);
                   setSuiteId("");
+                  setSelectedReqIds([]);
                 }}
                 options={
                   projects.length > 0
@@ -327,7 +391,7 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
             <Textarea
               label="Specification / User Story / Acceptance Criteria / API Spec"
               rows={5}
-              placeholder="Paste requirements, constraints (e.g. age 18–65, password 8–32 chars), user stories, acceptance criteria, or API endpoints…"
+              placeholder="Paste requirements, constraints (e.g. age 18–65, password 8–32 chars), state transitions, decision rules, or API endpoints…"
               value={content}
               onChange={(e) => setContent(e.target.value)}
             />
@@ -354,7 +418,7 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
               </div>
               <div className="space-y-1.5">
                 <p className="text-[11px] font-medium text-text-secondary">
-                  Test Design Techniques
+                  Test Design Strategies
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {TECHNIQUE_OPTIONS.map((opt) => (
@@ -375,6 +439,46 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
               </div>
             </div>
 
+            {requirements.length > 0 && (
+              <div className="space-y-1.5 rounded border border-border bg-bg p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-text-secondary">
+                    <Link2 className="h-3.5 w-3.5" />
+                    Link Project Requirements ({selectedReqIds.length} selected)
+                  </p>
+                  {selectedReqIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedReqIds([])}
+                      className="text-[10.5px] text-text-muted hover:text-text"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                  {requirements.map((req) => {
+                    const active = selectedReqIds.includes(req.id);
+                    return (
+                      <button
+                        key={req.id}
+                        type="button"
+                        onClick={() => toggleRequirement(req.id)}
+                        className={`rounded border px-2 py-0.5 text-[11px] transition ${
+                          active
+                            ? "border-chart-hover/60 bg-surface-active text-text"
+                            : "border-border bg-surface text-text-muted hover:text-text"
+                        }`}
+                        title={req.title}
+                      >
+                        {req.code}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span className="flex items-center gap-1.5 text-[11px] text-text-muted">
                 <ShieldAlert className="h-3.5 w-3.5" />
@@ -394,15 +498,30 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
 
           <Card className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2.5">
-              <h2 className="text-xs font-medium text-text">
-                Human Review Drafts ({selectedCount}/{drafts.length} selected)
-              </h2>
               <div className="flex items-center gap-2">
+                <h2 className="text-xs font-medium text-text">
+                  Human Review Drafts ({selectedCount}/{drafts.length} selected)
+                </h2>
+                {duplicateMatches.length > 0 && (
+                  <Badge tone="warn">{duplicateMatches.length} duplicate(s) flagged</Badge>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  aria-label="Duplicate handling"
+                  value={duplicateStrategy}
+                  onChange={(e) => setDuplicateStrategy(e.target.value as DuplicateStrategy)}
+                  containerClassName="w-36"
+                  options={[
+                    { value: "skip", label: "Skip Duplicates" },
+                    { value: "create_new", label: "Create Anyway" },
+                  ]}
+                />
                 <Select
                   aria-label="Target suite"
                   value={suiteId}
                   onChange={(e) => setSuiteId(e.target.value)}
-                  containerClassName="w-40"
+                  containerClassName="w-36"
                   options={[
                     { value: "", label: "No Suite" },
                     ...suites.map((s) => ({ value: s.id, label: s.name })),
@@ -426,88 +545,103 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
               </p>
             ) : (
               <div className="divide-y divide-border">
-                {drafts.map((d) => (
-                  <div key={d.localId} className="flex items-start gap-3 px-4 py-3">
-                    <button
-                      type="button"
-                      aria-label={`Select ${d.title}`}
-                      onClick={() =>
-                        setDrafts((prev) =>
-                          prev.map((x) =>
-                            x.localId === d.localId ? { ...x, selected: !x.selected } : x,
-                          ),
-                        )
-                      }
-                      className="mt-0.5 shrink-0"
-                    >
-                      {d.selected ? (
-                        <CheckSquare className="h-4 w-4 text-chart-hover" />
-                      ) : (
-                        <Square className="h-4 w-4 text-text-muted" />
-                      )}
-                    </button>
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[13px] font-medium text-text">{d.title}</span>
-                        <Badge tone="info">{d.scenario_type.replace("_", " ")}</Badge>
-                        <Badge
-                          tone={
-                            d.priority === "critical"
-                              ? "fail"
-                              : d.priority === "high"
-                                ? "warn"
-                                : "neutral"
-                          }
-                        >
-                          {d.priority}
-                        </Badge>
-                        <Badge tone="neutral">{d.category}</Badge>
-                        {d.technique !== "general" && (
-                          <Badge tone="pass">{d.technique.replace(/_/g, " ")}</Badge>
+                {drafts.map((d) => {
+                  const dup = duplicateByIndex.get(d.draftIndex);
+                  return (
+                    <div key={d.localId} className="flex items-start gap-3 px-4 py-3">
+                      <button
+                        type="button"
+                        aria-label={`Select ${d.title}`}
+                        onClick={() =>
+                          setDrafts((prev) =>
+                            prev.map((x) =>
+                              x.localId === d.localId ? { ...x, selected: !x.selected } : x,
+                            ),
+                          )
+                        }
+                        className="mt-0.5 shrink-0"
+                      >
+                        {d.selected ? (
+                          <CheckSquare className="h-4 w-4 text-chart-hover" />
+                        ) : (
+                          <Square className="h-4 w-4 text-text-muted" />
+                        )}
+                      </button>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[13px] font-medium text-text">{d.title}</span>
+                          {dup && (
+                            <Badge tone="warn">
+                              {dup.reason === "existing_project_case"
+                                ? `Duplicate of ${dup.existing_code ?? "existing case"}`
+                                : "Duplicate in batch"}
+                            </Badge>
+                          )}
+                          <Badge tone="info">{d.scenario_type.replace("_", " ")}</Badge>
+                          <Badge
+                            tone={
+                              d.priority === "critical"
+                                ? "fail"
+                                : d.priority === "high"
+                                  ? "warn"
+                                  : "neutral"
+                            }
+                          >
+                            {d.priority}
+                          </Badge>
+                          <Badge tone="neutral">{d.category}</Badge>
+                          {d.technique !== "general" && (
+                            <Badge tone="pass">{d.technique.replace(/_/g, " ")}</Badge>
+                          )}
+                          {(d.requirement_codes ?? []).map((code) => (
+                            <Badge key={code} tone="info">
+                              {code}
+                            </Badge>
+                          ))}
+                        </div>
+                        <p className="text-[11.5px] text-text-secondary">{d.description}</p>
+                        <div className="grid grid-cols-1 gap-1.5 text-[11px] sm:grid-cols-2">
+                          <p className="text-text-muted">
+                            <strong className="text-text-secondary">Preconditions:</strong>{" "}
+                            {d.preconditions || "—"}
+                          </p>
+                          <p className="text-text-muted">
+                            <strong className="text-text-secondary">Input Data:</strong>{" "}
+                            {d.input_data || "—"}
+                          </p>
+                        </div>
+                        <p className="text-[11px] text-text-muted">
+                          <strong className="text-text-secondary">Expected:</strong>{" "}
+                          {d.expected_result}
+                        </p>
+                        {d.analysis_note && (
+                          <p className="text-[11px] text-text-muted">
+                            <strong className="text-text-secondary">Analysis Note:</strong>{" "}
+                            {d.analysis_note}
+                          </p>
+                        )}
+                        {d.steps.length > 0 && (
+                          <ol className="list-inside list-decimal space-y-0.5 rounded border border-border bg-bg p-2 text-[11px] text-text-secondary">
+                            {d.steps.map((s) => (
+                              <li key={s.step_number}>
+                                {s.action}
+                                {s.input_data ? ` (${s.input_data})` : ""} → {s.expected_outcome}
+                              </li>
+                            ))}
+                          </ol>
                         )}
                       </div>
-                      <p className="text-[11.5px] text-text-secondary">{d.description}</p>
-                      <div className="grid grid-cols-1 gap-1.5 text-[11px] sm:grid-cols-2">
-                        <p className="text-text-muted">
-                          <strong className="text-text-secondary">Preconditions:</strong>{" "}
-                          {d.preconditions || "—"}
-                        </p>
-                        <p className="text-text-muted">
-                          <strong className="text-text-secondary">Input Data:</strong>{" "}
-                          {d.input_data || "—"}
-                        </p>
-                      </div>
-                      <p className="text-[11px] text-text-muted">
-                        <strong className="text-text-secondary">Expected:</strong>{" "}
-                        {d.expected_result}
-                      </p>
-                      {d.analysis_note && (
-                        <p className="text-[11px] text-text-muted">
-                          <strong className="text-text-secondary">Analysis Note:</strong>{" "}
-                          {d.analysis_note}
-                        </p>
-                      )}
-                      {d.steps.length > 0 && (
-                        <ol className="list-inside list-decimal space-y-0.5 rounded border border-border bg-bg p-2 text-[11px] text-text-secondary">
-                          {d.steps.map((s) => (
-                            <li key={s.step_number}>
-                              {s.action}
-                              {s.input_data ? ` (${s.input_data})` : ""} → {s.expected_outcome}
-                            </li>
-                          ))}
-                        </ol>
-                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Edit ${d.title}`}
+                        onClick={() => setEditingDraft(d)}
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Edit ${d.title}`}
-                      onClick={() => setEditingDraft(d)}
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Card>
@@ -536,6 +670,7 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
                   </div>
                   <p className="text-[11px] text-text-muted">
                     {job.accepted_count}/{job.generated_count} accepted · {job.model_name}
+                    {(job.duplicate_count ?? 0) > 0 ? ` · ${job.duplicate_count} dup` : ""}
                   </p>
                 </button>
               ))}
@@ -638,6 +773,38 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
                 ]}
               />
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Select
+                label="Scenario Type"
+                value={editingDraft.scenario_type}
+                onChange={(e) =>
+                  setEditingDraft({
+                    ...editingDraft,
+                    scenario_type: e.target.value as AIScenarioType,
+                  })
+                }
+                options={SCENARIO_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+              />
+              <Select
+                label="Test Design Strategy"
+                value={editingDraft.technique}
+                onChange={(e) =>
+                  setEditingDraft({
+                    ...editingDraft,
+                    technique: e.target.value as AITechnique,
+                  })
+                }
+                options={[
+                  ...TECHNIQUE_OPTIONS.map((o) => ({ value: o.id, label: o.label })),
+                  { value: "general", label: "General" },
+                ]}
+              />
+            </div>
+            <Input
+              label="Analysis Note"
+              value={editingDraft.analysis_note}
+              onChange={(e) => setEditingDraft({ ...editingDraft, analysis_note: e.target.value })}
+            />
           </div>
         )}
       </Modal>

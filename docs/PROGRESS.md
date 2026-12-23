@@ -4,6 +4,16 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-23 — Gemini AI Test Case Generator Audit & Upgrade (`v1.5.0`)
+- Verified installed **`google-genai 3.12.0`** (`>= 3.8.0`), stable Interactions API (`v1`, `store=False`), and `TextResponseFormat` docstring constraint (replaced raw Pydantic schema with flat `_build_provider_json_schema()` to prevent nested `maxItems` `400 INVALID_ARGUMENT` errors while keeping strict backend `AIGeneratedBatch` Pydantic validation).
+- Audited `gemini-4-hydrogen` (valid/active, not deprecated) vs officially recommended default **`gemini-helium`**; updated default `GEMINI_MODEL` in `config.py`, `.env.example`, and `.env.production.example` to `gemini-helium` while keeping it 100% env-configurable.
+- Added **`decision_table`** and **`state_transition`** test design strategies, **requirement-linked generation & automatic RTM linking** (`requirement_ids` → `requirement_test_cases`), **live duplicate detection** (existing project cases + intra-batch, `skip`/`create_new` on accept), and **distinct secret-scrubbed error handling** (`AIAuthenticationError` → `502` so frontend JWT isn't invalidated, `AIModelUnavailableError` → `503`, `AITimeoutError` → `504`, `AIRateLimitedError` → `429`, `AIMalformedOutputError` → `502`, `AIUnconfiguredError` → `503`).
+- Upgraded `AiTestGeneratorPage.tsx` with SDK/model badges, all 4 scenario & 4 strategy toggles, requirement-link chips, duplicate warning badges (unselected by default), `Skip Duplicates` / `Create Anyway` selector, honest local `.env` offline banner, and full `Viewer` `ForbiddenState (403)` preservation.
+- **Verified (Mocked & Offline — zero paid API calls):** Backend `ruff`/`mypy` `0` errors (`84` files), `pytest --cov=app` **`56/56 passed` (`89%` / `5,629/6,346`)**; Frontend `prettier`/`eslint`/`tsc` **`0` errors, `0` warnings**, `vitest --coverage` **`7` files / `22/22` passed (`68.59%` stmts · `71.63%` branches)**, `vite build` `5.43s`; live Playwright `qa_ai_browser.py` **`7/7 PASS`**, `0` page errors, screenshot `13_ai_generator_strategies.png`.
+- **Live Gemini API Verification:** **PENDING** user configuring `GEMINI_API_KEY` locally in `.env` and approving a single low-cost live call (documented separately in `docs/AI_MODULE.md`).
+
+---
+
 ## 2026-12-23 — Versioned JSON & CSV Test Case Import/Export (`v1.4.0`, `QA-BUG-007` / `FR-016` Closed)
 - Created cohesive [test_case_exchange.py](test_case_exchange.py) module defining **versioned JSON schema `1.0`** (`testflow.test_cases`) supporting `manual`, `api`, and `web` test cases with full step/assertion/timeout preservation, recursive secret scrubbing (`sanitize_headers` + sensitive keys + inline token regex), `2 MiB` / `500` cases / `100` steps caps, `ALLOWED_WEB_ACTIONS` + `ALLOWED_HTTP_METHODS` enforcement, duplicate detection (`code` + normalized `(suite, title)` + intra-file), zero-write preview, atomic rollback, and downloadable JSON/CSV example templates.
 - Exposed individual (`/test-cases/{id}/export.json`), suite (`/suites/{id}/export.json`), bulk (`/projects/{id}/test-cases/export-bulk.json`), full-project (`/export.json`, `/export.csv` with optional `?suite_id=&ids=`), preview (`/import-json/preview`), import (`/import-json?atomic=&duplicate_strategy=`), and template (`/test-cases/templates/{json,csv}`) endpoints.
