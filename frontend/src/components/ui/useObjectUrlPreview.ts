@@ -21,16 +21,13 @@ export function useObjectUrlPreview() {
     }
   }, []);
 
-  const showImage = useCallback(
-    (title: string, blobUrl: string) => {
-      if (activeUrlRef.current && activeUrlRef.current !== blobUrl) {
-        URL.revokeObjectURL(activeUrlRef.current);
-      }
-      activeUrlRef.current = blobUrl;
-      setPreview({ kind: "image", title, content: blobUrl });
-    },
-    [],
-  );
+  const showImage = useCallback((title: string, blobUrl: string) => {
+    if (activeUrlRef.current && activeUrlRef.current !== blobUrl) {
+      URL.revokeObjectURL(activeUrlRef.current);
+    }
+    activeUrlRef.current = blobUrl;
+    setPreview({ kind: "image", title, content: blobUrl });
+  }, []);
 
   const showText = useCallback(
     (title: string, text: string) => {
@@ -53,4 +50,3 @@ export function useObjectUrlPreview() {
 
   return { preview, showImage, showText, close };
 }
-

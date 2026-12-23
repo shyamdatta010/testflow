@@ -118,4 +118,3 @@ describe("UI Primitives Accessibility & Blob Cleanup", () => {
     expect(screen.getByText("100%")).toBeInTheDocument();
   });
 });
-
