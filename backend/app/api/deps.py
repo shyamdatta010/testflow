@@ -23,6 +23,7 @@ from app.services.ai_rate_limiter import SlidingWindowRateLimiter
 from app.services.ai_service import AIGenerationService
 from app.services.auth_service import AuthService
 from app.services.defect_service import DefectService
+from app.services.manual_execution_service import ManualExecutionService
 from app.services.project_service import ProjectService
 from app.services.requirement_service import RequirementService
 from app.services.testing_service import TestCaseService, TestSuiteService
@@ -108,6 +109,13 @@ def get_requirement_service(
     return RequirementService(session=session)
 
 
+def get_manual_execution_service(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> ManualExecutionService:
+    return ManualExecutionService(session=session, settings=settings)
+
+
 def get_defect_service(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     settings: Annotated[Settings, Depends(get_settings)],
@@ -173,6 +181,7 @@ __all__ = [
     "get_current_user",
     "get_db_session",
     "get_defect_service",
+    "get_manual_execution_service",
     "get_project_service",
     "get_requirement_service",
     "get_settings",

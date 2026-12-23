@@ -26,6 +26,10 @@ _CANCEL_EVENTS: dict[uuid.UUID, asyncio.Event] = {}
 
 class ManualSkipExecutor(TestExecutor):
     """Safely marks non-automated manual test cases as skipped during batch runs."""
+    """Flags manual test cases as awaiting tester execution during automated batch runs.
+
+    Never falsely marks a manual test case as passed or silently completed.
+    """
 
     def supports(self, case_type: str) -> bool:
         return case_type == "manual"
@@ -41,6 +45,10 @@ class ManualSkipExecutor(TestExecutor):
             duration_ms=0,
             expected_summary=test_case.expected_result or "Manual verification",
             actual_summary="Skipped during automated batch run (manual test case).",
+            actual_summary=(
+                "Awaiting manual tester execution (skipped during automated batch run)."
+            ),
+            actual_output={"manual_pending": True},
         )
 
 
@@ -97,6 +105,7 @@ async def execute_run_job(
             await session.commit()
 
             passed = failed = skipped = errors = 0
+            passed = failed = skipped = errors = manual_pending = 0
             cancelled = False
 
             for case_id in test_case_ids:
@@ -171,6 +180,8 @@ async def execute_run_job(
                     "actual": outcome.actual_summary,
                     **outcome.actual_output,
                 }
+                if actual_payload.get("manual_pending") is True:
+                    manual_pending += 1
 
                 step_artifact_map: dict[int, str] = {}
                 for art in outcome.artifacts:
@@ -217,6 +228,8 @@ async def execute_run_job(
                 run.status = "cancelled"
             elif failed > 0 or errors > 0:
                 run.status = "failed"
+            elif manual_pending > 0:
+                run.status = "pending_manual"
             else:
                 run.status = "completed"
             await session.commit()

@@ -205,3 +205,18 @@ Full defect register, screenshot evidence, and live matrix: [FUNCTIONAL_AUDIT.md
 - **Live Browser E2E (`qa_rtm_browser.py` — Playwright Chromium):** **`10 / 10` PASS**, `0` failures, `0` page errors (`DEMOAPI-RTM.csv`, `DEMOAPI-RTM.pdf`, reload & restart persistence `DEMOAPI-FR-005`, `Live DB` Analytics card replacing `Unavailable`, Project Details KPI & button, Test Cases linked badges, mobile `390×844` overflow `0`).
 - **Accessibility Fix:** Added React `useId()` auto-association in `FormControls.tsx` (`Select`, `Textarea`) caught when `get_by_label("Acceptance Criteria")` initially failed.
 - **Screenshot Evidence:** [06_rtm_matrix.png](assets/audit/06_rtm_matrix.png), [07_rtm_trace_modal.png](assets/audit/07_rtm_trace_modal.png), [08_analytics_rtm.png](assets/audit/08_analytics_rtm.png).
+
+---
+
+## 12. Manual Test Execution Module Verification (2026-12-23)
+
+- **Inspection Finding:** Confirmed existing `ManualSkipExecutor` only returned `skipped` (`duration_ms=0`), and mixed batch runs falsely marked `run.status = "completed"` when `failed == 0 and errors == 0`, with no interactive session/step/evidence/pause-resume/defect UI or persistence.
+- **Backend (`0010_manual_execution`, 24 ORM tables, 83 `.py` files):**
+  - `ruff check app scripts alembic tests` (`0` errors), `mypy app` (`0` errors / `83` files), `alembic upgrade head --sql` (`0001 → 0010_manual_execution` OK).
+  - `pytest --cov=app`: **`49 passed, 15 warnings`** · **`87.7%` (`5,070 / 5,784` statements, displayed `88%`)**. New `test_manual_execution.py` (`4/4` PASS) validates deterministic final result rules (`failed > blocked > passed (0 pending) > skipped`), `ManualSkipExecutor` (`manual_pending: True`), pause/resume active duration tracking, pending-step completion guard, PNG/spoof/MIME evidence upload & RBAC, defect creation copying step evidence into `defect_attachments`, retesting lineage (`retest_of_session_id`), RTM (`blocked_by_defect` — never verified), zero-step synthetic `manual_verify`, and mixed-suite `pending_manual → completed` recalculation.
+  - Coverage highlights: `manual_execution.py` model/schema `100%`, `manual_execution_service.py` `81%`, `runner.py` `86%`, `analytics_service.py` `93%`, `requirement_service.py` `78%`.
+- **Frontend (`17` lazy-loaded pages, `TestExecutionPage` 2-tab workflow):**
+  - `prettier`, `eslint .`, `tsc -b --noEmit` (`0` errors), `vite build` (**`313.00 kB` initial JS / `96.89 kB` gzip**, `0` warnings).
+  - `vitest run --coverage`: **`4` files, `17 / 17` passed** · **`67.34%` stmts/lines · `70.94%` branches · `28.25%` funcs**. New `ManualExecution.test.tsx` (`1/1` PASS) verifies mixed-run `Pending Manual` → `Awaiting Manual` → `Execute Manually` → mark step `passed` → `Complete Session`.
+- **Live Browser E2E (`qa_manual_browser.py` — Playwright Chromium):** **`10 / 10` PASS**, `0` failures, `0` page errors (`1` expected `401` on `/login` refresh probe): Manual Execution tab load, session modal with preconditions & rules, Pause/Resume state toggle, marking step `failed`, raw-body PNG evidence upload (`manual_evidence_demo.png`), Complete Session (`failed` + `Retest`), Create Defect from failed step, reload history persistence, and SQLite shutdown persistence (`sessions=1, evidence=1, defects_created=2`).
+- **Screenshot Evidence:** [09_manual_execution_modal.png](assets/audit/09_manual_execution_modal.png).

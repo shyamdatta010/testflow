@@ -279,4 +279,3 @@ describe("Requirements & Traceability Matrix UI", () => {
     expect(screen.queryByText("Unavailable")).not.toBeInTheDocument();
   });
 });
-

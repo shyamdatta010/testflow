@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Archive, ArrowLeft, Globe, LogIn, UserPlus } from "lucide-react";
 import { Archive, ArrowLeft, GitBranch, Globe, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 import {
@@ -203,7 +202,6 @@ export function ProjectDetailsPage() {
         </div>
       </div>
 
-      <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
       <section className="grid grid-cols-1 gap-3 md:grid-cols-4">
         <KpiCard
           value={stats?.total_cases ?? 0}

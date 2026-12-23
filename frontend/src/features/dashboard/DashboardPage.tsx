@@ -319,7 +319,6 @@ export function DashboardPage({ health }: DashboardPageProps) {
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-text-muted">
         <span>
           {summary
-            ? `${summary.total_projects} project(s) · ${summary.total_test_cases} test case(s) · ${summary.open_defects} open defect(s) · Pass rate: ${summary.test_pass_percentage !== null ? `${summary.test_pass_percentage}%` : "N/A"}`
             ? `${summary.total_projects} project(s) · ${summary.total_test_cases} test case(s) · ${summary.open_defects} open defect(s) · Pass rate: ${summary.test_pass_percentage !== null ? `${summary.test_pass_percentage}%` : "N/A"} · Req verified: ${
                 summary.requirements_coverage.available &&
                 summary.requirements_coverage.req_verification_coverage_pct !== null &&

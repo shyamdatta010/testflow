@@ -4,6 +4,22 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-23 — Manual Test Execution Module & Mixed Suite Semantics (`v1.2.0`, `0010_manual_execution`)
+- Inspected existing manual test handling and confirmed `ManualSkipExecutor` only returned `skipped` (`duration_ms=0`) with mixed runs falsely reporting `completed`.
+- Implemented full **Manual Test Execution** (`FR-051`–`FR-056`, Alembic `0010_manual_execution`, total **`24` ORM tables**):
+  - Added `manual_execution_sessions`, `manual_step_results`, and `manual_evidence_attachments` ORM models, schemas, `ManualExecutionService`, and `14` REST endpoints under tag `"Manual Execution"` (raw `request.body()` + `X-Filename` / `Content-Type` upload matching `defects.py` — zero `python-multipart` dependency).
+  - Extended `test_runs.status` with `pending_manual` and `test_results.status` with `blocked`; updated `ManualSkipExecutor` (`actual_output={"manual_pending": True}`) and `runner.py` so mixed suites never falsely report `completed`/`passed`.
+  - Deterministic final result rule (`failed > blocked > passed (0 pending) > skipped`), pause/resume active duration tracking, synthetic `manual_verify` step for zero-step cases, magic-byte `5 MiB` PNG/JPEG/WebP evidence storage, `create-defect` from failed/blocked steps copying evidence into `defect_attachments`, retest lineage (`retest_of_session_id`), and full RTM (`blocked_by_defect`) + Analytics integration.
+  - Upgraded `TestExecutionPage.tsx` with 2 tabs (`Automated & Mixed Runs` + `Manual Execution`), `Pending Manual` / `Awaiting Manual` badges, `Execute Manually` trigger, and interactive Manual Execution Modal preserving the dark monochrome theme.
+  - Also fixed `executionApi.ts` status unions, `NotificationTone` mapping in `TestExecutionPage.tsx`, `ManualExecution.test.tsx` case-insensitive assertion, `test_manual_execution.py` session identity-map expiry (`run_id` captured before `expire_all()`), and 3 `E501` Ruff lines.
+- **Verified:**
+  - Backend: `ruff check` (`0` errors), `mypy app` (`0` errors / `83` files), `alembic upgrade head --sql` (`0001→0010_manual_execution` OK), `pytest --cov=app` **`49 passed, 15 warnings`** (**`87.7%` / `5,070 / 5,784` statements, displayed `88%`**).
+  - Frontend: `prettier`, `eslint .`, `tsc -b --noEmit` (`0` errors), `vitest run --coverage` (**`4` files, `17/17` passed**, **`67.34%` stmts / `70.94%` branches**), `vite build` (`313.00 kB` initial JS / `96.89 kB` gzip).
+  - Live Playwright E2E (`qa_manual_browser.py`): **`10 / 10` PASS**, `0` page errors (`sessions=1, evidence=1, defects_created=2` persisted after shutdown), screenshot `docs/assets/audit/09_manual_execution_modal.png`.
+- Updated `diagrams/04_database_er.mmd` (`24` tables), `diagrams/README.md`, `docs/API_SPECIFICATION.md` (§2.10), `docs/SRS.md` (`FR-051`–`FR-056`), `docs/TEST_REPORT.md` (§12), `docs/TASKS.md`, and `docs/HANDOFF.md`.
+
+---
+
 ## 2026-12-23 — Requirements Management & Traceability Matrix (`v1.1.0`, `0009_requirements_rtm`)
 - Replaced `requirements_coverage.available = false` with genuine database-backed **Requirements Management & RTM** (`FR-045`–`FR-050`, Alembic `0009_requirements_rtm`, total **`21` ORM tables**):
   - Added `requirements` (unique `(project_id, code)`, FR/NFR, acceptance criteria, priority, MoSCoW, status, version, owner) and `requirement_test_cases` (many-to-many join enforcing same-project links; deleting requirements preserves test cases).

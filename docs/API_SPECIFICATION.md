@@ -186,3 +186,21 @@ List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:
 | `GET` | `/projects/{project_id}/requirements/matrix/export.csv` | Member | Formula-safe CSV export of summary KPIs and filtered RTM rows. |
 | `GET` | `/projects/{project_id}/requirements/matrix/export.pdf` | Member | Landscape A4 ReportLab PDF export of KPIs, strict verification policy, and filtered RTM table. |
 
+### 2.10 Manual Test Execution (`Manual Execution`) *(Implemented — Migration `0010`)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/projects/{project_id}/manual-sessions` | Member | Start a manual test session for a test case (optionally linked to a `test_run_id`/`test_result_id` from a mixed batch run). Creates synthetic `manual_verify` step when the test case has zero predefined steps. |
+| `GET` | `/projects/{project_id}/manual-sessions` | Member | Paginated list of manual execution sessions (`?test_case_id`, `status`, `final_result`, `page`, `page_size`). |
+| `GET` | `/manual-sessions/{session_id}` | Member | Full session detail including preconditions snapshot, live active duration, step results, evidence attachments, and computed final result preview. |
+| `PATCH` | `/manual-sessions/{session_id}/steps/{step_id}` | Member | Record step outcome (`pending`/`passed`/`failed`/`blocked`/`skipped`), tester-entered actual result, and step notes. |
+| `PATCH` | `/manual-sessions/{session_id}/notes` | Member | Save overall manual execution session notes. |
+| `POST` | `/manual-sessions/{session_id}/pause` | Member | Pause active session and accumulate active elapsed milliseconds (excluding future idle time). |
+| `POST` | `/manual-sessions/{session_id}/resume` | Member | Resume a paused session and reset `last_resumed_at`. |
+| `POST` | `/manual-sessions/{session_id}/cancel` | Member | Cancel an active/paused session without recording a false pass. |
+| `POST` | `/manual-sessions/{session_id}/complete` | Member | Complete session deterministically (`failed > blocked > passed (0 pending) > skipped`; supports `skip_pending`), sync linked `TestResult` & parent `TestRun` (`pending_manual → completed/failed`), and propagate to RTM/Analytics/Reports. |
+| `POST` | `/manual-sessions/{session_id}/retest` | Member | Start a new manual session linked via `retest_of_session_id` preserving full execution history. |
+| `POST` | `/manual-sessions/{session_id}/evidence` | Member | Upload PNG/JPEG/WebP screenshot evidence via raw body + `X-Filename` / `Content-Type` headers + optional `?step_result_id=` (magic-byte validated, `5 MiB` cap, UUID path). |
+| `GET` | `/manual-evidence/{evidence_id}` | Member | Authorized inline download of manual evidence attachment (`403` for non-members, path-traversal protected). |
+| `DELETE` | `/manual-evidence/{evidence_id}` | Member | Delete manual evidence record and underlying file safely. |
+| `POST` | `/manual-sessions/{session_id}/steps/{step_id}/create-defect` | Member | Create a linked defect directly from a `failed` or `blocked` manual step, auto-copying step evidence to `defect_attachments`. |
+

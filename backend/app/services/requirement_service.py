@@ -120,7 +120,7 @@ def classify_requirement_status(
     if any(st in {"failed", "error"} for st in latest_statuses):
         return coverage, "failing"
 
-    if has_unresolved_defect:
+    if has_unresolved_defect or any(st == "blocked" for st in latest_statuses):
         return coverage, "blocked_by_defect"
 
     if (
@@ -143,12 +143,15 @@ def _execution_summary_label(latest_statuses: list[str], linked_count: int) -> s
         return f"0/{linked_count} executed"
     passed = sum(1 for s in latest_statuses if s == "passed")
     failed = sum(1 for s in latest_statuses if s in {"failed", "error"})
+    blocked = sum(1 for s in latest_statuses if s == "blocked")
     skipped = sum(1 for s in latest_statuses if s == "skipped")
     parts = [f"{len(latest_statuses)}/{linked_count} exec"]
     if passed:
         parts.append(f"{passed} passed")
     if failed:
         parts.append(f"{failed} failed")
+    if blocked:
+        parts.append(f"{blocked} blocked")
     if skipped:
         parts.append(f"{skipped} skipped")
     return " · ".join(parts)

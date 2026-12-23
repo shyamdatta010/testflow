@@ -9,6 +9,7 @@ Standalone Mermaid (`.mmd`) source files for every architecture, UML, deployment
 | 03 | `03_frontend_component.mmd` | `flowchart TD` | Frontend React feature-slice & shell component diagram |
 | 04 | `04_database_er.mmd` | `erDiagram` | Complete 13-table PostgreSQL ER diagram |
 | 04 | `04_database_er.mmd` | `erDiagram` | Complete 21-table PostgreSQL ER diagram (incl. `requirements` & `requirement_test_cases` RTM tables) |
+| 04 | `04_database_er.mmd` | `erDiagram` | Complete 24-table PostgreSQL ER diagram (incl. `requirements`, `requirement_test_cases`, and 3 `manual_*` execution tables) |
 | 05 | `05_use_case.mmd` | `flowchart LR` | Actor-to-use-case diagram (`UC-01`–`UC-10`) |
 | 06 | `06_class_diagram.mmd` | `classDiagram` | Executors, AI adapter, Defect state machine & Report exporters |
 | 07 | `07_seq_auth_flow.mmd` | `sequenceDiagram` | Login, JWT access/refresh & RBAC sequence |

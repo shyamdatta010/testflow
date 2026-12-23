@@ -225,17 +225,11 @@ export function AnalyticsPage() {
         </Card>
         <Card className="p-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-text-muted">Requirements Coverage</p>
-            <Badge tone="neutral">Unavailable</Badge>
             <p className="text-[11px] text-text-muted">Requirements Coverage (RTM)</p>
             <Badge tone={summary?.requirements_coverage.available ? "pass" : "neutral"}>
               {summary?.requirements_coverage.available ? "Live DB" : "No Requirements"}
             </Badge>
           </div>
-          <p className="mt-1 text-[11px] text-text-secondary">
-            {summary?.requirements_coverage.note ??
-              "Requires explicit requirement traceability links."}
-          </p>
           {summary?.requirements_coverage.available ? (
             <div className="mt-1 space-y-1">
               <p className="font-mono text-sm font-semibold text-text">

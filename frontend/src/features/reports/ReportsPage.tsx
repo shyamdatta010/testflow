@@ -186,12 +186,6 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-base font-semibold text-text">Reports</h1>
-        <p className="text-xs text-text-secondary">
-          Generate PDF and CSV QA reports containing project info, execution summary, failed tests,
-          defect summary, and UTC timestamp.
-        </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-base font-semibold text-text">Reports</h1>

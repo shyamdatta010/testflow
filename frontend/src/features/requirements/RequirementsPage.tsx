@@ -591,7 +591,9 @@ export function RequirementsPage() {
             type="button"
             onClick={() => setTab("matrix")}
             className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-              tab === "matrix" ? "bg-surface-active text-text" : "text-text-secondary hover:text-text"
+              tab === "matrix"
+                ? "bg-surface-active text-text"
+                : "text-text-secondary hover:text-text"
             }`}
           >
             Traceability Matrix
@@ -600,7 +602,9 @@ export function RequirementsPage() {
             type="button"
             onClick={() => setTab("manage")}
             className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-              tab === "manage" ? "bg-surface-active text-text" : "text-text-secondary hover:text-text"
+              tab === "manage"
+                ? "bg-surface-active text-text"
+                : "text-text-secondary hover:text-text"
             }`}
           >
             Requirements Manager ({requirements.length})
@@ -1031,4 +1035,3 @@ export function RequirementsPage() {
     </div>
   );
 }
-

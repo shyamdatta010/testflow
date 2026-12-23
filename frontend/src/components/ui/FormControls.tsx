@@ -1,4 +1,3 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import {
   useId,
   type InputHTMLAttributes,
@@ -35,14 +34,12 @@ export function Select({
   return (
     <div className={cn("flex flex-col gap-1", containerClassName)}>
       {label && (
-        <label htmlFor={id} className="text-xs font-medium text-text-secondary">
         <label htmlFor={controlId} className="text-xs font-medium text-text-secondary">
           {label}
         </label>
       )}
       <div className="relative">
         <select
-          id={id}
           id={controlId}
           className={cn(
             "h-8 w-full appearance-none rounded-md border bg-bg pr-8 pl-2.5 text-xs text-text transition-colors focus:border-border-strong focus:outline-none",
@@ -91,13 +88,11 @@ export function Textarea({
   return (
     <div className={cn("flex flex-col gap-1", containerClassName)}>
       {label && (
-        <label htmlFor={id} className="text-xs font-medium text-text-secondary">
         <label htmlFor={controlId} className="text-xs font-medium text-text-secondary">
           {label}
         </label>
       )}
       <textarea
-        id={id}
         id={controlId}
         className={cn(
           "w-full rounded-md border bg-bg px-3 py-2 text-xs text-text placeholder:text-text-muted transition-colors focus:border-border-strong focus:outline-none",

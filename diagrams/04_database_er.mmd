@@ -87,6 +87,7 @@ erDiagram
         varchar trigger_type
         varchar environment_url
         varchar status "queued | running | completed | failed | cancelled"
+        varchar status "queued | running | pending_manual | completed | failed | cancelled"
         integer total_count
         integer passed_count
         integer flaky_count
@@ -104,6 +105,7 @@ erDiagram
         uuid test_run_id FK
         uuid test_case_id FK
         varchar status "passed | flaky | failed | skipped | error"
+        varchar status "passed | flaky | failed | blocked | skipped | error"
         integer duration_ms
         text error_message
         jsonb actual_output
@@ -312,6 +314,54 @@ erDiagram
         timestamptz linked_at
     }
 
+    MANUAL_EXECUTION_SESSIONS {
+        uuid id PK
+        uuid project_id FK
+        uuid test_case_id FK
+        uuid test_run_id FK
+        uuid test_result_id FK
+        uuid retest_of_session_id FK
+        uuid tester_id FK
+        varchar status "in_progress | paused | completed | cancelled"
+        varchar final_result "passed | failed | blocked | skipped"
+        text preconditions_snapshot
+        text expected_summary
+        text notes
+        integer accumulated_active_ms
+        timestamptz started_at
+        timestamptz last_resumed_at
+        timestamptz paused_at
+        timestamptz completed_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    MANUAL_STEP_RESULTS {
+        uuid id PK
+        uuid session_id FK
+        integer step_order
+        varchar action
+        text expected_result
+        text actual_result
+        varchar status "pending | passed | failed | blocked | skipped"
+        text notes
+        uuid defect_id FK
+        timestamptz executed_at
+        timestamptz updated_at
+    }
+
+    MANUAL_EVIDENCE_ATTACHMENTS {
+        uuid id PK
+        uuid session_id FK
+        uuid step_result_id FK
+        uuid uploaded_by FK
+        varchar original_filename
+        varchar storage_path
+        varchar mime_type
+        integer size_bytes
+        timestamptz created_at
+    }
+
     PROJECTS ||--o{ AI_GENERATION_JOBS : "audits"
     USERS ||--o{ AI_GENERATION_JOBS : "requests"
     PROJECTS ||--o{ REQUIREMENTS : "specifies"
@@ -319,3 +369,14 @@ erDiagram
     USERS ||--o{ REQUIREMENTS : "authors"
     REQUIREMENTS ||--o{ REQUIREMENT_TEST_CASES : "traced_by"
     TEST_CASES ||--o{ REQUIREMENT_TEST_CASES : "verifies"
+    PROJECTS ||--o{ MANUAL_EXECUTION_SESSIONS : "tracks"
+    TEST_CASES |o--o{ MANUAL_EXECUTION_SESSIONS : "executed_manually"
+    TEST_RUNS |o--o{ MANUAL_EXECUTION_SESSIONS : "contains"
+    TEST_RESULTS |o--o{ MANUAL_EXECUTION_SESSIONS : "updates"
+    MANUAL_EXECUTION_SESSIONS |o--o{ MANUAL_EXECUTION_SESSIONS : "retests"
+    USERS |o--o{ MANUAL_EXECUTION_SESSIONS : "executes"
+    MANUAL_EXECUTION_SESSIONS ||--o{ MANUAL_STEP_RESULTS : "records"
+    DEFECTS |o--o{ MANUAL_STEP_RESULTS : "filed_from"
+    MANUAL_EXECUTION_SESSIONS ||--o{ MANUAL_EVIDENCE_ATTACHMENTS : "stores"
+    MANUAL_STEP_RESULTS |o--o{ MANUAL_EVIDENCE_ATTACHMENTS : "evidences"
+    USERS |o--o{ MANUAL_EVIDENCE_ATTACHMENTS : "uploads"

@@ -252,17 +252,29 @@ TestFlow replaces scattered workflows with one modular, PostgreSQL-backed platfo
 | `FR-049` | The system shall support filtering, searching, and exporting the Requirements Traceability Matrix in formula-safe CSV and landscape A4 ReportLab PDF formats. | **S** | RTM / Reports |
 | `FR-050` | The system shall integrate live RTM metrics into Project Details, Test Case Management (bidirectional linking), Dashboard, Analytics (replacing `unavailable`), and exported QA Reports. | **M** | Integration |
 
+### 6.7c Manual Test Execution & Mixed Suites *(Added v1.2.0 — Cycle 2)*
+| ID | Requirement Statement | MoSCoW | Module |
+| :--- | :--- | :---: | :--- |
+| `FR-051` | The system shall allow project members to start, pause, resume, cancel, and complete interactive manual test execution sessions displaying test preconditions, expected summary, tester identity, and active elapsed duration (excluding paused idle time). | **M** | Manual Execution |
+| `FR-052` | The system shall record step-by-step manual outcomes (`pending`, `passed`, `failed`, `blocked`, `skipped`), tester-entered actual results, and step/session notes, synthesizing a default `manual_verify` step when a test case defines zero steps. | **M** | Manual Execution |
+| `FR-053` | The system shall calculate manual final results deterministically (`failed` > `blocked` > `passed` with zero pending > `skipped`) and preserve retesting history via `retest_of_session_id` lineage. | **M** | Manual Execution |
+| `FR-054` | The system shall support PNG/JPEG/WebP screenshot evidence attachments on manual sessions/steps using magic-byte validation, `5 MiB` cap, UUID storage paths, and authorized path-traversal-protected downloads. | **M** | Manual Execution / Security |
+| `FR-055` | The system shall allow filing a linked defect directly from any `failed` or `blocked` manual step, pre-populating reproduction steps and copying attached step evidence into `defect_attachments`. | **M** | Manual Execution / Defects |
+| `FR-056` | The system shall flag manual cases encountered in automated/mixed batch runs as `manual_pending` and transition parent runs to `pending_manual` (never falsely `completed`/`passed`) until linked manual sessions are completed and synced back to `test_runs`, RTM, Analytics, and Reports. | **M** | Execution / RTM / Analytics |
+
 ### 6.8 Requirement Count Summary
 | MoSCoW Category | Functional (`FR`) | Non-Functional (`NFR`) | Total |
 | :--- | :---: | :---: | :---: |
 | **Must Have (M)** | 30 | 12 | 42 |
 | **Should Have (S)** | 8 | 4 | 12 |
 | **Must Have (M)** | 35 | 12 | 47 |
+| **Must Have (M)** | 41 | 12 | 53 |
 | **Should Have (S)** | 9 | 4 | 13 |
 | **Could Have (C)** | 3 | 0 | 3 |
 | **Won't Have (W)** | 3 | 1 | 4 |
 | **Total** | **44** | **17** | **61** |
 | **Total** | **50** | **17** | **67** |
+| **Total** | **56** | **17** | **73** |
 
 ---
 

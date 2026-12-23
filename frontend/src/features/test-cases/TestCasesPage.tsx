@@ -107,7 +107,6 @@ export function TestCasesPage() {
     setLoading(true);
     setError(null);
     try {
-      const [suitesRes, casesRes] = await Promise.all([
       const [suitesRes, casesRes, reqsRes] = await Promise.all([
         workspaceApi.listSuites(accessToken, projectId, "", 1, 100),
         workspaceApi.listTestCases(accessToken, projectId, {

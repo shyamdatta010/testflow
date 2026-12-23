@@ -58,6 +58,7 @@ class TestSource(StrEnum):
 class RunStatus(StrEnum):
     QUEUED = "queued"
     RUNNING = "running"
+    PENDING_MANUAL = "pending_manual"
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
@@ -67,8 +68,24 @@ class ResultStatus(StrEnum):
     PASSED = "passed"
     FLAKY = "flaky"
     FAILED = "failed"
+    BLOCKED = "blocked"
     SKIPPED = "skipped"
     ERROR = "error"
+
+
+class ManualSessionStatus(StrEnum):
+    IN_PROGRESS = "in_progress"
+    PAUSED = "paused"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+class ManualStepStatus(StrEnum):
+    PENDING = "pending"
+    PASSED = "passed"
+    FAILED = "failed"
+    BLOCKED = "blocked"
+    SKIPPED = "skipped"
 
 
 class DefectSeverity(StrEnum):

@@ -9,10 +9,7 @@ export type RequirementMoscow = "must_have" | "should_have" | "could_have" | "wo
 export type RequirementStatus = "draft" | "approved" | "in_progress" | "implemented" | "deprecated";
 export type RequirementPriority = "critical" | "high" | "medium" | "low";
 export type CoverageStatus =
-  | "untested"
-  | "linked_not_executed"
-  | "partially_executed"
-  | "fully_executed";
+  "untested" | "linked_not_executed" | "partially_executed" | "fully_executed";
 export type VerificationStatus =
   | "untested"
   | "not_executed"
@@ -251,7 +248,8 @@ export const requirementsApi = {
         credentials: "include",
       },
     );
-    if (!res.ok) throw new ApiError(res.status, "EXPORT_ERROR", `RTM ${format.toUpperCase()} export failed.`);
+    if (!res.ok)
+      throw new ApiError(res.status, "EXPORT_ERROR", `RTM ${format.toUpperCase()} export failed.`);
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -261,4 +259,3 @@ export const requirementsApi = {
     URL.revokeObjectURL(url);
   },
 };
-

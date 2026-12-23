@@ -274,7 +274,7 @@ async def build_analytics_summary(
             failed += 1
             d_bucket["failed"] += 1
             p_bucket["failed"] += 1
-        elif st == "error":
+        elif st in {"error", "blocked"}:
             errors += 1
             d_bucket["error"] += 1
             p_bucket["error"] += 1

@@ -5,6 +5,11 @@ from app.models.api_testing import ApiCollection, ApiRequestHistory, ApiSavedReq
 from app.models.base import Base
 from app.models.defect import Defect, DefectAttachment, DefectComment
 from app.models.execution import Artifact, TestResult, TestRun
+from app.models.manual_execution import (
+    ManualEvidenceAttachment,
+    ManualExecutionSession,
+    ManualStepResult,
+)
 from app.models.project import Project, ProjectMember
 from app.models.report import ActivityLog, Report
 from app.models.requirement import Requirement, RequirementTestCaseLink
@@ -22,6 +27,9 @@ __all__ = [
     "Defect",
     "DefectAttachment",
     "DefectComment",
+    "ManualEvidenceAttachment",
+    "ManualExecutionSession",
+    "ManualStepResult",
     "Project",
     "ProjectMember",
     "RefreshToken",
