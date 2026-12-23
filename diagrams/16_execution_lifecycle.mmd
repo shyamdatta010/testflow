@@ -1,25 +1,32 @@
 stateDiagram-v2
-    [*] --> queued : POST /projects/{id}/runs (202 Accepted)
-    queued --> running : Background worker picks up run
+    [*] --> queued : POST /projects/{id}/runs (202 Accepted, optional Idempotency-Key)
+    queued --> running : Semaphore slot acquired (MAX_CONCURRENT_RUNS=2)
     queued --> cancelled : Cancel requested before start
-    running --> completed : All cases finished (all passed or skipped)
-    running --> failed : All cases finished with >=1 failed/error
-    running --> cancelled : Cancel requested mid-run
+    queued --> interrupted : Backend restart recovered at startup
+    running --> pending_manual : Automated steps done; manual cases remain
+    running --> completed : All cases finished (passed/skipped)
+    running --> failed : >=1 case failed or errored (after max_retries)
+    running --> cancelled : Cooperative cancel requested mid-run
+    running --> interrupted : Backend restart / heartbeat lost
+    pending_manual --> completed : All manual sessions finished (passed/skipped)
+    pending_manual --> failed : >=1 manual session failed/blocked
+    pending_manual --> cancelled : Cancelled before manual completion
     completed --> [*]
     failed --> [*]
     cancelled --> [*]
+    interrupted --> [*]
 
     state running {
         [*] --> pending_case
         pending_case --> validating_url : Resolve target URL
         validating_url --> executing : URLGuard approved
         validating_url --> case_error : URLGuard blocked
-        executing --> capturing_evidence : Response / Failure / Console logs
+        executing --> capturing_evidence : Response / Screenshot / Console logs
         capturing_evidence --> case_passed : Assertions passed
         capturing_evidence --> case_failed : Assertion failed
-        capturing_evidence --> case_error : Timeout / crash
+        capturing_evidence --> executing : Transient crash & attempt_count < max_retries
+        capturing_evidence --> case_error : Timeout / retries exhausted
         case_passed --> [*]
         case_failed --> [*]
         case_error --> [*]
     }
-

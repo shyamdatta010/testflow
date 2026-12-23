@@ -3,20 +3,21 @@
 > **Shared Context Document (ChatGPT ↔ Antigravity):** Concise single source of truth so planning and implementation assistants stay aligned without reading the full codebase. **Security rule: NEVER store passwords, API keys, JWTs, refresh tokens, cookies, or secrets in this file.**
 
 **Last Updated:** `2026-12-23`  
-**Project Root:** `C:\Users\shyam\.gemini\antigravity\scratch\testflow`  
+**Project Root:** `C:\Users\shyam\Desktop\testflow`  
 **GitHub Repository:** `https://github.com/shyamdatta010/testflow` (public, branch `main`)  
-**Latest Verified Commit:** `6f5278d` (`fix(ci): use app.core.database in PG16 check and lazy DNS in nginx.conf`) — followed by this docs checkpoint  
+**Latest Pushed Commit:** `c7364ad` (`docs: record verified 6-job CI run 51362144942 in HANDOFF and README`)
+**Final Academic Release Prep:** **READY FOR APPROVAL** (recommended tag: **`v2.0.0`**; alt: `v1.6.0`) — final release docs prepared locally, **no tag created and no final push executed yet pending explicit user approval**  
 **Latest Green CI Run:** [`51362144942`](https://github.com/shyamdatta010/testflow/actions/runs/51362144942) — **6 / 6 jobs `success`**
 
 ## 1. Project Objective
 Build **TestFlow — Automated Software Testing and Quality Assurance Platform** as a 12-week university Software Engineering project (Windows 11, FOSS-first, zero paid cloud services): unify project/suite/case management, requirements management & live RTM, CSV & versioned JSON (`1.0`) import/export (`FR-016`), 4-role RBAC incl. read-only `Viewer` (`QA-BUG-006`), interactive manual test execution, automated web (Playwright Chromium, Firefox & WebKit) and API (HTTPX) execution, scheduled test execution (`FR-026`), real-time SSE monitoring (`FR-043`), restart-safe execution reliability (`0013`), 7-state defect tracking, audited Gemini AI test generation (`gemini-helium`), and live database-backed analytics/PDF reporting while strictly preserving the locked dark monochrome GUI (`docs/GUI_GUIDELINES.md`).
 
 ## 2. Current Development Phase
-Cycle 2 **GitHub Actions CI/CD, Release Preparation & Repository Governance** is complete and **6/6 green on `origin/main`**. Local Windows 11 Docker Desktop/WSL 2 verification (Phase 12 Steps `5.1–5.8`) and live Gemini API call (awaiting local `GEMINI_API_KEY` + user approval) remain the two user-gated items.
+**Final Academic Release Preparation Complete — Awaiting Tag & Push Approval.** All 19 audit domains, 17 Mermaid diagrams, 26-section academic report, 100 viva Q&As, 10-minute demo script, user manual, release checklist, release notes, clean scratch SQLite install/API probe, and backup/restore SHA-256 round-trip are verified. No release tag has been created.
 
 ## 3. Technology Stack
-- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7, Recharts v3, Lucide icons, Vitest + `@vitest/coverage-v8@2.1.9`, Playwright E2E, ESLint, Prettier (`17` lazy-loaded pages).
-- **Backend:** Python `3.12`, `uv` (`uv.lock`), FastAPI, Pydantic v2, SQLAlchemy 2 Async ORM, Alembic (`0001`–`0013`), HTTPX, Argon2id (`argon2-cffi`), PyJWT, Playwright (Chromium, Firefox, WebKit), `google-genai==3.12.0` (`interactions_v1`, default `gemini-helium`), `reportlab==5.1.3`, Pytest + `pytest-cov`, `pip-audit`, Ruff, mypy (`91` source files).
+- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7, Recharts v3, Lucide icons, Vitest + `@vitest/coverage-v8@2.1.9`, Playwright E2E, ESLint, Prettier (`18` lazy-loaded pages, `72` TS/TSX files, `18,952` LOC).
+- **Backend:** Python `3.12`, `uv` (`uv.lock`), FastAPI, Pydantic v2, SQLAlchemy 2 Async ORM, Alembic (`0001`–`0013`), HTTPX, Argon2id (`argon2-cffi`), PyJWT, Playwright (Chromium, Firefox, WebKit), `google-genai==3.12.0` (`interactions_v1`, default `gemini-helium`), `reportlab==5.1.3`, Pytest + `pytest-cov`, `pip-audit`, Ruff, mypy (`91` `.py` files, `18,512` LOC, `94` OpenAPI paths / `120` ops).
 - **Database:** PostgreSQL 16 (**verified live in CI**: `26/26` tables, `99` indexes, `0013_run_reliability` head) + portable async SQLite for tests and zero-Docker local demo.
 - **CI / Release:** GitHub Actions (`ubuntu-latest`, zero paid services, `contents: read` default), `ci.yml` (6 jobs), `release.yml` (SemVer tag-triggered **draft** GitHub Releases).
 
@@ -100,5 +101,10 @@ None in this milestone.
 2. Whether to configure `GEMINI_API_KEY` locally for a single approved live AI generation test.
 3. Whether to enable WSL 2 + Docker Desktop on Windows 11 for local `EXPLAIN ANALYZE` and backup/restore drills.
 
-## 16. Recommended Next Task
-Either tag a draft release candidate (e.g. `v1.6.0-rc1`) to verify `.github/workflows/release.yml` end-to-end, add a small `schedulesApi.ts` unit test to push frontend statement coverage over `70%`, or run the local Windows Docker/PG16 `EXPLAIN ANALYZE` and artifact backup/restore drill once WSL 2 is enabled.
+## 16. Final Release Preparation Artifacts Added (Uncommitted — Awaiting Approval)
+- **Created:** `docs/RELEASE_READINESS_AUDIT.md`, `docs/DEMO_SCRIPT.md`, `docs/RELEASE_CHECKLIST.md`, `docs/USER_MANUAL.md`, `docs/RELEASE_NOTES.md`.
+- **Updated:** `diagrams/{02_backend_component,03_frontend_component,04_database_er,05_use_case,12_deployment,14_dfd_level_1,16_execution_lifecycle,README}.md`, `docs/ARCHITECTURE.md` (§19), `docs/DECISIONS.md` (`ADR-010`/`011`/`014`), `docs/PROJECT_REPORT.md` (all 26 sections), `docs/VIVA_QA.md` (100 Q&As across 12 topics), `README.md` (18 pages + release docs), `CHANGELOG.md` (`[2.0.0]` pending tag), `docs/HANDOFF.md`.
+- **Clean-Env Verification (`2026-12-23`):** Scratch SQLite seed ×2 idempotent, `/health/live` `ok`, `/health/ready` `ready`, login `200`, `2` projects, `12` cases, `18` runs, `5` open defects, `rtm_avail=True`, backup/restore SHA-256 exact match (`d0c2052898da035b...`, `532,480` B).
+
+## 17. Recommended Next Step (Requires User Approval)
+Approve (1) committing and pushing this final academic release checkpoint to `origin/main`, and (2) creating and pushing annotated tag **`v2.0.0`** (or alternative `v1.6.0`) to trigger `.github/workflows/release.yml` and generate the draft GitHub Release for manual review.

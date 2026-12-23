@@ -1,57 +1,59 @@
 flowchart TD
-    Main["main.tsx"] --> App["App.tsx"]
+    Main["main.tsx"] --> App["App.tsx (React.lazy + Suspense Code Splitting)"]
 
-    subgraph Providers["App Shell & Providers (src/app)"]
-        Router["React Router"]
-        QC["TanStack QueryClientProvider"]
-        AuthP["AuthProvider (Session & Role)"]
-        ErrB["Global ErrorBoundary"]
+    subgraph Providers["App Shell & Context (src/app)"]
+        Router["React Router v7"]
+        AuthP["AuthProvider (In-Memory JWT + Refresh Cookie)"]
+        NotifyP["NotificationProvider (Tracked Timers, Assertive Alerts)"]
     end
 
-    App --> ErrB --> QC --> AuthP --> Router
+    App --> AuthP --> NotifyP --> Router
 
-    subgraph Layout["Shared Layout Shell (src/components/layout)"]
-        Shell["AppShell"]
-        Sidebar["Sidebar (Brand, New AI Session, Nav, Recent Projects/AI, User)"]
-        Topbar["Topbar (Breadcrumb, View Tabs, + New Run CTA)"]
-        UI["UI Primitives (KpiCard, StatusBadge, DataTable, Modal, EmptyState, Skeleton)"]
+    subgraph Layout["Shared Layout Shell (src/components/layout + ui)"]
+        Shell["AppShell (Locked Dark Monochrome Theme)"]
+        Sidebar["Sidebar (240px: Brand, AI CTA, Nav, Recent Projects, User)"]
+        Topbar["Topbar (48px: Breadcrumb, View Tabs, + New Run)"]
+        UI["UI Primitives (Button, Input, KpiCard, DataTable, Modal, Dropdown, Badge, RunsBarChart, Tooltip, States, ScreenshotPreviewModal, useObjectUrlPreview)"]
     end
 
     Router -->|"Protected Routes"| Shell
     Shell --> Sidebar
     Shell --> Topbar
 
-    subgraph Features["Feature Slices (src/features)"]
-        FAuth["auth/ (Login, Register)"]
-        FDash["dashboard/ (KPIs, Runs Chart, Recent Table)"]
-        FProj["projects/ (Projects List, Members, Base URL)"]
-        FCases["test-cases/ (Suites, Case Table, Step Builder, API Editor)"]
-        FRuns["test-runs/ (Trigger Modal, Run History, Result Detail, Artifact Viewer)"]
-        FDef["defects/ (Defect Table, State Machine Actions, Comments)"]
-        FAI["ai-generator/ (Prompt Form, Draft Review, Selective Accept)"]
-        FRep["analytics/ (Recharts Trends, Severity Charts, JSON/CSV/HTML Export)"]
-        FSet["settings/ (Profile, Allowlist, Readiness)"]
+    subgraph Features["18 Lazy-Loaded Feature Pages (src/features)"]
+        FAuth["auth/ (LoginPage, RegisterPage)"]
+        FDash["dashboard/ (DashboardPage)"]
+        FProj["projects/ (ProjectsPage, ProjectDetailsPage)"]
+        FReq["requirements/ (RequirementsPage — Live RTM)"]
+        FTest["test-suites/, test-cases/ (TestSuitesPage, TestCasesPage, TestCaseExchangeModal)"]
+        FExec["test-execution/ (TestExecutionPage, LiveRunMonitor SSE/Polling)"]
+        FSched["schedules/ (ScheduledTestsPage)"]
+        FAPI["api-testing/ (ApiTestingPage)"]
+        FWeb["web-automation/ (WebAutomationPage, BrowserSettings, BrowserComparison)"]
+        FDef["bug-tracker/ (BugTrackerPage — Table & 7-Column Kanban)"]
+        FAI["ai-generator/ (AiTestGeneratorPage)"]
+        FRep["analytics/, reports/, activity-logs/, settings/ (4 Pages)"]
     end
 
     Router -->|"Public Routes"| FAuth
     Shell --> FDash
     Shell --> FProj
-    Shell --> FCases
-    Shell --> FRuns
+    Shell --> FReq
+    Shell --> FTest
+    Shell --> FExec
+    Shell --> FSched
+    Shell --> FAPI
+    Shell --> FWeb
     Shell --> FDef
     Shell --> FAI
     Shell --> FRep
-    Shell --> FSet
 
-    subgraph Lib["Shared Client & Types"]
-        Client["lib/apiClient.ts (Typed Fetch, Bearer JWT, Refresh Retry)"]
-        Valid["lib/validators.ts (Zod Form Schemas)"]
-        Types["types/api.ts (OpenAPI-Aligned Interfaces)"]
+    subgraph Lib["Typed Fetch API Clients (src/lib)"]
+        Client["apiClient.ts + 12 domain API clients (Bearer JWT, 401 refresh retry, SSE reader)"]
+        Types["types/domain.ts & types/health.ts"]
     end
 
     Features --> UI
     Features --> Client
-    Features --> Valid
     Client --> Types
-    Client -->|"REST JSON (/api/v1)"| Backend["FastAPI Backend"]
-
+    Client -->|"REST JSON + SSE (/api/v1)"| Backend["FastAPI Modular Monolith"]

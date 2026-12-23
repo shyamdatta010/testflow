@@ -6,7 +6,7 @@
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-2063EF?logo=postgresql&logoColor=white)
 ![Docker Ready](https://img.shields.io/badge/Docker-Compose-28282A?logo=docker&logoColor=white)
 
-**Current Release Line:** `v1.5.0+` (Cycle 2, Alembic head `0013_run_reliability`, **26** ORM tables) · **License:** Academic / University Software Engineering Project  
+**Recommended Final Academic Release:** **`v2.0.0`** *(awaiting tag approval; Alembic head `0013_run_reliability`, **26** ORM tables, **94** API paths / **120** ops, **18** lazy pages)* · **License:** Academic / University Software Engineering Project  
 **Deployment:** Zero-cost local Windows 11 (Zero-Docker SQLite demo **or** Docker Compose + PostgreSQL 16)
 
 TestFlow unifies software project management, requirements traceability (RTM), test case authoring (CSV & JSON `1.0`), automated Playwright web (Chromium, Firefox, WebKit) and HTTPX API execution, scheduled runs, real-time SSE monitoring, interactive manual test execution, 7-state defect tracking, Gemini AI-assisted test generation, and live QA analytics/PDF reporting inside a single dark-mode modular monolith.
@@ -47,7 +47,7 @@ TestFlow unifies software project management, requirements traceability (RTM), t
 
 ---
 
-## Key Features (All 17 Pages Database-Backed)
+## Key Features (All 18 Pages Database-Backed)
 
 - **Authentication & 4-Role RBAC:** Argon2id password hashing, HS256 JWT access tokens (`in-memory`), SHA-256-hashed rotating refresh tokens in `HttpOnly` `SameSite=Lax` cookies, CSRF `Origin`/`Referer` checks, `admin`/`tester`/`developer`/read-only `viewer` roles (`QA-BUG-006` closed), and cross-user `403` isolation.
 - **Projects, Test Suites & Test Cases:** CRUD, archiving, member assignment, statistics, unique `{KEY}-TC-{NNN}` codes, duplication, search/filter/sort/pagination, formula-safe CSV import/export, and versioned **JSON `1.0`** import/export with preview, schema validation, duplicate detection, and transactional rollback (`FR-016`, `QA-BUG-007` closed).
@@ -240,4 +240,9 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#9-troubleshooting) for additional di
 - [docs/TEST_REPORT.md](docs/TEST_REPORT.md) — Independent Senior QA audit & coverage
 - [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — 12-domain security review & fixes
 - [docs/PERFORMANCE_REPORT.md](docs/PERFORMANCE_REPORT.md) — Latency benchmarks & optimizations
-- [docs/VIVA_QA.md](docs/VIVA_QA.md) — 50 project-specific viva questions & detailed answers
+- [docs/RELEASE_READINESS_AUDIT.md](docs/RELEASE_READINESS_AUDIT.md) — 19-domain final release-readiness audit
+- [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) — Final release & tagging checklist
+- [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) — Release notes & SemVer recommendation (`v2.0.0` vs `v1.6.0`)
+- [docs/USER_MANUAL.md](docs/USER_MANUAL.md) — Step-by-step end-user manual (4 roles, 18 pages)
+- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — Timed 10-minute live viva demonstration script
+- [docs/VIVA_QA.md](docs/VIVA_QA.md) — 100 project-specific viva questions & answers (12 topics)

@@ -1,48 +1,32 @@
 flowchart LR
-    Admin["Admin"]
-    Lead["QA Lead"]
+    Admin["Administrator"]
     Tester["Tester"]
-    Viewer["Viewer"]
-    Gemini["Gemini API"]
-    SUT["Target App (SUT)"]
+    Dev["Developer"]
+    Viewer["Viewer (Read-Only)"]
+    Gemini["Gemini API (Optional)"]
+    SUT["Authorized SUT / demo_target"]
 
-    subgraph TestFlow["TestFlow Platform Scope"]
-        UC01(["UC-01: Register & Sign In"])
+    subgraph TestFlow["TestFlow Platform Scope (4 Roles, 26 Tables)"]
+        UC01(["UC-01: Register, Login, Refresh & Profile"])
         UC02(["UC-02: Manage Projects & Members"])
-        UC03(["UC-03: Author Suites & Test Cases"])
-        UC04(["UC-04: Run Automated API Test"])
-        UC05(["UC-05: Run Automated Web Test"])
-        UC06(["UC-06: Raise & Track Defect"])
-        UC07(["UC-07: Generate AI Test Cases"])
-        UC08(["UC-08: View Analytics & Export Report"])
-        UC09(["UC-09: Manage Platform Users & Roles"])
-        UC10(["UC-10: Import / Export Test Cases JSON"])
+        UC03(["UC-03: Author Suites, Cases & CSV/JSON 1.0 I/O"])
+        UC04(["UC-04: Manage Requirements & Live RTM"])
+        UC05(["UC-05: Run Automated API Test & Assertions"])
+        UC06(["UC-06: Run Multi-Browser Web Automation"])
+        UC07(["UC-07: Execute Manual Test Session"])
+        UC08(["UC-08: Monitor Live Execution (SSE / Polling)"])
+        UC09(["UC-09: Manage Scheduled Runs (FR-026)"])
+        UC10(["UC-10: Raise, Auto-Draft & Track Defects"])
+        UC11(["UC-11: Generate AI Draft Test Cases"])
+        UC12(["UC-12: View Analytics & Export PDF/CSV"])
+        UC13(["UC-13: Manage Global User Roles & Audit Logs"])
     end
 
-    Admin --> UC01
-    Admin --> UC02
-    Admin --> UC09
-    Lead --> UC01
-    Lead --> UC02
-    Lead --> UC03
-    Lead --> UC04
-    Lead --> UC05
-    Lead --> UC06
-    Lead --> UC07
-    Lead --> UC08
-    Lead --> UC10
-    Tester --> UC01
-    Tester --> UC03
-    Tester --> UC04
-    Tester --> UC05
-    Tester --> UC06
-    Tester --> UC07
-    Tester --> UC08
-    Tester --> UC10
-    Viewer --> UC01
-    Viewer --> UC08
+    Admin --> UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12 & UC13
+    Tester --> UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12
+    Dev --> UC01 & UC04 & UC05 & UC06 & UC08 & UC10 & UC12
+    Viewer --> UC01 & UC04 & UC08 & UC12
 
-    UC04 --> SUT
     UC05 --> SUT
-    UC07 --> Gemini
-
+    UC06 --> SUT
+    UC11 --> Gemini

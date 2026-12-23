@@ -4,7 +4,7 @@ This file defines mandatory conventions for developers and AI coding agents work
 
 ## 1. Project Identity & Context
 - **Type**: University Software Engineering project (Development Cycle 2, post-`v1.0.0`, Windows 11).
-- **Root**: `C:\Users\shyam\.gemini\antigravity\scratch\testflow`
+- **Root**: `C:\Users\shyam\Desktop\testflow`
 - **Architecture**: Layered modular monolith (`backend/` FastAPI, `frontend/` React 19 + TypeScript SPA, `docs/` living SDLC documentation).
 - **Remote Repository**: https://github.com/shyamdatta010/testflow (Public, `main`).
 - **License / Tooling Policy**: Free and open-source technologies wherever possible. No paid cloud services or public deployments without explicit user approval.

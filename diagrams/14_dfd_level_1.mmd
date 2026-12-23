@@ -1,52 +1,62 @@
 flowchart TB
-    User["User (RBAC Role)"]
-    Gemini["Gemini API"]
-    SUT["Target App (SUT)"]
+    User["User (Admin / Tester / Developer / Viewer)"]
+    Gemini["Gemini API (Optional)"]
+    SUT["Authorized Target App (SUT)"]
 
-    P1(("1.0 Auth & RBAC"))
-    P2(("2.0 Project & Case Management"))
-    P3(("3.0 Automated Test Execution"))
-    P4(("4.0 Defect Tracking"))
-    P5(("5.0 AI Test Generation"))
-    P6(("6.0 Analytics & Reporting"))
-    P7(("7.0 Audit Logging"))
+    P1(("1.0 Auth & 4-Role RBAC"))
+    P2(("2.0 Projects, Suites, Cases & CSV/JSON I/O"))
+    P3(("3.0 Requirements & Live RTM"))
+    P4(("4.0 Automated Test Execution & Reliability"))
+    P5(("5.0 Manual Execution Sessions"))
+    P6(("6.0 Scheduler (FR-026)"))
+    P7(("7.0 Live SSE Monitoring (FR-043)"))
+    P8(("8.0 7-State Defect Tracking"))
+    P9(("9.0 AI Test Generation"))
+    P10(("10.0 Analytics, Reports & Audit Logs"))
 
-    D1[("D1: Users & Memberships")]
-    D2[("D2: Projects, Suites & Cases")]
-    D3[("D3: Runs, Results & Artifact Meta")]
-    D4[("D4: Defects & Comments")]
-    D5[("D5: Artifact Files & AI/Audit Logs")]
+    D1[("D1: Users, Refresh Tokens & Memberships")]
+    D2[("D2: Projects, Suites, Cases & Steps")]
+    D3[("D3: Requirements & RTM Links")]
+    D4[("D4: Runs, Results, Manual Sessions & Schedules")]
+    D5[("D5: Defects, Comments & Attachments")]
+    D6[("D6: Artifact Files, AI Jobs & Activity Logs")]
 
     User -->|"Credentials"| P1
-    P1 <-->|"Hash & role lookup"| D1
-    P1 -->|"JWT session"| User
+    P1 <-->|"Argon2id hash, SHA-256 token"| D1
+    P1 -->|"In-memory JWT + HttpOnly cookie"| User
 
-    User -->|"Project/Case CRUD & JSON"| P2
-    P2 <-->|"Entities"| D2
-    P2 -->|"Audit event"| P7
+    User -->|"CRUD / CSV / JSON 1.0"| P2
+    P2 <--> D2
+    P2 --> P10
 
-    User -->|"Run trigger / cancel"| P3
-    D2 -->|"Test steps / API config"| P3
-    P3 -->|"HTTP / Playwright actions"| SUT
-    SUT -->|"Responses / DOM / Console"| P3
-    P3 -->|"Runs & results"| D3
-    P3 -->|"Screenshots / logs"| D5
-    P3 -->|"Audit event"| P7
+    User -->|"Requirements & links"| P3
+    P3 <--> D3
+    D2 & D4 & D5 --> P3
 
-    User -->|"Defect CRUD & transitions"| P4
-    D3 -->|"Failed result evidence"| P4
-    P4 <-->|"Defects & comments"| D4
-    P4 -->|"Audit event"| P7
+    User -->|"Trigger / Retry / Cancel (Idempotency-Key)"| P4
+    P6 -->|"Scheduled trigger"| P4
+    D2 --> P4
+    P4 <-->|"URLGuard HTTP / Playwright"| SUT
+    P4 --> D4 & D6
+    P4 -->|"Redacted events"| P7
+    P7 -->|"SSE stream / polling"| User
 
-    User -->|"Feature prompt / acceptance"| P5
-    P5 -->|"Prompt + schema"| Gemini
-    Gemini -->|"Structured drafts"| P5
-    P5 -->|"Accepted cases (ai_generated)"| D2
-    P5 -->|"Job metadata"| D5
+    User -->|"Step outcomes & evidence"| P5
+    P5 <--> D4 & D6
+    P5 -->|"Create defect from failed step"| P8
 
-    D2 --> P6
-    D3 --> P6
-    D4 --> P6
-    P6 -->|"Live KPIs, charts, JSON/CSV/HTML"| User
-    P7 -->|"Append-only records"| D5
+    User -->|"Schedule CRUD & run-now"| P6
+    P6 <--> D4
 
+    User -->|"Bug CRUD / transitions / uploads"| P8
+    D4 -->|"Failed result draft"| P8
+    P8 <--> D5 & D6
+
+    User -->|"Specs & strategies"| P9
+    D3 -->|"Optional linked reqs"| P9
+    P9 <-->|"Prompt (store=False) + schema"| Gemini
+    P9 -->|"Human-approved manual drafts"| D2
+    P9 --> D6
+
+    D2 & D3 & D4 & D5 & D6 --> P10
+    P10 -->|"KPIs, Charts, PDF/CSV Reports, Audit Logs"| User

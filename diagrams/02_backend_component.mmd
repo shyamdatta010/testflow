@@ -1,8 +1,7 @@
 flowchart TD
-    subgraph API["API Layer (app/api/v1)"]
-        Deps["deps.py (DB Session, Auth, RBAC, DI)"]
-        Routers["Domain Routers (auth, projects, suites, cases, runs, defects, ai, analytics, reports)"]
-        Routers["Domain Routers (auth, projects, requirements, suites, cases, runs, defects, ai, analytics, reports)"]
+    subgraph API["API Layer (app/api/v1 — 94 paths, 120 ops)"]
+        Deps["deps.py (DB Session, Auth, 4-Role RBAC, Project Isolation)"]
+        Routers["Domain Routers (health, auth, users, projects, requirements, suites, test_cases, runs, manual_execution, schedules, api_testing, web_automation, defects, ai, analytics_reports)"]
     end
 
     subgraph Schemas["DTO Layer (app/schemas)"]
@@ -13,48 +12,53 @@ flowchart TD
         AuthSvc["AuthService"]
         ProjSvc["ProjectService"]
         ReqSvc["RequirementService (RTM)"]
-        CaseSvc["TestCaseService"]
-        RunSvc["TestRunService"]
-        DefectSvc["DefectService"]
-        AISvc["AIGenerationService"]
+        CaseSvc["TestCaseService & test_case_exchange (CSV / JSON 1.0)"]
+        RunSvc["TestRunService + RunEventBroker (SSE)"]
+        ManSvc["ManualExecutionService"]
+        SchedSvc["ScheduleService & schedule_calculator"]
+        BrowserSvc["BrowserService (Chromium / Firefox / WebKit)"]
+        DefectSvc["DefectService & DefectStateMachine"]
+        AISvc["AIGenerationService & ai_rate_limiter"]
         AnalyticsSvc["AnalyticsService"]
-        AuditSvc["AuditService"]
     end
 
-    subgraph Extensions["Pluggable Core Adapters"]
-        Exec["executors/ (TestExecutor, ApiExecutor, PlaywrightWebExecutor, URLGuard)"]
-        AI["ai/ (AITestGenerator, GeminiTestGenerator)"]
-        Rep["reports/ (ReportExporterFactory: JSON, CSV, HTML)"]
-        Rep["reports/ (report_exporter, rtm_exporter: PDF & CSV)"]
+    subgraph Extensions["Pluggable Core Adapters & Exporters"]
+        Exec["executors/ (TestExecutor, ApiTestExecutor, PlaywrightWebExecutor, ManualSkipExecutor, http_runner, URLGuard)"]
+        AI["ai_adapter.py (AITestGenerator, GeminiTestGenerator — google-genai 3.12.0)"]
+        Rep["report_exporter.py & rtm_exporter.py (ReportLab PDF & formula-safe CSV)"]
     end
 
     subgraph Data["Persistence Layer"]
         Repos["repositories/ (SQLAlchemy 2 Async Queries)"]
-        Models["models/ (ORM Entities & Constraints)"]
-        DB[("PostgreSQL")]
-        Store[("storage/ (UUID Artifacts)")]
+        Models["models/ (26 ORM Tables, Alembic 0001-0013)"]
+        DB[("PostgreSQL 16 / SQLite Demo")]
+        Store[("storage/ (UUID Artifacts & Evidence)")]
     end
 
     subgraph Core["Shared Kernel (app/core)"]
-        Cfg["config.py (Settings)"]
-        Sec["security.py (Argon2 & JWT)"]
-        Log["logging.py (Redacted Logs)"]
-        Errors["exceptions.py (Error Envelope)"]
+        Cfg["config.py (Settings & Fail-Fast Guards)"]
+        Sec["security.py (Argon2id, JWT, CSRF, Rate Limiters)"]
+        Log["logging.py (Redacted Text / JSON Logs)"]
+        Errors["exceptions.py (Normalized Error Envelope)"]
     end
 
     Routers --> Deps
     Routers --> DTO
     Routers --> Services
     Services --> Repos
-    Services --> AuditSvc
     RunSvc --> Exec
+    RunSvc --> BrowserSvc
+    SchedSvc --> RunSvc
+    ManSvc --> DefectSvc
     AISvc --> AI
     AnalyticsSvc --> Rep
+    ReqSvc --> Rep
     Exec --> Store
+    DefectSvc --> Store
+    ManSvc --> Store
     Repos --> Models
     Models --> DB
     Deps --> Sec
     Services --> Cfg
     Services --> Errors
     API --> Log
-

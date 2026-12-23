@@ -86,13 +86,18 @@ erDiagram
         varchar name
         varchar trigger_type
         varchar environment_url
-        varchar status "queued | running | pending_manual | completed | failed | cancelled"
+        varchar status "queued | running | pending_manual | completed | failed | cancelled | interrupted"
         integer total_count
         integer passed_count
         integer flaky_count
         integer failed_count
         integer skipped_count
         integer duration_ms
+        varchar idempotency_key UK
+        integer attempt_count
+        integer max_retries
+        text error_message
+        timestamptz worker_heartbeat_at
         timestamptz started_at
         timestamptz finished_at
         timestamptz created_at
@@ -377,3 +382,59 @@ erDiagram
     MANUAL_EXECUTION_SESSIONS ||--o{ MANUAL_EVIDENCE_ATTACHMENTS : "stores"
     MANUAL_STEP_RESULTS |o--o{ MANUAL_EVIDENCE_ATTACHMENTS : "evidences"
     USERS |o--o{ MANUAL_EVIDENCE_ATTACHMENTS : "uploads"
+
+    TEST_SCHEDULES {
+        uuid id PK
+        uuid project_id FK
+        uuid created_by FK
+        varchar name
+        text description
+        varchar target_type "test_case | suite"
+        uuid test_case_id FK
+        uuid suite_id FK
+        varchar schedule_type "once | daily | weekly | interval | cron"
+        timestamptz run_at
+        varchar time_of_day
+        jsonb days_of_week
+        integer interval_minutes
+        varchar cron_expression
+        varchar timezone_name
+        varchar environment_url
+        integer step_timeout_seconds
+        integer run_timeout_seconds
+        boolean headless
+        boolean enabled
+        boolean allow_overlap
+        varchar missed_run_policy "skip | run_once"
+        integer grace_period_minutes
+        timestamptz last_run_at
+        timestamptz next_run_at
+        uuid last_run_id FK
+        varchar last_status
+        integer missed_run_count
+        integer total_triggers
+        timestamptz active_run_lock_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    SCHEDULE_EXECUTION_LOGS {
+        uuid id PK
+        uuid schedule_id FK
+        uuid project_id FK
+        uuid test_run_id FK
+        varchar trigger_source "scheduler | manual | recovery"
+        varchar outcome
+        timestamptz scheduled_for
+        timestamptz executed_at
+        text detail
+    }
+
+    PROJECTS ||--o{ TEST_SCHEDULES : "schedules"
+    USERS |o--o{ TEST_SCHEDULES : "creates"
+    TEST_CASES |o--o{ TEST_SCHEDULES : "targets"
+    TEST_SUITES |o--o{ TEST_SCHEDULES : "targets"
+    TEST_RUNS |o--o{ TEST_SCHEDULES : "last_run"
+    TEST_SCHEDULES ||--o{ SCHEDULE_EXECUTION_LOGS : "records"
+    PROJECTS ||--o{ SCHEDULE_EXECUTION_LOGS : "scopes"
+    TEST_RUNS |o--o{ SCHEDULE_EXECUTION_LOGS : "executes"

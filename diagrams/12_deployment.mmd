@@ -1,32 +1,40 @@
 flowchart TB
     subgraph ClientTier["Client Tier"]
-        Browser["User Browser (Chrome / Edge / Firefox)"]
+        Browser["User Browser (Desktop / Laptop / Tablet / Mobile)"]
     end
 
-    subgraph Host["Host Machine (Windows 11 + Docker Desktop / WSL 2)"]
-        subgraph Compose["Docker Compose Network (testflow_net)"]
-            FE["frontend container (Nginx / Vite build :5173 or :80)"]
-            BE["backend container (FastAPI + Uvicorn + Playwright :8000)"]
-            DB[("db container (PostgreSQL 16/17 :5432)")]
+    subgraph Host["Local Windows 11 Host (Zero-Docker SQLite Demo OR Docker Compose)"]
+        subgraph Compose["Docker Compose Network (testflow_net, prod hardening override)"]
+            FE["frontend (Nginx 1.27 Alpine :5173 -> :80, resolver 127.0.0.11, unbuffered SSE)"]
+            BE["backend (FastAPI + Uvicorn 1 worker, non-root testflow, cap_drop ALL, Playwright Chromium/Firefox/WebKit :8000)"]
+            DB[("db (PostgreSQL 16 Alpine :5432, Alembic 0001-0013)")]
+            Demo["demo_target (Optional controlled SUT :8001)"]
             VolDB[("Volume: pgdata")]
             VolArt[("Volume: artifact_storage")]
+            VolLogs[("Volume: backend_logs")]
         end
-        Env[(".env File (Backend Secrets Only)")]
+        Env[(".env / .env.production (Backend Secrets Only)")]
+    end
+
+    subgraph CICD["GitHub Actions (Free Runners, contents: read)"]
+        CI["ci.yml (6 jobs: backend, postgres-migrations, frontend, e2e-smoke, security-audit, docker-build)"]
+        REL["release.yml (v* tags -> Draft GitHub Release + SHA256SUMS, manual approval)"]
     end
 
     subgraph External["External Services"]
-        Gemini["Google Gemini API (HTTPS)"]
-        GitHub["GitHub & Actions CI"]
-        SUT["Target Web / API App (SUT)"]
+        Gemini["Google Gemini API (Optional, HTTPS, store=False)"]
+        SUT["Authorized Target Web / API App"]
     end
 
     Browser -->|"HTTP :5173"| FE
-    Browser -->|"REST JSON /api/v1 :8000"| BE
+    FE -->|"REST + SSE /api/v1/*"| BE
     BE -->|"asyncpg :5432"| DB
     DB --- VolDB
     BE --- VolArt
+    BE --- VolLogs
     Env -.->|"Injected at runtime"| BE
     BE -->|"HTTPS (google-genai)"| Gemini
     BE -->|"HTTP / HTTPS (URLGuard)"| SUT
-    GitHub -.->|"Source & CI checks"| Host
-
+    BE -->|"Loopback demo profile"| Demo
+    CI -.->|"Verified on every push/PR"| Host
+    REL -.->|"Draft release artifacts"| Host

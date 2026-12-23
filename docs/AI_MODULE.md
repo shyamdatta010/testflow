@@ -71,7 +71,7 @@
 1. Obtain a key from **Google AI Studio** (free tier or your own billing-enabled project).
 2. In Windows PowerShell, copy `.env.example` to `.env` if you do not already have a local `.env`:
    ```powershell
-   cd C:\Users\shyam\.gemini\antigravity\scratch\testflow
+   cd C:\Users\shyam\Desktop\testflow
    if (-not (Test-Path .env)) { Copy-Item .env.example .env }
    ```
 3. Open `.env` locally in Notepad/VS Code and set:

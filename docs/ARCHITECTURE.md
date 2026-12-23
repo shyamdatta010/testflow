@@ -884,3 +884,18 @@ The web builder and suite runner share a browser profile schema. Each profile sp
 2. The in-process runner executes sequentially within a shared timeout budget. A fresh engine and context handle each attempt using the same 13 actions, guarded requests, origin validation, blocked service workers, disabled downloads and cancellation checks. A launch error stays on that engine.
 3. Each attempt owns a TestResult with its own duration, status, step timeline and artifact IDs. The existing JSON actual_output stores browser, profile and observed viewport when available. Retry reads failed profiles individually. No schema migration is needed. PNGs above 2 MiB are recaptured as a bounded clip to avoid corrupting evidence.
 4. Per-case comparisons group by case ID within a run. Analytics projects the browser field from filtered result rows. Reports compute the browser summary from the same snapshot as the detail rows. Historical rows without engine metadata remain unclassified.
+
+---
+
+## 19. Cycle 2 Final Release Alignment (`0009`–`0013`, SSE, Scheduler, Security v2 & 6-Job CI)
+
+The modular monolith architecture (`TF-ARCH-001`) remained intact through Cycle 2 and now comprises **26 SQLAlchemy 2 ORM tables** (`0001_initial_schema` → `0013_run_reliability`), **94 OpenAPI paths (120 HTTP operations)**, **18 lazy-loaded React pages**, and **17 standalone Mermaid diagrams** in [diagrams/](../diagrams/README.md).
+
+- **Requirements & RTM (`0009_requirements_rtm`):** `requirements` + `requirement_test_cases` join table with bidirectional `Requirement ↔ Test Case ↔ Run ↔ Result ↔ Defect` traceability and live design/execution/verification formulas (`rtm_exporter.py`).
+- **Manual Execution & Mixed Suites (`0010_manual_execution`):** `manual_execution_sessions`, `manual_step_results`, and `manual_evidence_attachments` with deterministic outcome precedence, pause/resume/retest, and `pending_manual` run state.
+- **4-Role RBAC (`0011_viewer_role`):** Read-only `viewer` enforced in FastAPI dependencies and frontend UI (`QA-BUG-006` closed).
+- **Scheduled Execution (`0012_scheduled_runs`, `FR-026`):** `test_schedules` + `schedule_execution_logs` driven by a single-worker `asyncio` scheduler (`once`, `daily`, `weekly`, `interval`, 5-field `cron`, timezone resolution, overlap prevention, missed-run recovery).
+- **Real-Time SSE Monitoring (`FR-043`):** `RunEventBroker` bounded ring buffer (`256`), secret scrubbing, `: heartbeat`, `Last-Event-ID` catch-up, unbuffered Nginx proxy (`diagrams/17_sse_monitoring_sequence.mmd`), and polling fallback (`LiveRunMonitor.tsx`).
+- **Reliability & Restart Recovery (`0013_run_reliability`, `ADR-013`):** Explicit `interrupted` state, startup `recover_interrupted_runs()`, `Idempotency-Key` uniqueness, `asyncio.Semaphore(MAX_CONCURRENT_RUNS=2)`, bounded retries (`0..3`), `worker_heartbeat_at`, and graceful shutdown.
+- **Security Hardening v2 & Lazy Nginx DNS (`SEC-201`–`SEC-204`, `ADR-014`):** IPv4-mapped IPv6/metadata blocking and fail-closed DNS in `URLGuard`, `Referer` CSRF fallback, `cap_drop: ALL` / `no-new-privileges` / `FORWARDED_ALLOW_IPS`, `http_runner.py` error redaction, and `resolver 127.0.0.11` in `frontend/nginx.conf`.
+- **CI/CD:** 6-job `.github/workflows/ci.yml` (`backend`, `postgres-migrations`, `frontend`, `e2e-smoke`, `security-audit`, `docker-build`) verified green in Run [`51362144942`](https://github.com/shyamdatta010/testflow/actions/runs/51362144942) plus tag-triggered draft-only `.github/workflows/release.yml`.

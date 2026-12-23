@@ -67,13 +67,13 @@ This document records significant technical decisions, alternatives considered, 
 - **Context:** Stateless JWTs alone cannot be revoked immediately on logout or password change; public registration must prevent privilege escalation; and local CI runs before PostgreSQL is installed.
 - **Decision:**
   - Store SHA-256 digests of opaque refresh tokens in `refresh_tokens` and rotate on every `/auth/refresh` call (instant server-side revocation on logout and password change).
-  - Restrict global roles to `admin`, `tester`, `developer`; disallow self-registering as `admin` (`422` validation error).
+  - Restrict global roles to `admin`, `tester`, `developer`, and read-only `viewer` (updated by `0011_viewer_role`); disallow self-registering as `admin` (`422` validation error).
   - Use SQLAlchemy 2 portable `Uuid(as_uuid=True)` and `JSON().with_variant(JSONB(), "postgresql")` so PostgreSQL uses native `UUID`/`JSONB` while integration tests execute cleanly on in-memory async SQLite with `PRAGMA foreign_keys=ON`.
 ## ADR-011: Allowlisted Declarative Execution, Isolated Playwright Contexts & Known Limitations
 - **Status:** Accepted (2026-12-22)
 - **Context:** Running automated browser and HTTP tests creates severe security surfaces (arbitrary code execution, SSRF, cookie/session bleed between tests, memory leaks, runaway processes).
 - **Decision:**
-  - Strictly forbid arbitrary Python or shell execution on the host. `PlaywrightWebExecutor` allows only 10 predefined actions (`goto`, `click`, `fill`, `select`, `press`, `wait_for`, `assert_visible`, `assert_text`, `assert_url`, `assert_title`) and `ApiTestExecutor` allows only declarative HTTP methods + validated assertions.
+  - Strictly forbid arbitrary Python or shell execution on the host. `PlaywrightWebExecutor` allows only 13 predefined actions (`goto`, `click`, `fill`, `select`, `check`, `uncheck`, `press`, `wait_for`, `assert_text`, `assert_title`, `assert_visible`, `assert_url`, `screenshot`) and `ApiTestExecutor` allows only declarative HTTP methods + validated assertions.
   - Run every web test in a fresh, isolated Chromium `BrowserContext` disposed in `finally`.
   - Enforce `URLGuard` (blocks `file://`, cloud metadata hosts `169.254.169.254`, private/loopback IPs unless `ALLOW_LOCAL_TARGETS=true`).
   - Cap batch size (`50` cases), artifact size (`2 MiB`), step timeout (`30 s`), and run timeout (`120 s`).
@@ -91,3 +91,12 @@ Use one run with independent results per case and engine. Preserve single execut
 - **Context:** Auditing `asyncio.create_task` revealed dropped in-flight tasks left `test_runs` stuck in `queued`/`running` after backend restarts, duplicate `POST /runs` requests could spawn duplicate runs, unbounded concurrent runs could exhaust RAM, and executor crashes aborted batches without transient retry.
 - **Decision:** Keep the modular monolith single-worker (`UVICORN_WORKERS=1`) and harden it with: explicit `interrupted` status + startup `recover_interrupted_runs()`, `Idempotency-Key` uniqueness, `asyncio.Semaphore(MAX_CONCURRENT_RUNS=2)`, bounded crash retries (`max_retries` `0..3`), `worker_heartbeat_at`, DB rollback guards, and graceful shutdown cleanup — **without** adding Redis, Celery, or microservices.
 - **Evaluation:** A PostgreSQL `FOR UPDATE SKIP LOCKED` durable queue is sufficient for future multi-worker scaling without extra broker containers. Full benefits/costs/migration plan documented in [EXECUTION_RELIABILITY.md](EXECUTION_RELIABILITY.md).
+
+## ADR-014: 6-Job Free-Tier GitHub Actions CI, Draft Tag Releases & Lazy Nginx DNS
+- **Status:** Accepted (2026-12-23)
+- **Context:** Initial 2-job CI did not verify PostgreSQL 16 migrations, Playwright E2E against the built SPA, dependency audits, or Docker builds, and `nginx.conf` failed standalone `nginx -t` due to eager upstream DNS resolution of `backend`.
+- **Decision:**
+  - Expand `.github/workflows/ci.yml` to 6 jobs (`backend`, `postgres-migrations`, `frontend`, `e2e-smoke`, `security-audit`, `docker-build`) under minimal `contents: read` permissions, frozen lockfiles, caching, and artifact uploads (100% free GitHub-hosted runners).
+  - Add `.github/workflows/release.yml` triggered on `v*` SemVer tags to build archives, `SHA256SUMS.txt`, and **draft** GitHub Releases requiring explicit manual maintainer approval to publish (zero automatic public deployment).
+  - Configure `resolver 127.0.0.11 valid=30s ipv6=off;` + variable `proxy_pass` in `frontend/nginx.conf` so `nginx -t` succeeds standalone and container restarts never wedge Nginx.
+- **Consequences (Viva Point):** Real PostgreSQL 16 migrations (`0001→0013`, downgrade round-trip, `26` tables, `99` indexes) and Docker builds are now continuously verified on every push/PR even before WSL 2 is enabled locally.
