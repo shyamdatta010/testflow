@@ -259,6 +259,49 @@ export function AnalyticsPage() {
         </Card>
       </section>
 
+      {!!summary?.browser_comparison?.length && (
+        <Card className="space-y-3 overflow-x-auto p-4">
+          <h2 className="text-sm font-medium text-text">Browser compatibility</h2>
+          <table className="w-full whitespace-nowrap text-left text-xs tabular-nums text-text-secondary">
+            <thead>
+              <tr>
+                {[
+                  "Engine",
+                  "Passed",
+                  "Failed",
+                  "Errors",
+                  "Skipped",
+                  "Pass rate",
+                  "Mean duration",
+                ].map((k) => (
+                  <th key={k} className="pb-2 pr-4 font-medium">
+                    {k}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {summary.browser_comparison.map((b) => (
+                <tr key={b.browser} className="border-t border-border">
+                  {[
+                    b.browser,
+                    b.passed,
+                    b.failed,
+                    b.error,
+                    b.skipped,
+                    b.pass_pct === null ? "N/A" : b.pass_pct + "%",
+                    b.avg_duration_ms + " ms",
+                  ].map((value, i) => (
+                    <td className="py-2 pr-4" key={i}>
+                      {value}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="px-4 pt-4 pb-3">
           <p className="mb-2 text-xs font-medium text-text">

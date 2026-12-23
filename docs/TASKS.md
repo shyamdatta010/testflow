@@ -80,6 +80,8 @@
 - [x] `T-101` Finalize `docs/DEPLOYMENT.md`, `README.md` (with 6 live screenshots), `docs/PROJECT_REPORT.md` (26 sections), `docs/VIVA_QA.md` (50 Q&A), `docs/PROGRESS.md`, `docs/HANDOFF.md`.
 
 ## Cycle 2: Functional Audit & Environment Hardening
+
+- [x] `T-125` Cross-browser execution, installation checks, configurable viewports, per-engine results, comparisons, analytics, exports and controlled Chromium/Firefox/WebKit tests.
 - [x] `T-110` Independent live Playwright functional audit (`26/26` PASS), fixed `QA-FUNC-001`–`004`, `QA-A11Y-001`, `QA-UI-001`, installed `@vitest/coverage-v8@2.1.9` & `pip-audit 2.10.1`, measured backend `87.5%` & frontend `65.38%` coverage (`docs/FUNCTIONAL_AUDIT.md`).
 - [x] `T-112` Implement Requirements Management & Requirements Traceability Matrix (`FR-045`–`FR-050`, `0009_requirements_rtm`, 21 tables, strict verification metrics, CSV/PDF export, full UI/Analytics/Reports integration, `FormControls.tsx` `useId()` fix, `45/45` Pytest / `16/16` Vitest / `10/10` live RTM E2E).
 - [x] `T-113` Implement Manual Test Execution module & fix mixed-suite semantics (`FR-051`–`FR-056`, `0010_manual_execution`, 24 tables, 14 REST endpoints, raw-body evidence upload, pause/resume timer, deterministic final result, defect filing with copied evidence, retest lineage, `pending_manual` mixed runs, `49/49` Pytest / `17/17` Vitest / `10/10` live browser E2E).
@@ -92,7 +94,7 @@
 - [x] `T-111` *(Resolved via `T-115`, 2026-12-23)* Versioned JSON `1.0` + CSV import/export, preview, secret scrubbing, duplicate detection, atomic rollback, templates & guide (`QA-BUG-007` / `FR-016` **CLOSED**).
 - [ ] `T-112` Add scheduled cron runs (`FR-026`) and SSE log streaming (`FR-043`).
 - [ ] `T-113` Replace in-process async runner & rate limiters with Redis + Celery / PostgreSQL `SKIP LOCKED`.
-- [ ] `T-114` Install `pip-audit` & `@vitest/coverage-v8` in CI; add Firefox/WebKit support.
+- [ ] `T-114` Install `pip-audit` & `@vitest/coverage-v8` in CI.
 
 ## Phase 12: Environment & Deployment Verification (Cycle 2)
 - [x] `T-120` Inspect Windows 11 tools, OS/RAM/CPU/disk, Playwright Chromium, WSL 2, and local-vs-remote GitHub diff.

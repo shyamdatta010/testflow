@@ -25,7 +25,14 @@ from app.models.execution import Artifact, TestResult, TestRun
 from app.models.testing import TestCase
 from app.models.user import User
 from app.repositories.user_repo import ActivityLogRepository
-from app.schemas.run import ArtifactRead, RunCreateRequest, TestResultRead, TestRunRead
+from app.schemas.run import (
+    ArtifactRead,
+    BrowserProfile,
+    RunCreateRequest,
+    TestResultRead,
+    TestRunRead,
+)
+from app.services.browser_service import Attempt, check_attempts, suite_attempts
 from app.services.project_service import ProjectService
 
 router = APIRouter(tags=["Test Execution"])
@@ -37,13 +44,12 @@ _BACKGROUND_TASKS: set[asyncio.Task[None]] = set()
 def _spawn_run_task(
     *,
     run_id: uuid.UUID,
-    case_ids: list[uuid.UUID],
+    attempts: list[Attempt],
     session: AsyncSession,
     settings: Settings,
     step_timeout_seconds: int,
     run_timeout_seconds: int,
     headless: bool,
-    browser: str = "chromium",
 ) -> None:
     sync_bind = session.get_bind()
     async_bind = AsyncEngine(sync_bind) if isinstance(sync_bind, Engine) else sync_bind
@@ -55,13 +61,13 @@ def _spawn_run_task(
     task = asyncio.create_task(
         execute_run_job(
             run_id=run_id,
-            test_case_ids=case_ids,
+            test_case_ids=[cid for cid, _ in attempts],
+            profiles=[p for _, p in attempts],
             session_factory=session_factory,
             settings=settings,
             step_timeout_seconds=step_timeout_seconds,
             run_timeout_seconds=run_timeout_seconds,
             headless=headless,
-            browser=browser,
         )
     )
     _BACKGROUND_TASKS.add(task)
@@ -114,6 +120,8 @@ async def create_and_queue_run(
             detail="No executable test cases matched the selected target.",
         )
 
+    attempts = await suite_attempts(session, case_ids, payload.profiles())
+    await check_attempts(attempts)
     run = TestRun(
         project_id=project.id,
         suite_id=payload.suite_id,
@@ -121,7 +129,7 @@ async def create_and_queue_run(
         trigger_type="manual",
         environment_url=(payload.environment_url or project.base_url).strip(),
         status="queued",
-        total_count=len(case_ids),
+        total_count=len(attempts),
         triggered_by=current_user.id,
     )
     session.add(run)
@@ -139,7 +147,7 @@ async def create_and_queue_run(
 
     _spawn_run_task(
         run_id=run.id,
-        case_ids=case_ids,
+        attempts=attempts,
         session=session,
         settings=settings,
         step_timeout_seconds=payload.step_timeout_seconds,
@@ -288,15 +296,23 @@ async def retry_failed_tests(
         user=current_user, project_id=original.project_id
     )
 
-    stmt = select(TestResult.test_case_id).where(
+    stmt = select(TestResult.test_case_id, TestResult.actual_output).where(
         TestResult.test_run_id == original.id,
         TestResult.status.in_(["failed", "error"]),
         TestResult.test_case_id.is_not(None),
     )
-    failed_case_ids = [
-        cid for cid in (await session.execute(stmt)).scalars().all() if cid is not None
-    ]
-    if not failed_case_ids:
+    attempts: list[Attempt] = []
+    for cid, output in (await session.execute(stmt)).all():
+        if cid is not None:
+            data = output or {}
+            profile = (
+                BrowserProfile.model_validate(data.get("profile") or {"browser": data["browser"]})
+                if data.get("browser")
+                else None
+            )
+            attempts.append((cid, profile))
+    await check_attempts(attempts)
+    if not attempts:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No failed or errored test cases found to retry.",
@@ -309,7 +325,7 @@ async def retry_failed_tests(
         trigger_type="retry",
         environment_url=original.environment_url,
         status="queued",
-        total_count=len(failed_case_ids),
+        total_count=len(attempts),
         triggered_by=current_user.id,
     )
     session.add(retry_run)
@@ -319,14 +335,14 @@ async def retry_failed_tests(
         action="run.retried",
         entity_type="run",
         entity_id=retry_run.id,
-        metadata={"original_run_id": str(original.id), "cases": len(failed_case_ids)},
+        metadata={"original_run_id": str(original.id), "cases": len(attempts)},
     )
     await session.commit()
     await session.refresh(retry_run)
 
     _spawn_run_task(
         run_id=retry_run.id,
-        case_ids=failed_case_ids,
+        attempts=attempts,
         session=session,
         settings=settings,
         step_timeout_seconds=15,

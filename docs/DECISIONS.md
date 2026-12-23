@@ -82,3 +82,6 @@ This document records significant technical decisions, alternatives considered, 
   - Concurrent Playwright browsers run sequentially per run on a single host to stay memory-safe on Windows 11 laptops.
   - Cancellation is cooperative (checked between test cases and web steps).
 
+## ADR-012: Sequential Playwright browser profiles
+
+Use one run with independent results per case and engine. Preserve single execution for manual and API cases, the shared resource limits and the existing JSON result schema. Validate availability before scheduling and preserve engine identity on retry. Use viewport dimensions for consistent responsive checks across all three engines. Physical device emulation is outside this decision.

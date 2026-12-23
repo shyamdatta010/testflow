@@ -62,7 +62,7 @@ flowchart LR
         API
         DB[("PostgreSQL 16/17")]
         Artifacts[("Artifact Volume (UUID files)")]
-        Chromium["Playwright Headless Chromium"]
+        Chromium["Playwright browser engines"]
     end
 
     API -->|"SQLAlchemy 2 Async"| DB
@@ -162,7 +162,7 @@ Each module under `backend/app/` has one crisp responsibility and exposes clear 
 | `app/services/ai_service.py` | `AIGenerationService` | Prompt guard, invokes `AITestGenerator`, logs `ai_generation_jobs`, saves user-accepted drafts | `FR-033`–`FR-037`, `FR-015` |
 | `app/services/analytics_service.py` | `AnalyticsService` | Live KPI & trend/severity SQL queries, dispatches `ReportExporterFactory` | `FR-038`–`FR-041`, `NFR-009` |
 | `app/services/audit_service.py` | `AuditService` | Append-only audit events (`audit_logs`) for sensitive actions | `FR-042` |
-| `app/executors/` | `base.py`, `url_guard.py`, `api_executor.py`, `web_executor.py` | `TestExecutor` protocol, SSRF guard, `httpx` runner, `Playwright` Chromium isolated-context runner | `FR-019`–`FR-022`, `NFR-004` |
+| `app/executors/` | `base.py`, `url_guard.py`, `api_executor.py`, `web_executor.py` | `TestExecutor` protocol, SSRF guard, `httpx` runner, `Playwright` isolated-context runner | `FR-019`–`FR-022`, `NFR-004` |
 | `app/ai/` | `provider.py`, `gemini_adapter.py`, `prompts.py` | `AITestGenerator` protocol, `google-genai` SDK adapter (`client.interactions.create` + JSON schema) | `FR-033`–`FR-034`, `FR-037` |
 | `app/reports/` | `base.py`, `json_exporter.py`, `csv_exporter.py`, `html_exporter.py`, `factory.py` | Exporter strategy classes + factory for run report download | `FR-040`, `FR-041` |
 | `app/api/v1/` | `router.py`, `deps.py`, `endpoints/*.py` | Thin FastAPI route handlers injecting services & RBAC guards | `FR-004`, `NFR-003` |
@@ -506,7 +506,7 @@ sequenceDiagram
                 Svc->>DB: INSERT test_result (status=error)
             else URL allowed
                 Svc->>Exec: execute(test_case, base_url, guard)
-                Exec->>SUT: HTTP request or Chromium actions
+                Exec->>SUT: HTTP request or Playwright actions
                 SUT-->>Exec: Response / DOM state / Console logs
                 opt Failure screenshot or API log
                     Exec->>Store: Save UUID-named file
@@ -580,7 +580,7 @@ flowchart TD
     Guard -->|"Blocked"| SaveErr["Record result (status = error) with reason"] --> NextCase
     Guard -->|"Allowed"| TypeSwitch{"Test case type?"}
     TypeSwitch -->|"api"| RunApi["ApiTestExecutor: HTTPX request & assertions"]
-    TypeSwitch -->|"web"| RunWeb["PlaywrightWebExecutor: Isolated Chromium steps"]
+    TypeSwitch -->|"web"| RunWeb["PlaywrightWebExecutor: Isolated browser steps"]
     RunApi --> SaveApiLog["Save sanitized API log artifact"] --> SaveApiRes["Record API result"] --> NextCase
     RunWeb --> PassedCheck{"All assertions passed?"}
     PassedCheck -->|"Yes"| SavePass["Record result (status = passed)"] --> NextCase
@@ -646,7 +646,7 @@ flowchart TB
     GitHub -.->|"Source & CI checks"| Host
 ```
 
-**Windows 11 Local Dev Note:** When running backend outside Docker on Windows 11, Python 3.12's default `WindowsProactorEventLoopPolicy` must remain intact so Playwright can spawn Chromium subprocesses cleanly.
+**Windows 11 Local Dev Note:** When running backend outside Docker on Windows 11, Python 3.12's default `WindowsProactorEventLoopPolicy` must remain intact so Playwright can spawn Playwright subprocesses cleanly.
 
 ---
 
@@ -866,12 +866,21 @@ stateDiagram-v2
 
 ## 17. Execution Engine Architecture & Known Limitations *(Phase 5–6 Implemented)*
 
-- **Components (`backend/app/executors/`):** `base.py` (`TestExecutor` Strategy interface + allowlists), `url_guard.py` (SSRF protection), `api_executor.py` (`httpx` async declarative runner + redacted logs), `web_executor.py` (Playwright headless Chromium isolated `BrowserContext` + PNG failure screenshots + console capture), `runner.py` (async background orchestrator, cooperative cancellation, resource caps).
+- **Components (`backend/app/executors/`):** `base.py` (`TestExecutor` Strategy interface + allowlists), `url_guard.py` (SSRF protection), `api_executor.py` (`httpx` async declarative runner + redacted logs), `web_executor.py` (Playwright isolated `BrowserContext` + PNG failure screenshots + console capture), `runner.py` (async background orchestrator, cooperative cancellation, resource caps).
 - **No Arbitrary Code Execution:** Only predefined, allowlisted actions (`ALLOWED_WEB_ACTIONS`, `ALLOWED_HTTP_METHODS`) execute; any unknown action (e.g., `exec_shell`) is rejected immediately as `status = error`.
-- **Resource Limits:** Max `50` cases per batch, `2 MiB` max artifact size, `step_timeout_seconds` ≤ `30 s`, `run_timeout_seconds` ≤ `120 s`, isolated `BrowserContext` closed in `finally`.
+- **Resource Limits:** Max `50` attempts after browser expansion, `2 MiB` max artifact size, `step_timeout_seconds` ≤ `30 s`, `run_timeout_seconds` ≤ `120 s`, isolated `BrowserContext` closed in `finally`.
 - **Controlled Demo Target (`backend/demo_target/app.py`):** Dedicated FastAPI sample app (`/health`, `/login`, `/api/items`, `/api/fail`, `/api/slow`) owned by TestFlow for deterministic testing and viva demos.
 - **Known Limitations:**
   1. In-process `asyncio.create_task` + in-memory cancellation map do not survive a server restart mid-run.
   2. Single-host sequential execution per run protects RAM on student laptops (no horizontal scaling yet).
   3. Cooperative cancellation aborts at step/case boundaries rather than killing blocked C-level syscalls immediately.
   4. On Windows 11, Python 3.12 must keep its default `ProactorEventLoop` for Playwright subprocesses.
+
+## 18. Cross-browser execution
+
+The web builder and suite runner share a browser profile schema. Each profile specifies a unique engine, headless mode and CSS viewport in pixels. Chromium defaults to 1280 x 720. A mobile preset sets 390 x 844. This tests responsive layouts without changing touch, user agent or device scale.
+
+1. After project write authorization, the browser service expands each web case across the selected profiles. Manual and API cases stay single. Before creating a run it checks the expanded limit and the selected Playwright executable paths. A missing installation rejects the entire request.
+2. The in-process runner executes sequentially within a shared timeout budget. A fresh engine and context handle each attempt using the same 13 actions, guarded requests, origin validation, blocked service workers, disabled downloads and cancellation checks. A launch error stays on that engine.
+3. Each attempt owns a TestResult with its own duration, status, step timeline and artifact IDs. The existing JSON actual_output stores browser, profile and observed viewport when available. Retry reads failed profiles individually. No schema migration is needed. PNGs above 2 MiB are recaptured as a bounded clip to avoid corrupting evidence.
+4. Per-case comparisons group by case ID within a run. Analytics projects the browser field from filtered result rows. Reports compute the browser summary from the same snapshot as the detail rows. Historical rows without engine metadata remain unclassified.

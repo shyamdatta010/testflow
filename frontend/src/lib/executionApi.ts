@@ -61,8 +61,8 @@ async function call<T>(path: string, token: string, init: RequestInit = {}): Pro
   if (!res.ok) {
     let msg = `Request failed (${res.status}).`;
     try {
-      const body = (await res.json()) as { error?: { message?: string } };
-      msg = body.error?.message ?? msg;
+      const body = (await res.json()) as { error?: { message?: string }; detail?: string };
+      msg = body.error?.message ?? (typeof body.detail === "string" ? body.detail : msg);
     } catch {
       // Keep default message
     }
@@ -87,7 +87,7 @@ export const executionApi = {
       environment_url?: string;
       step_timeout_seconds: number;
       run_timeout_seconds: number;
-      headless: boolean;
+      browsers: import("./webAutomationApi").BrowserProfile[];
     },
   ) =>
     call<ApiTestRun>(`/projects/${projectId}/runs`, token, {

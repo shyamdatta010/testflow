@@ -25,7 +25,7 @@
    .\scripts\install.ps1 -InstallPlaywright -SeedSqliteDemo
    ```
    - Safely copies `.env.example` → `.env` with a newly generated 48-byte `SECRET_KEY` (never printed).
-   - Runs `uv sync` in `backend/` and installs Playwright Chromium (for live Web Automation).
+   - Runs `uv sync` in `backend/` and installs Chromium, Firefox and WebKit (for live Web Automation).
    - Runs `alembic upgrade head` on `backend/storage/testflow_demo.db` and seeds `[DEMO]` data via `backend/scripts/seed_demo.py`.
    - Builds the production SPA bundle into `frontend/dist/`.
 
@@ -70,7 +70,7 @@
 
 3. **What runs automatically:**
    - `db`: PostgreSQL 16 (`127.0.0.1:5432` only in prod override) with `pg_isready` health check.
-   - `backend`: Non-root `testflow` user, Python 3.12 + Chromium, `docker-entrypoint.sh` executes `alembic upgrade head` automatically, starts Uvicorn with `--workers 1`, JSON logging, and `/docs` disabled in `production`.
+   - `backend`: Non-root `testflow` user, Python 3.12 + Playwright browsers, `docker-entrypoint.sh` executes `alembic upgrade head` automatically, starts Uvicorn with `--workers 1`, JSON logging, and `/docs` disabled in `production`.
    - `frontend`: Multi-stage Nginx 1.27 serving gzipped static `dist/` with immutable asset caching, OWASP headers, `6m` upload cap, `/healthz` probe, and `/api/` reverse proxy to `backend:8000`.
 
 4. **Verify status & logs:**
@@ -184,9 +184,24 @@ Pass `-Yes` only in automated scripts; interactively, type `RESTORE` to confirm.
 | `RuntimeError: SECRET_KEY must be a strong 32+ char secret in production.` | Using placeholder/short `SECRET_KEY` with `APP_ENV=production` | Generate key via `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `/api/v1/health/ready` returns `503` | PostgreSQL stopped or wrong `DATABASE_URL` | Start DB (`docker compose up -d db`) or switch to SQLite demo (`start-demo.ps1`) |
 | `429 Too Many Requests` on login/register/API execute | Hit sliding-window rate limiter (`30/60s` auth, `60/60s` API, `10/60s` AI) | Wait for `Retry-After` header duration |
-| Playwright browser fails to launch | Chromium binary not installed | Run `cd backend; uv run playwright install chromium` |
+| Playwright browser fails to launch | Missing browser binary, runtime dependency or display | See [Playwright engines](#playwright-engines) |
 | `403` when targeting `http://127.0.0.1:8001` | `ALLOW_LOCAL_TARGETS=false` | Set `ALLOW_LOCAL_TARGETS=true` strictly in local demo `.env` |
 | Port `5173`, `8000`, or `8001` already in use | Previous dev/demo server still running | Close the existing PowerShell window or inspect via `Get-NetTCPConnection -LocalPort 8000` |
 | Frontend cannot reach backend API in `vite preview` | `VITE_API_BASE_URL` points to wrong host | Rebuild with `VITE_API_BASE_URL=/api/v1` (uses `vite.config.ts` `preview.proxy`) |
 | Reset demo data cleanly | Need fresh `[DEMO]` records | Stop backend, delete `backend/storage/testflow_demo.db`, re-run `.\scripts\start-demo.ps1` |
 
+## Playwright engines
+
+From the repository root in PowerShell run
+
+```powershell
+Set-Location backend
+uv sync --dev
+uv run playwright install chromium firefox webkit
+```
+
+Use the backend service account and the same PLAYWRIGHT_BROWSERS_PATH for installation and runtime. Reinstall after upgrading Playwright. Use the full Chromium installation including the regular executable. The Windows installer with -InstallPlaywright, Docker backend with INSTALL_PLAYWRIGHT=true and Linux CI install all three. On Linux use `uv run playwright install --with-deps chromium firefox webkit` with permission to install system dependencies. Use headless mode on servers without a graphical display.
+
+Check GET /api/v1/web-automation/actions or the web browser selector. Availability checks for the expected executable file. Actual launch also requires OS libraries and a compatible host. A missing selected engine returns 503 before queueing. Run `uv run playwright install firefox` or the corresponding engine command and refresh. A failure on launch records an error. TestFlow never substitutes another engine.
+
+Use only authorized targets. The automated test fixture starts its own loopback demo with local targets enabled just for the tests. Keep production target validation enabled.

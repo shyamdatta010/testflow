@@ -4,6 +4,10 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-23 - Cross-browser execution (T-125)
+
+Added per-engine launch settings and viewport configuration, bounded suite expansion, browser-specific retry and evidence, compatibility and duration comparisons and filtered reporting. All three engines passed controlled desktop and mobile demo checks. Backend 57 passed with 89% coverage, frontend 24 passed. Lint, formatting, type checks and production build passed. See the test report for scope and limitations.
+
 ## 2026-12-23 — Gemini AI Test Case Generator Audit & Upgrade (`v1.5.0`)
 - Verified installed **`google-genai 3.12.0`** (`>= 3.8.0`), stable Interactions API (`v1`, `store=False`), and `TextResponseFormat` docstring constraint (replaced raw Pydantic schema with flat `_build_provider_json_schema()` to prevent nested `maxItems` `400 INVALID_ARGUMENT` errors while keeping strict backend `AIGeneratedBatch` Pydantic validation).
 - Audited `gemini-4-hydrogen` (valid/active, not deprecated) vs officially recommended default **`gemini-helium`**; updated default `GEMINI_MODEL` in `config.py`, `.env.example`, and `.env.production.example` to `gemini-helium` while keeping it 100% env-configurable.

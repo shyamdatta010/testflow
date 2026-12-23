@@ -1,4 +1,4 @@
-"""Web Automation endpoints: action catalog, step validation, and Chromium runs."""
+"""Web Automation endpoints: action catalog, step validation, and browser runs."""
 
 from __future__ import annotations
 
@@ -20,10 +20,10 @@ from app.api.deps import (
 from app.api.v1.endpoints.runs import _spawn_run_task
 from app.executors.url_guard import URLGuard
 from app.executors.web_actions import (
-    SUPPORTED_BROWSER_CATALOG,
     serialize_action_catalog,
     validate_web_steps,
 )
+from app.executors.web_executor import browser_catalog
 from app.models.execution import TestRun
 from app.models.testing import TestCase
 from app.models.user import User
@@ -36,6 +36,7 @@ from app.schemas.web_automation import (
     WebValidateResponse,
     WebValidationIssue,
 )
+from app.services.browser_service import Attempt, check_attempts
 from app.services.project_service import ProjectService
 
 router = APIRouter(tags=["Web Automation"])
@@ -47,7 +48,7 @@ async def get_web_action_catalog() -> WebActionCatalogRead:
     return WebActionCatalogRead.model_validate(
         {
             "actions": serialize_action_catalog(),
-            "browsers": list(SUPPORTED_BROWSER_CATALOG),
+            "browsers": await browser_catalog(),
         }
     )
 
@@ -127,6 +128,8 @@ async def execute_web_automation_case(
             detail=f"Step validation failed: {issues[0]['message']}",
         )
 
+    attempts: list[Attempt] = [(test_case.id, p) for p in payload.profiles()]
+    await check_attempts(attempts)
     run = TestRun(
         project_id=project.id,
         suite_id=test_case.suite_id,
@@ -134,7 +137,7 @@ async def execute_web_automation_case(
         trigger_type="web_builder",
         environment_url=project.base_url,
         status="queued",
-        total_count=1,
+        total_count=len(attempts),
         triggered_by=current_user.id,
     )
     session.add(run)
@@ -148,8 +151,7 @@ async def execute_web_automation_case(
         metadata={
             "project_id": str(project.id),
             "test_case_code": test_case.code,
-            "browser": payload.browser,
-            "headless": payload.headless,
+            "browsers": [p.model_dump() for p in payload.profiles()],
         },
     )
     await session.commit()
@@ -157,12 +159,11 @@ async def execute_web_automation_case(
 
     _spawn_run_task(
         run_id=run.id,
-        case_ids=[test_case.id],
+        attempts=attempts,
         session=session,
         settings=settings,
         step_timeout_seconds=payload.step_timeout_seconds,
         run_timeout_seconds=payload.run_timeout_seconds,
         headless=payload.headless,
-        browser=payload.browser,
     )
     return TestRunRead.model_validate(run)

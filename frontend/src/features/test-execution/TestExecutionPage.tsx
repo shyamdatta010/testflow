@@ -1,3 +1,7 @@
+import { defaultProfiles, validProfiles } from "../../lib/webAutomationApi";
+import { BrowserComparison } from "../web-automation/BrowserComparison";
+import { BrowserSettings } from "../web-automation/BrowserSettings";
+import { webAutomationApi, type BrowserOption } from "../../lib/webAutomationApi";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -95,6 +99,15 @@ export function TestExecutionPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [runName, setRunName] = useState("Automated Regression Run");
+  const [profiles, setProfiles] = useState(defaultProfiles);
+  const [engines, setEngines] = useState<BrowserOption[]>([]);
+  useEffect(() => {
+    if (accessToken)
+      void webAutomationApi
+        .getActionCatalog(accessToken)
+        .then((c) => setEngines(c.browsers ?? []))
+        .catch(() => setEngines([]));
+  }, [accessToken]);
   const [suiteId, setSuiteId] = useState("");
   const [stepTimeout, setStepTimeout] = useState("15");
   const [runTimeout, setRunTimeout] = useState("90");
@@ -195,7 +208,7 @@ export function TestExecutionPage() {
         suite_id: suiteId || null,
         step_timeout_seconds: Math.min(30, Math.max(1, Number(stepTimeout) || 15)),
         run_timeout_seconds: Math.min(120, Math.max(5, Number(runTimeout) || 90)),
-        headless: true,
+        browsers: profiles,
       });
       notify({
         tone: "info",
@@ -606,13 +619,16 @@ export function TestExecutionPage() {
             <div className="flex items-end lg:col-span-2">
               <Button
                 variant="primary"
-                disabled={!projectId || isViewer}
+                disabled={!projectId || isViewer || !validProfiles(profiles)}
                 className="w-full"
                 leftIcon={<Play className="h-3.5 w-3.5" />}
                 onClick={() => void handleTrigger()}
               >
                 {isViewer ? "Read-Only" : "Run Now"}
               </Button>
+            </div>
+            <div className="lg:col-span-12">
+              <BrowserSettings profiles={profiles} options={engines} onChange={setProfiles} />
             </div>
           </Card>
 
@@ -725,6 +741,7 @@ export function TestExecutionPage() {
         className="max-w-3xl"
       >
         <div className="max-h-96 space-y-2 overflow-y-auto">
+          <BrowserComparison results={results} />
           {results.length === 0 ? (
             <p className="py-4 text-center text-xs text-text-muted">No result records yet.</p>
           ) : (
@@ -738,6 +755,9 @@ export function TestExecutionPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Badge tone={outcomeTone(res.status)}>{res.status}</Badge>
+                      {typeof res.actual_output?.browser === "string" && (
+                        <Badge tone="info">{res.actual_output.browser}</Badge>
+                      )}
                       {isManualPending && <Badge tone="warn">Awaiting Manual</Badge>}
                       <span className="font-mono text-[11px] text-text-muted">
                         {res.test_case_code}

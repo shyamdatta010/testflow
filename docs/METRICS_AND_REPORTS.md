@@ -60,3 +60,6 @@ Standalone **Requirements Traceability Matrix (RTM)** exports are available via:
 - **PDF Engine:** Pure-Python **ReportLab** (`A4` / `landscape(A4)`, XML-escaped `Paragraph` cells, styled tables).
 - **CSV Security:** Neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r` prefixed with `'`).
 
+## Browser compatibility
+
+Each labeled browser attempt contributes once to its engine. Pass percentage divides passes by passes + failures + errors and is null if none completed. Mean duration includes all labeled attempts, including skips. Compare identical case sets and dimensions for meaningful timings. Durations include engine startup and are not page load benchmarks. Use the run comparison for individual cases. Analytics covers filtered history. The report comparison uses its latest 500 detail records and PDF detail lists up to 80. Existing report snapshots remain unchanged.

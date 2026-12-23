@@ -139,9 +139,9 @@ List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:
 ### 2.5c Web Automation Module — Low-Code Playwright *(Implemented)*
 | Method | Path | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/web-automation/actions` | Public / Auth | Return the validated low-code action catalog (`goto`, `click`, `fill`, `select`, `check`, `uncheck`, `press`, `wait_for`, `assert_text`, `assert_title`, `assert_visible`, `assert_url`, `screenshot`) and supported browser engines (`chromium` active; `firefox` & `webkit` planned). |
+| `GET` | `/web-automation/actions` | Public / Auth | Return the validated low-code action catalog (`goto`, `click`, `fill`, `select`, `check`, `uncheck`, `press`, `wait_for`, `assert_text`, `assert_title`, `assert_visible`, `assert_url`, `screenshot`) and supported browser engines (`chromium`, `firefox`, `webkit`) with executable availability and installation notes. |
 | `POST` | `/projects/{project_id}/web-automation/validate` | Member | Validate ordered web steps against the action allowlist, required fields, `timeout_ms` bounds (`500–30000 ms`), `URLGuard`, and authorized project origin. |
-| `POST` | `/projects/{project_id}/web-automation/execute` | Member | Validate and queue an isolated Playwright Chromium run (`202 Accepted`) for a saved `type="web"` test case, producing step-by-step telemetry, per-step duration, PNG screenshots (explicit & on failure), and console logs. |
+| `POST` | `/projects/{project_id}/web-automation/execute` | Member | Validate and queue an isolated Playwright run (`202 Accepted`) for a saved `type="web"` test case, producing step-by-step telemetry, per-step duration, PNG screenshots (explicit & on failure), and console logs. |
 
 ### 2.6 Defects *(Implemented)*
 | Method | Path | Auth | Description |
@@ -211,3 +211,20 @@ List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:
 | `DELETE` | `/manual-evidence/{evidence_id}` | Member | Delete manual evidence record and underlying file safely. |
 | `POST` | `/manual-sessions/{session_id}/steps/{step_id}/create-defect` | Member | Create a linked defect directly from a `failed` or `blocked` manual step, auto-copying step evidence to `defect_attachments`. |
 
+## Cross-browser run options
+
+POST /api/v1/projects/{project_id}/runs accepts the following example with a real suite UUID substituted. POST /api/v1/projects/{project_id}/web-automation/execute accepts the same browsers array with test_case_id and optional run_name instead of suite_id and name.
+
+```json
+{
+  "name": "Checkout comparison",
+  "suite_id": "11111111-1111-4111-8111-111111111111",
+  "browsers": [
+    {"browser":"chromium","width":1280,"height":720,"headless":true},
+    {"browser":"firefox","width":1280,"height":720,"headless":true},
+    {"browser":"webkit","width":1280,"height":720,"headless":true}
+  ]
+}
+```
+
+Alternatively send a single browser string, e.g. `"browser":"firefox"`. Omission defaults to Chromium. Width and height are integers from 240 through 2560. Per-profile headless overrides the request default (true). Unknown or duplicate engines, empty arrays, conflicting selections and over 50 expanded attempts return 422. Missing requested binaries return 503. GET /runs/{run_id}/results exposes actual_output.browser, actual_output.profile and the measured actual_output.viewport when available. GET /analytics/summary and generated report snapshots include browser_comparison.

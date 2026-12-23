@@ -103,9 +103,39 @@ def export_report_csv(snapshot: dict[str, Any]) -> bytes:
         writer.writerow([_csv_safe(item.get("severity")), item.get("count", 0)])
     writer.writerow([])
 
+    if snapshot.get("browser_comparison"):
+        writer.writerow(["Browser comparison"])
+        writer.writerow(
+            ["Browser", "Passed", "Failed", "Errors", "Skipped", "Pass %", "Mean duration (ms)"]
+        )
+        for b in snapshot["browser_comparison"]:
+            writer.writerow(
+                [
+                    _csv_safe(b[k])
+                    for k in (
+                        "browser",
+                        "passed",
+                        "failed",
+                        "error",
+                        "skipped",
+                        "pass_pct",
+                        "avg_duration_ms",
+                    )
+                ]
+            )
+        writer.writerow([])
     writer.writerow(["Detailed Test Results"])
     writer.writerow(
-        ["Run", "Case Code", "Case Title", "Category", "Status", "Duration (ms)", "Error"]
+        [
+            "Run",
+            "Case Code",
+            "Case Title",
+            "Category",
+            "Browser",
+            "Status",
+            "Duration (ms)",
+            "Error",
+        ]
     )
     for res in snapshot.get("results", []):
         writer.writerow(
@@ -114,6 +144,7 @@ def export_report_csv(snapshot: dict[str, Any]) -> bytes:
                 _csv_safe(res.get("test_case_code")),
                 _csv_safe(res.get("test_case_title")),
                 _csv_safe(res.get("category")),
+                _csv_safe(res.get("browser")),
                 _csv_safe(res.get("status")),
                 res.get("duration_ms", 0),
                 _csv_safe(res.get("error_message") or ""),
@@ -122,12 +153,13 @@ def export_report_csv(snapshot: dict[str, Any]) -> bytes:
     writer.writerow([])
 
     writer.writerow(["Failed / Errored Test Cases"])
-    writer.writerow(["Case Code", "Case Title", "Status", "Error Message"])
+    writer.writerow(["Case Code", "Case Title", "Browser", "Status", "Error Message"])
     for res in snapshot.get("failed_results", []):
         writer.writerow(
             [
                 _csv_safe(res.get("test_case_code")),
                 _csv_safe(res.get("test_case_title")),
+                _csv_safe(res.get("browser")),
                 _csv_safe(res.get("status")),
                 _csv_safe(res.get("error_message") or ""),
             ]
@@ -276,6 +308,20 @@ def export_report_pdf(snapshot: dict[str, Any]) -> bytes:
         story.append(rtm_tbl)
 
     # Defect Summary
+    if snapshot.get("browser_comparison"):
+        story.append(Paragraph("Browser comparison", h2_style))
+        for b in snapshot["browser_comparison"]:
+            pct = str(b["pass_pct"]) + "%" if b["pass_pct"] is not None else "N/A"
+            story.append(
+                Paragraph(
+                    _pdf_text(
+                        f"{b['browser']} - {b['passed']} passed, {b['failed']} failed, "
+                        f"{b['error']} errors, {b['skipped']} skipped | Pass {pct} "
+                        f"| Mean {b['avg_duration_ms']} ms"
+                    ),
+                    small_style,
+                )
+            )
     story.append(Paragraph("2. Defect Summary", h2_style))
     sev_rows = [["Severity", "Count"]]
     for item in snapshot.get("defects_by_severity", []):
@@ -308,7 +354,9 @@ def export_report_pdf(snapshot: dict[str, Any]) -> bytes:
                 [
                     Paragraph(_pdf_text(r.get("test_case_code", "—"), 40), cell_style),
                     Paragraph(_pdf_text(r.get("test_case_title", "—"), 80), cell_style),
-                    Paragraph(_pdf_text(r.get("status", ""), 20), cell_style),
+                    Paragraph(
+                        _pdf_text(f"{r.get('browser') or ''} {r.get('status', '')}", 30), cell_style
+                    ),
                     Paragraph(_pdf_text(r.get("error_message") or "—", 180), cell_style),
                 ]
             )
@@ -342,7 +390,9 @@ def export_report_pdf(snapshot: dict[str, Any]) -> bytes:
                     Paragraph(_pdf_text(r.get("test_case_code", "—"), 40), cell_style),
                     Paragraph(_pdf_text(r.get("test_case_title", "—"), 70), cell_style),
                     Paragraph(_pdf_text(r.get("category", "—"), 30), cell_style),
-                    Paragraph(_pdf_text(r.get("status", ""), 20), cell_style),
+                    Paragraph(
+                        _pdf_text(f"{r.get('browser') or ''} {r.get('status', '')}", 30), cell_style
+                    ),
                     Paragraph(_pdf_text(f"{r.get('duration_ms', 0)} ms", 24), cell_style),
                 ]
             )

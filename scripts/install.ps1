@@ -39,8 +39,8 @@ Push-Location (Join-Path $Root "backend")
 if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
 
 if ($InstallPlaywright) {
-    Write-Host "Installing Playwright Chromium browser..." -ForegroundColor Cyan
-    & uv run playwright install chromium
+    Write-Host "Installing Playwright browsers..." -ForegroundColor Cyan
+    & uv run playwright install chromium firefox webkit
     if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
 }
 

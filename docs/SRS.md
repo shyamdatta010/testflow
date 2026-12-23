@@ -106,7 +106,7 @@ TestFlow covers the end-to-end QA workflow for small-to-medium software projects
 | User authentication, RBAC, and project membership management | Enterprise SSO/OAuth, LDAP/SAML federation |
 | Project, test suite, and test case CRUD (Web, API, Manual) | Native mobile app automation (iOS/Android Appium) |
 | Automated REST API testing (`httpx`) with assertions and logs | Distributed load/stress/chaos testing clusters |
-| Automated browser testing (`Playwright` Chromium) with failure screenshots | Cross-browser device-farm grids (BrowserStack-style SaaS) |
+| Automated browser testing (`Playwright` Chromium, Firefox and WebKit) with failure screenshots | Cross-browser device-farm grids (BrowserStack-style SaaS) |
 | Defect lifecycle tracking linked to failed test results | Two-way commercial integrations (Jira, Azure DevOps, Slack bots) |
 | AI-assisted test case drafting via Gemini API with human review | Autonomous AI self-healing test execution without human approval |
 | Live PostgreSQL-backed QA dashboard KPIs and run report exports | Multi-tenant SaaS billing, subscriptions, and 99.99% HA clustering |
@@ -204,7 +204,7 @@ TestFlow replaces scattered workflows with one modular, PostgreSQL-backed platfo
 | :--- | :--- | :---: | :--- |
 | `FR-018` | The system shall allow `Tester` and higher roles to trigger an asynchronous test run for a single test case, a test suite, or a selected list of cases, immediately persisting status `queued` and returning `202 Accepted` with the run ID. | **M** | Runs |
 | `FR-019` | The system shall execute `api` test cases asynchronously via an `ApiTestExecutor` (`httpx`), evaluating all configured assertions and recording pass/fail/error status, duration in milliseconds, and sanitized request/response details. | **M** | Executor |
-| `FR-020` | The system shall execute `web` test cases asynchronously via a `PlaywrightWebExecutor` (headless Chromium) using an isolated `BrowserContext` per test case, executing ordered steps deterministically. | **M** | Executor |
+| `FR-020` | The system shall execute `web` test cases asynchronously via a `PlaywrightWebExecutor` (Chromium by default, Firefox and WebKit selectable) using an isolated `BrowserContext` per case and engine, executing ordered steps deterministically. | **M** | Executor |
 | `FR-021` | The system shall capture execution evidence as linked `artifacts`, including API response logs, browser console errors, and PNG screenshots upon `web` test failures. | **M** | Artifacts |
 | `FR-022` | The system shall validate every target URL via `url_guard` prior to execution, allowing only `http`/`https` schemes, enforcing configured timeouts and host rules, and blocking loopback/private network addresses unless `ALLOW_LOCAL_TARGETS=true`. | **M** | Security / Executor |
 | `FR-023` | The system shall display historical test runs with summary counts (`total`, `passed`, `failed`, `skipped`), duration, live polling status updates, and per-test result details. | **M** | Runs |
@@ -350,7 +350,7 @@ Permissions are checked server-side on every API request using both global role 
 | **Python / Package Manager** | Python 3.12+, `uv` | Ready (`3.12.10` / `0.12.10`) |
 | **Frontend Stack** | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, React Hook Form + Zod, Lucide React, Recharts | Installed in Phase 2 |
 | **Backend Stack** | FastAPI, Uvicorn, Pydantic v2, `pydantic-settings`, SQLAlchemy 2 (async), `asyncpg`, Alembic, `argon2-cffi`, `httpx`, `google-genai` | Installed in Phase 2 |
-| **Testing Stack** | Pytest, `pytest-asyncio`, Vitest, React Testing Library, Playwright (Chromium) | Installed in Phase 2+ |
+| **Testing Stack** | Pytest, `pytest-asyncio`, Vitest, React Testing Library, Playwright (Chromium, Firefox, WebKit) | Installed in Phase 2+ |
 | **Database** | PostgreSQL 16 or 17 | **Pending** (Docker Desktop recommended or native installer) |
 | **Version Control** | Git for Windows & GitHub | **Pending** (`git` not found) |
 | **Containerization** | Docker Desktop with WSL 2 backend | **Pending** (`docker` not found) |
@@ -387,7 +387,7 @@ Permissions are checked server-side on every API request using both global role 
 
 ### 11.2 External Dependencies
 - **PostgreSQL** availability for persistence, migrations, and analytics aggregations.
-- **Playwright Chromium binary** download (~150 MB) for automated browser execution.
+- **Playwright browser binaries** for selected engines for automated browser execution.
 - **Google Gemini API (`google-genai` SDK)** network access and free-tier rate limits for live AI test drafting.
 - **GitHub** remote repository availability for version control and GitHub Actions CI.
 
@@ -512,11 +512,11 @@ flowchart LR
 #### `UC-05`: Execute Automated Web Test Run
 - **Primary Actor:** `Tester`, `QA Lead` | **Secondary Actor:** Target Web App (`SUT`)
 - **Linked Requirements:** `FR-018`, `FR-020`, `FR-021`, `FR-022`, `FR-023`, `FR-025`, `NFR-004`
-- **Preconditions:** Playwright Chromium binary is installed; project has `web` test case with ordered `test_steps`.
+- **Preconditions:** Each selected Playwright engine is installed; project has `web` test case with ordered `test_steps`.
 - **Trigger:** Actor triggers execution of a `web` test case or suite.
 - **Main Flow:**
   1. Backend queues run and returns `202 Accepted`.
-  2. `PlaywrightWebExecutor` launches an isolated Chromium `BrowserContext` per test case.
+  2. `PlaywrightWebExecutor` launches an isolated `BrowserContext` per test case and selected browser.
   3. Executor validates navigation URLs via `url_guard` and executes ordered actions/assertions sequentially.
   4. On failure, executor captures a full-page/viewport PNG screenshot and browser console error logs as UUID-named `artifacts`.
   5. Context is closed reliably in a `finally` block; result and totals are saved.

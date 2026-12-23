@@ -163,27 +163,6 @@ WEB_ACTION_CATALOG: tuple[WebActionSpec, ...] = (
 
 _ACTION_MAP: dict[str, WebActionSpec] = {spec.id: spec for spec in WEB_ACTION_CATALOG}
 
-SUPPORTED_BROWSER_CATALOG: tuple[dict[str, Any], ...] = (
-    {
-        "id": "chromium",
-        "label": "Chromium",
-        "available": True,
-        "note": "Default isolated engine (headless or headed).",
-    },
-    {
-        "id": "firefox",
-        "label": "Firefox",
-        "available": False,
-        "note": "Planned after core Chromium stabilization.",
-    },
-    {
-        "id": "webkit",
-        "label": "WebKit",
-        "available": False,
-        "note": "Planned after core Chromium stabilization.",
-    },
-)
-
 
 def serialize_action_catalog() -> list[dict[str, Any]]:
     return [asdict(spec) for spec in WEB_ACTION_CATALOG]

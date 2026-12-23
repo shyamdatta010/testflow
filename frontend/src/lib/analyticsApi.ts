@@ -54,6 +54,15 @@ export interface RecentExecutionResult {
 }
 
 export interface AnalyticsSummaryDTO {
+  browser_comparison?: {
+    browser: string;
+    passed: number;
+    failed: number;
+    error: number;
+    skipped: number;
+    pass_pct: number | null;
+    avg_duration_ms: number;
+  }[];
   generated_at: string;
   total_projects: number;
   total_test_cases: number;

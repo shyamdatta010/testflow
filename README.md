@@ -29,7 +29,7 @@ TestFlow unifies software project management, test case authoring, automated Pla
 - **Projects, Test Suites & Test Cases:** CRUD, archiving, member assignment, statistics, unique `{KEY}-TC-{NNN}` codes, duplication, search/filter/sort/pagination, and formula-safe CSV import/export.
 - **Automated Testing Engine:** Background execution (`202 Accepted`), cooperative cancellation, retry failed tests, timeouts, execution logs, PNG failure screenshots, and strict allowlists (zero arbitrary shell/Python execution).
 - **Postman-Inspired API Testing:** `GET`/`POST`/`PUT`/`PATCH`/`DELETE`, query params, headers, Bearer/API-Key auth (stripped before persisting), `1 MiB` response cap, SSRF `URLGuard`, 5 assertions (`status_code`, `response_time_ms`, `json_key`, `body_contains`, `content_type`), collections, sanitized history, and one-click save-as-test-case.
-- **Low-Code Web Automation (Playwright Chromium):** 13 validated actions (`goto`, `click`, `fill`, `select`, `check`, `uncheck`, `press`, `wait_for`, `assert_text`, `assert_title`, `assert_visible`, `assert_url`, `screenshot`) in isolated contexts with per-step timeouts and live screenshot timelines.
+- **Low-Code Web Automation (Playwright Chromium, Firefox and WebKit):** 13 validated actions (`goto`, `click`, `fill`, `select`, `check`, `uncheck`, `press`, `wait_for`, `assert_text`, `assert_title`, `assert_visible`, `assert_url`, `screenshot`) in isolated contexts with per-step timeouts and live screenshot timelines. In Web Automation or Test Execution, select one or more engines and set each viewport and launch mode. Chromium is the default. Compare outcomes and durations in run details, analytics and PDF/CSV reports. See [browser setup](docs/DEPLOYMENT.md#playwright-engines).
 - **Defect Tracking:** Unique `{KEY}-BUG-{NNN}` IDs, 7-state lifecycle (`New → Open → In Progress → Resolved → Retest → Closed`, plus `Reopened`), Table & 7-column Kanban views, comments, activity history, PNG/JPEG/WebP screenshot uploads (magic-byte validated, `5 MiB` cap), and two-step user-confirmed auto-draft from failed runs.
 - **AI Test Case Generator (Optional Gemini API):** Uses `google-genai` Interactions API (`gemini-4-hydrogen`, `store=False`), Equivalence Partitioning & Boundary Value Analysis, JSON Schema output validation, prompt-injection delimiters, human review before saving strictly as `manual` `draft`, and graceful offline fallback when `GEMINI_API_KEY` is unset.
 - **Reports, Analytics & Activity Logs:** Live database aggregations with honest metric formulas (zero fabricated code/requirements coverage), Recharts interactive charts, ReportLab A4 PDF (XML-escaped) & formula-safe CSV exports, and append-only audit logs.
@@ -93,7 +93,7 @@ Check your environment first:
 Uses a local SQLite database (`backend/storage/testflow_demo.db`), the controlled `demo_target` app (`:8001`), the built `frontend/dist` bundle (`:5173`), and clearly labeled **`[DEMO]`** data.
 
 ```powershell
-# 1. Install dependencies, Playwright Chromium, seed [DEMO] DB, and build frontend/dist
+# 1. Install dependencies, Playwright browsers, seed [DEMO] DB, and build frontend/dist
 .\scripts\install.ps1 -InstallPlaywright -SeedSqliteDemo
 
 # 2. Launch demo_target (:8001), backend (:8000), and built frontend preview (:5173)

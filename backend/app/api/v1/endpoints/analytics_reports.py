@@ -26,6 +26,7 @@ from app.schemas.analytics import (
     ReportRead,
 )
 from app.services.analytics_service import (
+    browser_metrics,
     build_analytics_summary,
     get_accessible_projects,
     next_report_code,
@@ -111,6 +112,7 @@ async def _build_report_snapshot(
             TestResult.duration_ms,
             TestResult.error_message,
             TestResult.executed_at,
+            TestResult.actual_output["browser"].as_string(),
         )
         .join(TestRun, TestResult.test_run_id == TestRun.id)
         .outerjoin(TestCase, TestResult.test_case_id == TestCase.id)
@@ -122,6 +124,7 @@ async def _build_report_snapshot(
     detailed = [
         {
             "run_name": r[0],
+            "browser": r[8],
             "test_case_code": r[1] or "—",
             "test_case_title": r[2] or "Unnamed test case",
             "category": r[3] or "—",
@@ -171,6 +174,7 @@ async def _build_report_snapshot(
         },
         "requirements_traceability": analytics.requirements_coverage.model_dump(),
         "defects_by_severity": [i.model_dump() for i in analytics.defects_by_severity],
+        "browser_comparison": browser_metrics((r[8], r[4], r[5]) for r in res_rows),
         "results": detailed,
         "failed_results": failed,
     }

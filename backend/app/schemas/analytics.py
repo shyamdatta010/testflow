@@ -81,6 +81,7 @@ class AnalyticsSummaryRead(BaseModel):
     execution_trends: list[DailyExecutionTrendPoint]
     project_quality_trends: list[ProjectQualityTrendPoint]
     requirements_coverage: RequirementsCoverageInfo
+    browser_comparison: list[dict[str, Any]] = Field(default_factory=list)
     recent_results: list[dict[str, Any]]
     metric_definitions: list[MetricDefinition]
 

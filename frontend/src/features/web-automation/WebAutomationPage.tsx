@@ -1,3 +1,5 @@
+import { defaultProfiles, validProfiles } from "../../lib/webAutomationApi";
+import { BrowserSettings } from "./BrowserSettings";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -106,17 +108,15 @@ export function WebAutomationPage() {
   const [suites, setSuites] = useState<ApiTestSuite[]>([]);
   const [webCases, setWebCases] = useState<ApiTestCase[]>([]);
   const [actions, setActions] = useState<WebActionSpec[]>(DEFAULT_FALLBACK_ACTIONS);
-  const [browsers, setBrowsers] = useState<BrowserOption[]>([
-    { id: "chromium", label: "Chromium", available: true, note: "Default isolated engine." },
-  ]);
-
+  const [browsers, setBrowsers] = useState<BrowserOption[]>([]);
+  const [profiles, setProfiles] = useState(defaultProfiles);
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [caseCode, setCaseCode] = useState<string | null>(null);
   const [title, setTitle] = useState("New Web Automation Flow");
   const [suiteId, setSuiteId] = useState("");
   const [expectedResult, setExpectedResult] = useState("All browser assertions pass");
   const [steps, setSteps] = useState<BuilderStep[]>([makeStep(1, "goto")]);
-  const [headless, setHeadless] = useState(true);
+
   const [defaultTimeoutSec, setDefaultTimeoutSec] = useState("15");
 
   const [validationIssues, setValidationIssues] = useState<WebValidationIssue[]>([]);
@@ -126,7 +126,9 @@ export function WebAutomationPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [activeRun, setActiveRun] = useState<ApiTestRun | null>(null);
-  const [runResult, setRunResult] = useState<ApiTestResult | null>(null);
+  const [runResults, setRunResults] = useState<ApiTestResult[]>([]);
+  const [selectedResult, setSelectedResult] = useState("");
+  const runResult = runResults.find((r) => r.id === selectedResult) ?? runResults[0] ?? null;
   const [artifactPreview, setArtifactPreview] = useState<{
     kind: "image" | "text";
     title: string;
@@ -193,21 +195,33 @@ export function WebAutomationPage() {
   const isRunActive = activeRun?.status === "queued" || activeRun?.status === "running";
   useEffect(() => {
     if (!isRunActive || !accessToken || !activeRun) return;
+    let disposed = false;
+    let polling = false;
     const timer = window.setInterval(() => {
-      void Promise.all([
-        executionApi.getRun(accessToken, activeRun.id),
-        executionApi.getResults(accessToken, activeRun.id),
-      ])
-        .then(([run, results]) => {
+      if (polling) return;
+      polling = true;
+      void executionApi
+        .getRun(accessToken, activeRun.id)
+        .then(async (run) => {
+          const results = await executionApi.getResults(accessToken, run.id);
+          if (disposed) return;
           setActiveRun(run);
-          if (results.length > 0) setRunResult(results[0]);
+          setRunResults(results);
           if (run.status === "completed" || run.status === "failed" || run.status === "cancelled") {
             setRunning(false);
           }
         })
-        .catch(() => setRunning(false));
+        .catch(() => {
+          if (!disposed) setRunning(false);
+        })
+        .finally(() => {
+          polling = false;
+        });
     }, 1000);
-    return () => window.clearInterval(timer);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+    };
   }, [isRunActive, accessToken, activeRun]);
 
   function loadCaseIntoBuilder(tc: ApiTestCase) {
@@ -218,7 +232,8 @@ export function WebAutomationPage() {
     setExpectedResult(tc.expected_result || "All browser assertions pass");
     setValidationIssues([]);
     setActiveRun(null);
-    setRunResult(null);
+    setRunResults([]);
+    setSelectedResult("");
     setSteps(
       tc.steps.length > 0
         ? tc.steps.map((s, idx) => ({
@@ -240,7 +255,8 @@ export function WebAutomationPage() {
     setSteps([makeStep(1, "goto")]);
     setValidationIssues([]);
     setActiveRun(null);
-    setRunResult(null);
+    setRunResults([]);
+    setSelectedResult("");
   }
 
   function addStep(action = "click") {
@@ -353,24 +369,22 @@ export function WebAutomationPage() {
     if (!saved) return;
 
     setRunning(true);
-    setRunResult(null);
+    setRunResults([]);
+    setSelectedResult("");
     try {
       const stepTimeout = Math.min(30, Math.max(1, Number(defaultTimeoutSec) || 15));
       const run = await webAutomationApi.executeCase(accessToken, projectId, {
         test_case_id: saved.id,
         run_name: `Web Builder — ${saved.code}`,
-        browser: "chromium",
-        headless,
+        browsers: profiles,
         step_timeout_seconds: stepTimeout,
         run_timeout_seconds: Math.min(120, Math.max(15, stepTimeout * Math.max(3, steps.length))),
       });
       setActiveRun(run);
       notify({
         tone: "info",
-        title: `Running ${saved.code} on Chromium`,
-        description: headless
-          ? "Isolated headless BrowserContext started."
-          : "Headed Chromium started.",
+        title: `Queued ${saved.code}`,
+        description: profiles.map((p) => p.browser).join(", "),
       });
     } catch (err) {
       setRunning(false);
@@ -419,7 +433,7 @@ export function WebAutomationPage() {
     return (
       <EmptyState
         title="Sign in to use Web Automation"
-        description="Build and execute low-code Playwright Chromium browser tests against authorized projects."
+        description="Build and execute low-code Playwright browser tests against authorized projects."
         action={
           <Link to="/login">
             <Button variant="primary" leftIcon={<LogIn className="h-3.5 w-3.5" />}>
@@ -448,8 +462,7 @@ export function WebAutomationPage() {
         <div>
           <h1 className="text-base font-semibold text-text">Web Automation</h1>
           <p className="text-xs text-text-secondary">
-            Low-code Playwright Chromium builder — isolated contexts, authorized origins, zero code
-            required.
+            Low-code Playwright builder — isolated contexts, authorized origins, zero code required.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -468,10 +481,10 @@ export function WebAutomationPage() {
           <Button
             variant="primary"
             leftIcon={<Play className="h-3.5 w-3.5" />}
-            disabled={!projectId || saving || running || isRunActive}
+            disabled={!projectId || saving || running || isRunActive || !validProfiles(profiles)}
             onClick={() => void handleRun()}
           >
-            {isRunActive ? "Running..." : "Save & Run Chromium"}
+            {isRunActive ? "Running..." : "Save & Run"}
           </Button>
         </div>
       </div>
@@ -556,17 +569,6 @@ export function WebAutomationPage() {
                   ...suites.map((s) => ({ value: s.id, label: s.name })),
                 ]}
               />
-              <Select
-                label="Browser Engine"
-                value="chromium"
-                onChange={() => undefined}
-                containerClassName="md:col-span-2"
-                options={browsers.map((b) => ({
-                  value: b.id,
-                  label: b.available ? b.label : `${b.label} (Soon)`,
-                  disabled: !b.available,
-                }))}
-              />
               <Input
                 label="Default (s)"
                 type="number"
@@ -596,16 +598,8 @@ export function WebAutomationPage() {
                   </span>
                 </div>
               </div>
-              <div className="flex items-end md:col-span-2">
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => setHeadless((h) => !h)}
-                >
-                  {headless ? "Headless" : "Headed"}
-                </Button>
-              </div>
             </div>
+            <BrowserSettings profiles={profiles} options={browsers} onChange={setProfiles} />
           </Card>
 
           {validationIssues.length > 0 && (
@@ -860,6 +854,18 @@ export function WebAutomationPage() {
                 </div>
               </div>
 
+              <div className="flex flex-wrap gap-2 px-4 py-2">
+                {runResults.map((r) => (
+                  <Button
+                    key={r.id}
+                    size="sm"
+                    variant={r.id === runResult?.id ? "primary" : "secondary"}
+                    onClick={() => setSelectedResult(r.id)}
+                  >
+                    {String(r.actual_output?.browser)} / {r.status} / {r.duration_ms} ms
+                  </Button>
+                ))}
+              </div>
               {runResult?.error_message && (
                 <div className="border-b border-status-fail/30 bg-status-fail/5 px-4 py-2.5 font-mono text-[11px] text-status-fail">
                   {runResult.error_message}
@@ -870,7 +876,7 @@ export function WebAutomationPage() {
                 {stepResults.length === 0 ? (
                   <p className="p-4 text-center text-xs text-text-muted">
                     {isRunActive
-                      ? "Executing steps in isolated Chromium context..."
+                      ? "Executing steps in isolated browser context..."
                       : "No step telemetry returned."}
                   </p>
                 ) : (
@@ -940,12 +946,12 @@ export function WebAutomationPage() {
             <div className="space-y-0.5">
               <p className="text-xs font-medium text-text">Isolation & Authorized Origin Guard</p>
               <p className="text-[11px] text-text-muted">
-                Each run uses an ephemeral Chromium context with downloads disabled, service workers
+                Each run uses an ephemeral browser context with downloads disabled, service workers
                 blocked, and route-level URLGuard filtering (blocks file://, chrome://, metadata
                 hosts, and cross-origin pivots).
               </p>
             </div>
-            <Badge tone="pass">Chromium Isolated</Badge>
+            <Badge tone="pass">Isolated context</Badge>
           </Card>
         </div>
       </div>

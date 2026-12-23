@@ -21,7 +21,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy app
-      - run: uv run playwright install --with-deps chromium
+      - run: uv run playwright install --with-deps chromium firefox webkit
       - run: uv run pytest
         env:
           ALLOW_LOCAL_TARGETS: "true"

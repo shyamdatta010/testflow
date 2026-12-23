@@ -29,7 +29,7 @@ ALLOWED_WEB_ACTIONS: frozenset[str] = frozenset(
     }
 )
 
-SUPPORTED_BROWSERS: frozenset[str] = frozenset({"chromium"})
+SUPPORTED_BROWSERS: frozenset[str] = frozenset({"chromium", "firefox", "webkit"})
 
 ALLOWED_HTTP_METHODS: frozenset[str] = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"})
 
@@ -66,7 +66,8 @@ class ExecutionContext:
     enforce_same_origin: bool = True
     max_artifact_bytes: int = 2 * 1024 * 1024  # 2 MiB cap per artifact
     cancel_event: asyncio.Event | None = None
-    chrome_executable: str | None = None
+    width: int = 1280
+    height: int = 720
 
 
 class TestExecutor(ABC):

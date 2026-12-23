@@ -260,3 +260,17 @@ Full defect register, screenshot evidence, and live matrix: [FUNCTIONAL_AUDIT.md
   - Frontend: `prettier`, `eslint .`, `tsc -b --noEmit` (`0` errors, `0` warnings), **`vitest run --coverage`: `7` files / `22/22` passed · `68.59%` stmts · `71.63%` branches**, `vite build` `5.43s`.
   - Live Playwright E2E (`qa_ai_browser.py`, offline mode): **`7 / 7` PASS**, `0` page errors, screenshot [13_ai_generator_strategies.png](assets/audit/13_ai_generator_strategies.png).
 - **Live Gemini API Verification:** **PENDING** — no live/paid Gemini request was executed. Awaits user configuring `GEMINI_API_KEY` locally in `.env` and approving a single low-cost live verification call. See [AI_MODULE.md](AI_MODULE.md).
+
+## 16. Cross-browser regression (T-125, 2026-12-23)
+
+On Windows, run `uv run playwright install chromium firefox webkit` from backend, then `uv run pytest tests/test_web_automation.py`. The fixture starts the controlled FastAPI demo on a temporary loopback port. The suite requires all three binaries.
+
+| Headless engine | 390 x 844 order flow | 1280 x 720 mixed suite | Deliberately incorrect title | Retry |
+|---|---|---|---|---|
+| Chromium 1260 | Passed | Both web cases passed | Failed as expected with screenshot | Same profile |
+| Firefox 1589 | Passed | Both web cases passed | Failed as expected with screenshot | Same profile |
+| WebKit 2413 | Passed | Both web cases passed | Failed as expected with screenshot | Same profile |
+
+The 16-step order uses all 13 allowed actions. Tests check Playwright viewport dimensions separately from full-page PNG width, which can include horizontal overflow. The suite had six web results and one pending manual result. Tests also verified missing Firefox returns 503, invalid profiles and expanded batches are rejected, analytics include each engine and both formats download for a filtered run.
+
+Full backend suite passed 57 tests with 89% coverage (6,446 statements, 710 missed). Ruff checks and mypy passed. Frontend passed 24 tests across eight files including browser configuration and comparison. Prettier, ESLint, TypeScript and the Vite production build passed. Existing pytest collection warnings and React act warnings in AI tests remain. No physical mobile devices, headed sessions, PostgreSQL or container builds were tested in this run.

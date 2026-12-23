@@ -17,8 +17,15 @@ export interface WebActionSpec {
   expected_placeholder: string;
 }
 
+export interface BrowserProfile {
+  browser: "chromium" | "firefox" | "webkit";
+  width: number;
+  height: number;
+  headless: boolean;
+}
+
 export interface BrowserOption {
-  id: string;
+  id: BrowserProfile["browser"];
   label: string;
   available: boolean;
   note: string;
@@ -111,8 +118,7 @@ export const webAutomationApi = {
     payload: {
       test_case_id: string;
       run_name?: string;
-      browser: "chromium";
-      headless: boolean;
+      browsers: BrowserProfile[];
       step_timeout_seconds: number;
       run_timeout_seconds: number;
     },
@@ -122,3 +128,16 @@ export const webAutomationApi = {
       body: JSON.stringify(payload),
     }),
 };
+
+export const defaultProfiles: BrowserProfile[] = [
+  { browser: "chromium", width: 1280, height: 720, headless: true },
+];
+
+export function validProfiles(profiles: BrowserProfile[]) {
+  return (
+    profiles.length > 0 &&
+    profiles.every((p) =>
+      [p.width, p.height].every((v) => Number.isInteger(v) && v >= 240 && v <= 2560),
+    )
+  );
+}

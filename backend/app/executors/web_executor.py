@@ -1,4 +1,4 @@
-"""Playwright Chromium web test executor supporting predefined validated actions only."""
+"""Playwright web test executor supporting predefined validated actions only."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import os
 import time
 from typing import Any
 
+from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import Page, Route, async_playwright
 
 from app.executors.base import (
@@ -21,22 +22,48 @@ from app.executors.base import (
 from app.executors.url_guard import UnsafeTargetURLError, URLGuard
 from app.models.testing import TestCase
 
-_SYSTEM_CHROME_CANDIDATES = (
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-)
-
 _BLOCKED_SCHEMES = ("file:", "ftp:", "chrome:", "chrome-extension:", "about:srcdoc", "javascript:")
 
 
-def _find_chrome_executable(explicit: str | None) -> str | None:
-    if explicit and os.path.exists(explicit):
-        return explicit
-    for path in _SYSTEM_CHROME_CANDIDATES:
-        if os.path.exists(path):
-            return path
-    return None
+async def browser_catalog() -> list[dict[str, Any]]:
+    async with async_playwright() as p:
+        options = []
+        for engine, label in [
+            (p.chromium, "Chromium"),
+            (p.firefox, "Firefox"),
+            (p.webkit, "WebKit"),
+        ]:
+            available = os.path.isfile(engine.executable_path)
+            options.append(
+                {
+                    "id": engine.name,
+                    "label": label,
+                    "available": available,
+                    "note": "Installed"
+                    if available
+                    else f"Missing {label}. Run python -m playwright install {engine.name}.",
+                }
+            )
+        return options
+
+
+async def _screenshot(page: Page, limit: int, timeout: int) -> bytes:
+    png = await page.screenshot(full_page=True, timeout=timeout)
+    if len(png) > limit:
+        # Keep valid PNG evidence rather than truncating compressed bytes.
+        viewport = page.viewport_size or {"width": 800, "height": 540}
+        png = await page.screenshot(
+            clip={
+                "x": 0,
+                "y": 0,
+                "width": min(800, viewport["width"]),
+                "height": min(540, viewport["height"]),
+            },
+            timeout=timeout,
+        )
+    if len(png) > limit:
+        raise ValueError("Screenshot exceeds artifact limit.")
+    return png
 
 
 def _expected_text(step: Any) -> str:
@@ -44,7 +71,7 @@ def _expected_text(step: Any) -> str:
 
 
 class PlaywrightWebExecutor(TestExecutor):
-    """Runs predefined browser steps inside an isolated Chromium BrowserContext."""
+    """Runs predefined browser steps inside an isolated BrowserContext."""
 
     def supports(self, case_type: str) -> bool:
         return case_type == "web"
@@ -60,13 +87,29 @@ class PlaywrightWebExecutor(TestExecutor):
             return ExecutionOutcome(
                 status="error",
                 duration_ms=0,
-                expected_summary="Supported browser engine (chromium)",
+                expected_summary="Supported Playwright engine",
                 actual_summary=f"Rejected browser '{ctx.browser}'",
-                error_message=(
-                    f"Browser '{ctx.browser}' is not enabled yet. Only 'chromium' is supported."
-                ),
+                error_message=(f"Browser '{ctx.browser}' is unsupported."),
             )
 
+        try:
+            return await self._execute_steps(test_case, ctx, guard, started)
+        except PlaywrightError:
+            message = (
+                f"Cannot run {ctx.browser}. Check dependencies and display, "
+                f"then run python -m playwright install {ctx.browser} on the backend."
+            )
+            return ExecutionOutcome(
+                status="error",
+                duration_ms=int((time.perf_counter() - started) * 1000),
+                expected_summary="Working browser",
+                actual_summary=message,
+                error_message=message,
+            )
+
+    async def _execute_steps(
+        self, test_case: TestCase, ctx: ExecutionContext, guard: URLGuard, started: float
+    ) -> ExecutionOutcome:
         steps = sorted(test_case.steps, key=lambda s: s.step_order)
         if not steps:
             return ExecutionOutcome(
@@ -94,7 +137,6 @@ class PlaywrightWebExecutor(TestExecutor):
         step_results: list[dict[str, Any]] = []
         artifacts: list[ArtifactPayload] = []
         default_timeout_ms = ctx.step_timeout_seconds * 1000
-        executable = _find_chrome_executable(ctx.chrome_executable)
 
         async def _route_guard(route: Route) -> None:
             req_url = route.request.url
@@ -134,13 +176,13 @@ class PlaywrightWebExecutor(TestExecutor):
                 )
 
         async with async_playwright() as p:
-            launch_kwargs: dict[str, Any] = {"headless": ctx.headless}
-            if executable:
-                launch_kwargs["executable_path"] = executable
-
-            browser = await p.chromium.launch(**launch_kwargs)
+            engine = {"chromium": p.chromium, "webkit": p.webkit, "firefox": p.firefox}[ctx.browser]
+            # Use the same full Chromium binary checked by the catalog, even headless.
+            browser = await engine.launch(
+                headless=ctx.headless, channel="chromium" if ctx.browser == "chromium" else None
+            )
             browser_ctx = await browser.new_context(
-                viewport={"width": 1280, "height": 720},
+                viewport={"width": ctx.width, "height": ctx.height},
                 accept_downloads=False,
                 service_workers="block",
             )
@@ -164,6 +206,7 @@ class PlaywrightWebExecutor(TestExecutor):
                             actual_output={
                                 "browser": ctx.browser,
                                 "final_url": page.url,
+                                "viewport": page.viewport_size,
                                 "steps": step_results,
                             },
                         )
@@ -209,6 +252,7 @@ class PlaywrightWebExecutor(TestExecutor):
                             actual_output={
                                 "browser": ctx.browser,
                                 "final_url": page.url,
+                                "viewport": page.viewport_size,
                                 "blocked_requests": blocked_requests,
                                 "steps": step_results,
                             },
@@ -217,13 +261,15 @@ class PlaywrightWebExecutor(TestExecutor):
                         step_ms = int((time.perf_counter() - step_started) * 1000)
                         err_msg = str(exc)
                         with contextlib.suppress(Exception):
-                            png = await page.screenshot(full_page=True)
+                            png = await _screenshot(
+                                page, ctx.max_artifact_bytes, default_timeout_ms
+                            )
                             artifacts.append(
                                 ArtifactPayload(
                                     artifact_type="screenshot",
                                     filename_suffix=f"_fail_step{step.step_order}.png",
                                     mime_type="image/png",
-                                    content=png[: ctx.max_artifact_bytes],
+                                    content=png,
                                     step_order=step.step_order,
                                 )
                             )
@@ -272,6 +318,7 @@ class PlaywrightWebExecutor(TestExecutor):
                             actual_output={
                                 "browser": ctx.browser,
                                 "final_url": page.url,
+                                "viewport": page.viewport_size,
                                 "blocked_requests": blocked_requests,
                                 "steps": step_results,
                             },
@@ -319,6 +366,7 @@ class PlaywrightWebExecutor(TestExecutor):
                     actual_output={
                         "browser": ctx.browser,
                         "final_url": page.url,
+                        "viewport": page.viewport_size,
                         "blocked_requests": blocked_requests,
                         "steps": step_results,
                     },
@@ -428,12 +476,12 @@ class PlaywrightWebExecutor(TestExecutor):
                 await asyncio.sleep(0.1)
 
         if action == "screenshot":
-            png = await page.screenshot(full_page=True, timeout=timeout_ms)
+            png = await _screenshot(page, max_artifact_bytes, timeout_ms)
             payload = ArtifactPayload(
                 artifact_type="screenshot",
                 filename_suffix=f"_step{step.step_order}.png",
                 mime_type="image/png",
-                content=png[:max_artifact_bytes],
+                content=png,
                 step_order=step.step_order,
             )
             label = value.strip() or f"step-{step.step_order}"

@@ -1,4 +1,4 @@
-# TestFlow FastAPI Backend Production Image (with optional Playwright Chromium)
+# TestFlow FastAPI Backend Production Image (with optional Playwright browsers)
 FROM python:3.12-slim
 
 ARG INSTALL_PLAYWRIGHT=true
@@ -19,7 +19,7 @@ COPY pyproject.toml ./
 RUN uv pip install --no-cache .
 
 RUN if [ "$INSTALL_PLAYWRIGHT" = "true" ]; then \
-      playwright install --with-deps chromium && \
+      playwright install --with-deps chromium firefox webkit && \
       chmod -R o+rx /ms-playwright; \
     fi
 

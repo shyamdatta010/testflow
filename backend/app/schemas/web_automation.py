@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.run import BrowserSelection
 from app.schemas.testing import TestStepDTO
 
 
@@ -52,10 +52,8 @@ class WebValidateResponse(BaseModel):
     issues: list[WebValidationIssue] = Field(default_factory=list)
 
 
-class WebExecuteRequest(BaseModel):
+class WebExecuteRequest(BrowserSelection):
     test_case_id: uuid.UUID
     run_name: str | None = Field(default=None, max_length=160)
-    browser: Literal["chromium"] = "chromium"
-    headless: bool = True
     step_timeout_seconds: int = Field(default=15, ge=1, le=30)
     run_timeout_seconds: int = Field(default=90, ge=5, le=120)

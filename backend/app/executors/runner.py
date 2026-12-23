@@ -19,6 +19,7 @@ from app.executors.url_guard import URLGuard
 from app.executors.web_executor import PlaywrightWebExecutor
 from app.models.execution import Artifact, TestResult, TestRun
 from app.models.testing import TestCase
+from app.schemas.run import BrowserProfile
 
 # In-process cancellation registry (documented limitation in ADR-011).
 _CANCEL_EVENTS: dict[uuid.UUID, asyncio.Event] = {}
@@ -81,7 +82,7 @@ async def execute_run_job(
     step_timeout_seconds: int,
     run_timeout_seconds: int,
     headless: bool = True,
-    browser: str = "chromium",
+    profiles: list[BrowserProfile | None] | None = None,
 ) -> None:
     """Execute queued test cases in background without blocking API handlers."""
     cancel_event = asyncio.Event()
@@ -105,24 +106,34 @@ async def execute_run_job(
             passed = failed = skipped = errors = manual_pending = 0
             cancelled = False
 
-            for case_id in test_case_ids:
+            run_timeout_seconds = min(run_timeout_seconds, settings.max_run_timeout_seconds)
+            for case_id, profile in zip(
+                test_case_ids, profiles or [None] * len(test_case_ids), strict=True
+            ):
                 elapsed_run = time.perf_counter() - run_started
                 if cancel_event.is_set():
                     cancelled = True
                     break
                 if elapsed_run >= run_timeout_seconds:
                     errors += 1
+                    run.failed_count = failed + errors
                     session.add(
                         TestResult(
                             test_run_id=run_id,
                             test_case_id=case_id,
                             status="error",
                             duration_ms=0,
+                            actual_output={
+                                "browser": profile.browser,
+                                "profile": profile.model_dump(),
+                            }
+                            if profile
+                            else None,
                             error_message=f"Run timeout cap ({run_timeout_seconds}s) reached.",
                         )
                     )
                     await session.commit()
-                    break
+                    continue
 
                 stmt = (
                     select(TestCase)
@@ -162,11 +173,27 @@ async def execute_run_job(
                             step_timeout_seconds,
                             settings.max_step_timeout_seconds,
                         ),
-                        headless=headless,
-                        browser=browser,
+                        headless=profile.headless if profile else headless,
+                        browser=profile.browser if profile else "chromium",
+                        width=profile.width if profile else 1280,
+                        height=profile.height if profile else 720,
                         cancel_event=cancel_event,
                     )
-                    outcome = await executor.execute(case, ctx, guard)
+                    try:
+                        async with asyncio.timeout(
+                            run_timeout_seconds - (time.perf_counter() - run_started)
+                        ):
+                            outcome = await executor.execute(case, ctx, guard)
+                    except TimeoutError:
+                        outcome = ExecutionOutcome(
+                            status="error",
+                            duration_ms=int(
+                                (time.perf_counter() - run_started - elapsed_run) * 1000
+                            ),
+                            expected_summary="Finish within run budget",
+                            actual_summary="Timed out",
+                            error_message=f"Run timeout cap ({run_timeout_seconds}s) reached.",
+                        )
 
                 result.status = outcome.status
                 result.duration_ms = outcome.duration_ms
@@ -177,6 +204,9 @@ async def execute_run_job(
                     "actual": outcome.actual_summary,
                     **outcome.actual_output,
                 }
+                if case.type == "web":
+                    effective = profile or BrowserProfile(browser="chromium", headless=headless)
+                    actual_payload.update(browser=effective.browser, profile=effective.model_dump())
                 if actual_payload.get("manual_pending") is True:
                     manual_pending += 1
 

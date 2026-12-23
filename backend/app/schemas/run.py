@@ -4,19 +4,53 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+BrowserName = Literal["chromium", "firefox", "webkit"]
 
 
-class RunCreateRequest(BaseModel):
+class BrowserProfile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    browser: BrowserName
+    width: int = Field(default=1280, ge=240, le=2560)
+    height: int = Field(default=720, ge=240, le=2560)
+    headless: bool = True
+
+
+class BrowserSelection(BaseModel):
+    browser: BrowserName = "chromium"
+    headless: bool = True
+    browsers: list[BrowserProfile] | None = Field(default=None, min_length=1, max_length=3)
+
+    @model_validator(mode="after")
+    def distinct_engines(self) -> Self:
+        if self.browsers:
+            if "browser" in self.model_fields_set:
+                raise ValueError("Specify browser or browsers, not both.")
+            if len({p.browser for p in self.browsers}) != len(self.browsers):
+                raise ValueError("Select each browser only once.")
+        return self
+
+    def profiles(self) -> list[BrowserProfile]:
+        if self.browsers:
+            return [
+                p
+                if "headless" in p.model_fields_set
+                else p.model_copy(update={"headless": self.headless})
+                for p in self.browsers
+            ]
+        return [BrowserProfile(browser=self.browser, headless=self.headless)]
+
+
+class RunCreateRequest(BrowserSelection):
     name: str = Field(min_length=2, max_length=160)
     suite_id: uuid.UUID | None = None
     test_case_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
     environment_url: str | None = Field(default=None, max_length=500)
     step_timeout_seconds: int = Field(default=15, ge=1, le=30)
     run_timeout_seconds: int = Field(default=90, ge=5, le=120)
-    headless: bool = True
 
 
 class ArtifactRead(BaseModel):

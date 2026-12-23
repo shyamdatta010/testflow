@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
+from collections.abc import Iterable
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.executors.base import SUPPORTED_BROWSERS
 from app.models.defect import Defect
 from app.models.enums import UserRole
 from app.models.execution import TestResult, TestRun
@@ -114,6 +116,30 @@ async def get_accessible_projects(
         stmt = stmt.where(Project.id == project_id)
     stmt = stmt.order_by(Project.created_at.desc())
     return list((await session.execute(stmt)).scalars().all())
+
+
+def browser_metrics(rows: Iterable[tuple[str | None, str, int]]) -> list[dict[str, Any]]:
+    buckets: dict[str, dict[str, int]] = defaultdict(
+        lambda: {"passed": 0, "failed": 0, "error": 0, "skipped": 0, "duration": 0}
+    )
+    for browser, status, duration in rows:
+        if browser in SUPPORTED_BROWSERS and browser is not None:
+            bucket = buckets[browser]
+            bucket[status if status in ("passed", "failed", "skipped") else "error"] += 1
+            bucket["duration"] += duration
+    metrics = []
+    for browser, bucket in sorted(buckets.items()):
+        duration_sum = bucket.pop("duration")
+        completed = bucket["passed"] + bucket["failed"] + bucket["error"]
+        metrics.append(
+            {
+                "browser": browser,
+                **bucket,
+                "pass_pct": round(100 * bucket["passed"] / completed, 1) if completed else None,
+                "avg_duration_ms": round(duration_sum / (completed + bucket["skipped"]), 1),
+            }
+        )
+    return metrics
 
 
 async def build_analytics_summary(
@@ -233,6 +259,7 @@ async def build_analytics_summary(
             TestCase.title,
             TestCase.category,
             TestSuite.name,
+            TestResult.actual_output["browser"].as_string(),
         )
         .join(TestRun, TestResult.test_run_id == TestRun.id)
         .outerjoin(TestCase, TestResult.test_case_id == TestCase.id)
@@ -377,6 +404,7 @@ async def build_analytics_summary(
             "category": r[11] or "—",
             "suite_name": r[12] or "Unassigned",
             "status": r[3],
+            "browser": r[13],
             "duration_ms": int(r[4] or 0),
             "executed_at": r[5].isoformat(),
             "error_message": r[6],
@@ -401,6 +429,7 @@ async def build_analytics_summary(
             for s in ("critical", "high", "medium", "low")
         ],
         average_execution_duration_ms=avg_dur,
+        browser_comparison=browser_metrics((r[13], r[3], r[4]) for r in res_rows),
         execution_trends=trends,
         project_quality_trends=proj_trends,
         requirements_coverage=RequirementsCoverageInfo(
