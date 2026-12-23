@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import uuid
+from typing import Literal
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,6 +36,15 @@ from app.schemas.testing import (
     TestSuiteUpdateRequest,
 )
 from app.services.project_service import ProjectService
+from app.services.test_case_exchange import (
+    MAX_IMPORT_BYTES,
+    JsonExportBundle,
+    JsonImportPreviewResult,
+    JsonImportResult,
+    build_json_export_bundle,
+    scrub_secrets,
+    validate_import_payload,
+)
 
 _CSV_COLUMNS = [
     "code",
@@ -481,9 +491,21 @@ class TestCaseService:
         await self._cases.delete(case)
         await self._session.commit()
 
-    async def export_csv(self, *, user: User, project_id: uuid.UUID) -> str:
+    async def export_csv(
+        self,
+        *,
+        user: User,
+        project_id: uuid.UUID,
+        suite_id: uuid.UUID | None = None,
+        case_ids: list[uuid.UUID] | None = None,
+    ) -> str:
         await self._projects.get_project_authorized(user=user, project_id=project_id)
         rows = await self._cases.list_all_for_export(project_id=project_id)
+        if suite_id is not None:
+            rows = [(c, sn) for c, sn in rows if c.suite_id == suite_id]
+        if case_ids is not None:
+            allowed = set(case_ids)
+            rows = [(c, sn) for c, sn in rows if c.id in allowed]
         buf = io.StringIO()
         writer = csv.DictWriter(buf, fieldnames=_CSV_COLUMNS)
         writer.writeheader()
@@ -509,6 +531,219 @@ class TestCaseService:
             )
         return buf.getvalue()
 
+    async def _load_existing_dup_index(
+        self, project_id: uuid.UUID
+    ) -> tuple[set[tuple[str, str]], set[str]]:
+        rows = await self._cases.list_all_for_export(project_id=project_id)
+        keys = {((sn or "").strip().lower(), c.title.strip().lower()) for c, sn in rows}
+        codes = {c.code.strip().upper() for c, _ in rows if c.code}
+        return keys, codes
+
+    async def export_json_project(
+        self,
+        *,
+        user: User,
+        project_id: uuid.UUID,
+        suite_id: uuid.UUID | None = None,
+        case_ids: list[uuid.UUID] | None = None,
+    ) -> JsonExportBundle:
+        project = await self._projects.get_project_authorized(user=user, project_id=project_id)
+        rows = await self._cases.list_all_for_export(project_id=project_id)
+        suite_name: str | None = None
+        scope: Literal["project", "suite", "single", "bulk"] = "project"
+        if suite_id is not None:
+            suite = await self._suites.get_by_id(suite_id)
+            if suite is None or suite.project_id != project_id:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND, detail="Suite not found in project."
+                )
+            rows = [(c, sn) for c, sn in rows if c.suite_id == suite_id]
+            suite_name = suite.name
+            scope = "suite"
+        elif case_ids is not None:
+            allowed = set(case_ids)
+            rows = [(c, sn) for c, sn in rows if c.id in allowed]
+            scope = "single" if len(rows) == 1 else "bulk"
+        return build_json_export_bundle(
+            scope=scope,
+            project_key=project.key,
+            rows=rows,
+            suite_name=suite_name,
+        )
+
+    async def export_json_single(self, *, user: User, case_id: uuid.UUID) -> JsonExportBundle:
+        case = await self._cases.get_by_id(case_id)
+        if case is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Test case not found."
+            )
+        project = await self._projects.get_project_authorized(user=user, project_id=case.project_id)
+        suite_name: str | None = None
+        if case.suite_id is not None:
+            suite = await self._suites.get_by_id(case.suite_id)
+            suite_name = suite.name if suite else None
+        return build_json_export_bundle(
+            scope="single",
+            project_key=project.key,
+            rows=[(case, suite_name)],
+            suite_name=suite_name,
+        )
+
+    async def export_json_suite(self, *, user: User, suite_id: uuid.UUID) -> JsonExportBundle:
+        suite = await self._suites.get_by_id(suite_id)
+        if suite is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Suite not found.")
+        return await self.export_json_project(
+            user=user, project_id=suite.project_id, suite_id=suite.id
+        )
+
+    async def preview_json_import(
+        self, *, user: User, project_id: uuid.UUID, raw_bytes: bytes
+    ) -> JsonImportPreviewResult:
+        await self._projects.ensure_project_write_access(user=user, project_id=project_id)
+        existing_keys, existing_codes = await self._load_existing_dup_index(project_id)
+        try:
+            _, preview = validate_import_payload(
+                raw_bytes=raw_bytes,
+                existing_keys=existing_keys,
+                existing_codes=existing_codes,
+            )
+        except ValueError as exc:
+            code = (
+                status.HTTP_413_CONTENT_TOO_LARGE
+                if "exceeds the" in str(exc) and "MiB" in str(exc)
+                else status.HTTP_400_BAD_REQUEST
+            )
+            raise HTTPException(status_code=code, detail=str(exc)) from exc
+        return preview
+
+    async def import_json(
+        self,
+        *,
+        user: User,
+        project_id: uuid.UUID,
+        raw_bytes: bytes,
+        atomic: bool = True,
+        duplicate_strategy: Literal["skip", "create_new"] = "skip",
+    ) -> tuple[bool, JsonImportResult]:
+        """Validate and import versioned JSON test cases.
+
+        Returns (ok, result). When atomic=True and any entry is invalid, performs zero DB writes.
+        """
+        project = await self._projects.ensure_project_write_access(user=user, project_id=project_id)
+        existing_keys, existing_codes = await self._load_existing_dup_index(project_id)
+        try:
+            prepared, preview = validate_import_payload(
+                raw_bytes=raw_bytes,
+                existing_keys=existing_keys,
+                existing_codes=existing_codes,
+            )
+        except ValueError as exc:
+            http_status = (
+                status.HTTP_413_CONTENT_TOO_LARGE
+                if "exceeds the" in str(exc) and "MiB" in str(exc)
+                else status.HTTP_400_BAD_REQUEST
+            )
+            raise HTTPException(status_code=http_status, detail=str(exc)) from exc
+
+        if atomic and preview.invalid_count > 0:
+            return (
+                False,
+                JsonImportResult(
+                    atomic=True,
+                    duplicate_strategy=duplicate_strategy,
+                    imported_count=0,
+                    skipped_count=0,
+                    failed_count=preview.invalid_count,
+                    warnings=preview.warnings,
+                    errors=preview.errors,
+                ),
+            )
+
+        created_codes: list[str] = []
+        skipped_titles: list[str] = []
+        try:
+            for dto, step_dtos, clean_req, row_status in prepared:
+                if row_status == "duplicate" and duplicate_strategy == "skip":
+                    skipped_titles.append(dto.title)
+                    continue
+
+                suite_id: uuid.UUID | None = None
+                if dto.suite.strip():
+                    existing_suite = await self._suites.get_by_name(project.id, dto.suite.strip())
+                    if existing_suite is None:
+                        existing_suite = await self._suites.create(
+                            project_id=project.id,
+                            name=dto.suite.strip(),
+                            description="Created automatically during JSON import.",
+                            created_by=user.id,
+                        )
+                    suite_id = existing_suite.id
+
+                exec_type = (
+                    dto.execution_type.value
+                    if dto.execution_type is not None
+                    else (
+                        ExecutionType.MANUAL.value
+                        if dto.type == TestCaseType.MANUAL
+                        else ExecutionType.AUTOMATED.value
+                    )
+                )
+                code = await self._cases.next_code(project_id=project.id, project_key=project.key)
+                await self._cases.create(
+                    project_id=project.id,
+                    suite_id=suite_id,
+                    code=code,
+                    title=dto.title,
+                    description=dto.description,
+                    case_type=dto.type.value,
+                    category=dto.category.value,
+                    execution_type=exec_type,
+                    priority=dto.priority.value,
+                    status=dto.status.value,
+                    tags=list(dto.tags),
+                    source=TestSource.MANUAL.value,
+                    preconditions=dto.preconditions,
+                    expected_result=dto.expected_result,
+                    request_config=scrub_secrets(clean_req) if clean_req is not None else None,
+                    created_by=user.id,
+                    steps=step_dtos,
+                )
+                created_codes.append(code)
+
+            await self._logs.record(
+                user_id=user.id,
+                action="test_case.json_imported",
+                entity_type="project",
+                entity_id=project.id,
+                metadata={
+                    "imported": len(created_codes),
+                    "skipped": len(skipped_titles),
+                    "failed": preview.invalid_count,
+                    "atomic": atomic,
+                    "duplicate_strategy": duplicate_strategy,
+                },
+            )
+            await self._session.commit()
+        except Exception:
+            await self._session.rollback()
+            raise
+
+        return (
+            True,
+            JsonImportResult(
+                atomic=atomic,
+                duplicate_strategy=duplicate_strategy,
+                imported_count=len(created_codes),
+                skipped_count=len(skipped_titles),
+                failed_count=preview.invalid_count,
+                warnings=preview.warnings,
+                errors=preview.errors,
+                created_codes=created_codes,
+                skipped_titles=skipped_titles,
+            ),
+        )
+
     async def import_csv(
         self,
         *,
@@ -517,6 +752,11 @@ class TestCaseService:
         csv_text: str,
     ) -> CsvImportResult:
         project = await self._projects.ensure_project_write_access(user=user, project_id=project_id)
+        if len(csv_text.encode("utf-8")) > MAX_IMPORT_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail=f"CSV file exceeds the {MAX_IMPORT_BYTES // (1024 * 1024)} MiB limit.",
+            )
         reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff")))
         if not reader.fieldnames or "title" not in [f.strip().lower() for f in reader.fieldnames]:
             raise HTTPException(

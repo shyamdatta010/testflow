@@ -36,7 +36,7 @@
 ## Phase 4: Projects, Test Suites & Test Cases (Weeks 4–5)
 - [x] `T-030` Projects API (edit, archive, stats, activity, enriched members) & live-connected `ProjectsPage`/`ProjectDetailsPage`.
 - [x] `T-031` Test Suites & Test Cases models (`category`, `execution_type`), migration `0002_test_case_category_exec`, CRUD API, duplicate, search/filter/sort/pagination, suite run history.
-- [x] `T-032` CSV export (with formula-injection protection) & CSV import endpoints *(note: JSON format delta tracked as `QA-BUG-007`)*.
+- [x] `T-032` CSV export (with formula-injection protection) & CSV import endpoints *(paired with versioned JSON `1.0` in `T-115`)*.
 - [x] `T-033` Connected frontend `TestSuitesPage` and `TestCasesPage` (with inline step editor & CSV upload/download) to live FastAPI APIs.
 - [x] `T-034` Pytest & Vitest integration tests for projects/suites/cases.
 
@@ -88,7 +88,7 @@
 
 ## Optional Future Enhancements
 - [x] `T-110` *(Resolved via `T-114`)* Read-only `Viewer` role (`QA-BUG-006` **CLOSED**).
-- [ ] `T-111` Add JSON import/export alongside CSV (`QA-BUG-007` / `FR-016`).
+- [x] `T-111` *(Resolved via `T-115`, 2026-12-23)* Versioned JSON `1.0` + CSV import/export, preview, secret scrubbing, duplicate detection, atomic rollback, templates & guide (`QA-BUG-007` / `FR-016` **CLOSED**).
 - [ ] `T-112` Add scheduled cron runs (`FR-026`) and SSE log streaming (`FR-043`).
 - [ ] `T-113` Replace in-process async runner & rate limiters with Redis + Celery / PostgreSQL `SKIP LOCKED`.
 - [ ] `T-114` Install `pip-audit` & `@vitest/coverage-v8` in CI; add Firefox/WebKit support.

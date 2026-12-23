@@ -83,7 +83,7 @@
 | `FR-005` | Admin user list & role updates | **S** | **Implemented** | `GET/PATCH /api/v1/users` (`admin` gated) |
 | `FR-007`–`FR-009` | Projects & member management | **M** | **Implemented & Tested** | Role model uses 3 roles (`admin`, `tester`, `developer`) vs 4 in SRS §8 (`QA-BUG-006`) |
 | `FR-010`–`FR-015` | Suites, cases, steps, API config, filters, provenance | **M** | **Implemented & Tested** | `source` (`manual`/`ai_generated`), `timeout_ms`, unique codes verified |
-| `FR-016` | Test case JSON import/export | **S** | **Alternate Format** | Implemented **CSV** import/export with formula-injection protection instead of JSON (`QA-BUG-007`) |
+| `FR-016` | Test case JSON + CSV import/export | **S** | **Implemented & Tested** | Versioned JSON `1.0` + CSV, single/suite/bulk/project export, preview, secret scrubbing, duplicate detection, atomic rollback, `2 MiB` cap & templates (`QA-BUG-007` **CLOSED**) |
 | `FR-017` | Duplicate test case | **C** | **Implemented & Tested** | `POST /test-cases/{id}/duplicate` preserves `timeout_ms` |
 | `FR-018`–`FR-025` | Async runs, HTTPX, Playwright, artifacts, `URLGuard`, cancel/retry | **M/S** | **Implemented & Tested** | `202` async, PNG failure & explicit screenshots, outsider `403`, route guard |
 | `FR-026` | Scheduled cron runs | **C** | **Not Implemented** | Explicitly optional (`Could Have`) — future work |
@@ -142,7 +142,7 @@
 | `QA-BUG-004` | **Low** | **P3** | Code Quality | `15` Ruff warnings (`E501` line lengths + `SIM117` nested `with` in `http_runner.py`). | **FIXED** (`ruff` 0 errors across `app`, `tests`, `demo_target`) |
 | `QA-BUG-005` | **Low** | **P3** | Performance | Single JS production chunk (`940.99 kB` > `500 kB` Vite threshold). | **FIXED** (`React.lazy()` split → `310.65 kB`, `0` warnings; `PERF-003`) |
 | `QA-BUG-006` | **Medium** | **P2** | SRS Alignment (`RBAC`) | Implemented read-only `viewer` role (`users.role` & `project_members.project_role`, Alembic `0011_viewer_role`), `ensure_project_write_access` backend guard, frontend `ForbiddenState`/read-only UI, demo viewer (`DEMOSHOP` only), and fixed `/analytics/summary?project_id=` `200 → 403` cross-project leak. | **CLOSED — Verified** (2026-12-23; see §13) |
-| `QA-BUG-007` | **Low** | **P3** | SRS Alignment (`FR-016`) | CSV import/export implemented instead of JSON import/export. | **OPEN** (Documented alternate format) |
+| `QA-BUG-007` | **Low** | **P3** | SRS Alignment (`FR-016`) | Implemented versioned JSON (`1.0`) import/export alongside retained CSV (single/suite/bulk/project export, preview, secret scrubbing, duplicate detection, atomic rollback, templates & user guide). | **CLOSED — Verified** (2026-12-23; see §14) |
 | `QA-BUG-008` | **Low** | **P4** | Environment | Local host lacks `git`, `docker`, `psql`, Firefox/WebKit binaries, and `@vitest/coverage-v8`. | **OPEN** (External prerequisite) |
 | `QA-BUG-009` | **Medium** | **P3** | Usability / Mobile | Mobile viewport (`390×844`) exhibited `+9px` horizontal overflow with sidebar expanded by default. | **FIXED** (Default collapsed below `768px`; `0` overflows across all 15 routes × 3 viewports; `PERF-004`) |
 
@@ -234,3 +234,17 @@ Full defect register, screenshot evidence, and live matrix: [FUNCTIONAL_AUDIT.md
   - `vitest run --coverage`: **`5` files, `19 / 19` passed** · **`66.78%` stmts/lines · `72.17%` branches · `28.32%` funcs**. New `ViewerRole.test.tsx` (`2/2` PASS) checks `AppShell` hidden CTAs/tabs and `ForbiddenState (403)` on `/api-testing`, `/web-automation`, and `/ai-generator`.
 - **Live Browser E2E (`qa_viewer_browser.py` — Playwright Chromium):** **`10 / 10` PASS**, `0` failures, `0` page errors with seeded `demo.viewer@demo.testflow.org` (assigned `DEMOSHOP` only, excluded from `DEMOAPI`).
 - **Screenshot Evidence:** [10_viewer_forbidden.png](assets/audit/10_viewer_forbidden.png), [11_viewer_projects_readonly.png](assets/audit/11_viewer_projects_readonly.png).
+
+---
+
+## 14. Versioned JSON & CSV Test Case Exchange — `QA-BUG-007` / `FR-016` Closed (2026-12-23)
+
+- **Backend (`0011_viewer_role`, 84 `.py` files, zero DB migration needed):**
+  - `ruff format .`, `ruff check .` (`0` errors), `mypy app` (`0` errors / `84` files).
+  - `pytest --cov=app`: **`53 passed, 17 warnings`** · **`88.5%` (`5,482 / 6,196` statements, displayed `88%`)** (`test_case_exchange.py` `85%`, `testing_service.py` `84%`).
+  - New `test_json_exchange.py` (`2/2` PASS) verifies JSON/CSV templates (`manual`, `api`, `web`), single/suite/bulk/project exports, recursive secret scrubbing (`Authorization`, `X-API-Key`, `auth_config.token` never exported), Viewer `200` export / `403` import & preview, full round-trip preserving steps & timeouts (`timeout_ms`, `timeout_seconds`), duplicate detection (`skip` & `create_new`), malformed JSON (`400`), unsupported schema version (`400`), oversized `> 2 MiB` file (`413`), disallowed `exec_shell` action, atomic rollback (zero cases AND zero auto-created suites saved), non-atomic partial import, and secret-scrubbing warnings.
+- **Frontend (`TestCaseExchangeModal.tsx`, `TestCasesPage.tsx`, `TestSuitesPage.tsx`):**
+  - `prettier`, `eslint .` (**`0` errors, `0` warnings**), `tsc -b --noEmit` (`0` errors), `vite build` (**`317.26 kB` initial JS / `97.74 kB` gzip**, `0` warnings).
+  - `vitest run --coverage`: **`6` files, `20 / 20` passed** · **`66.70%` stmts/lines · `71.67%` branches · `28.20%` funcs**.
+- **Live Browser E2E (`qa_json_browser.py` — Playwright Chromium):** **`7 / 7` PASS**, `0` failures, `0` page errors (`JSON I/O` + `Import CSV` + `Export CSV`, row selection `JSON (2)`, `testflow-cases-template.json`, `testflow-cases-template.csv`, `selected-test-cases.json`, preview with secret warning, commit saving 2 cases).
+- **Documentation & Visual Evidence:** [IMPORT_EXPORT_GUIDE.md](IMPORT_EXPORT_GUIDE.md) and [12_json_import_export_modal.png](assets/audit/12_json_import_export_modal.png).

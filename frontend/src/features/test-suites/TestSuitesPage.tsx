@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { History, Layers, LogIn, Plus, Search, Trash2 } from "lucide-react";
+import { FileJson, History, Layers, LogIn, Plus, Search, Trash2 } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 import {
   Badge,
@@ -165,6 +165,35 @@ export function TestSuitesPage() {
       className: "w-24 text-right",
       render: (s) => (
         <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Export ${s.name} JSON`}
+            onClick={() => {
+              if (!accessToken) return;
+              void workspaceApi
+                .exportSuiteJson(accessToken, s.id)
+                .then((body) => {
+                  const blob = new Blob([body], { type: "application/json" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `${s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  notify({ tone: "pass", title: `Exported ${s.name}.json` });
+                })
+                .catch((err) =>
+                  notify({
+                    tone: "fail",
+                    title: "Suite export failed",
+                    description: err instanceof Error ? err.message : "Unable to export suite.",
+                  }),
+                );
+            }}
+          >
+            <FileJson className="h-3.5 w-3.5 text-text-secondary" />
+          </Button>
           <Button
             variant="ghost"
             size="sm"

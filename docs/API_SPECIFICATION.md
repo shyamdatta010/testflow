@@ -1,6 +1,6 @@
 # API Specification — TestFlow (`/api/v1`)
 
-**Version:** 1.3.0 (Implemented — Alembic Head `0011_viewer_role`)  
+**Version:** 1.4.0 (Implemented — Alembic Head `0011_viewer_role`, JSON + CSV Exchange)  
 **Last Updated:** 2026-12-23  
 **Base URL (Local Dev):** `http://localhost:8000/api/v1`  
 **Interactive Docs (Dev only; `404` in Prod):** `http://localhost:8000/docs` (Swagger UI) & `/redoc`
@@ -92,7 +92,6 @@ List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:
 | `DELETE` | `/test-cases/{case_id}` | QA Lead+ | Delete test case. |
 | `PUT` | `/test-cases/{case_id}/steps` | Tester+ | Replace ordered test steps atomically. |
 | `POST` | `/projects/{project_id}/test-cases/import` | Tester+ | Import validated JSON test cases. |
-| `GET` | `/projects/{project_id}/test-cases/export` | Member | Export test cases as JSON. |
 | `GET` | `/projects/{project_id}/suites` | Member | List suites with `case_count` and `last_run_status` (search & paginated). |
 | `POST` | `/projects/{project_id}/suites` | Member | Create suite (`409` on duplicate name inside project). |
 | `PATCH` | `/suites/{suite_id}` | Member | Rename/update suite. |
@@ -104,8 +103,16 @@ List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:
 | `PATCH` | `/test-cases/{case_id}` | Member | Update test case fields and replace steps atomically. |
 | `POST` | `/test-cases/{case_id}/duplicate` | Member | Duplicate test case + steps into a new `{KEY}-TC-{NNN}` draft case. |
 | `DELETE` | `/test-cases/{case_id}` | Member | Delete test case and cascade-delete its steps. |
-| `GET` | `/projects/{project_id}/test-cases/export.csv` | Member | Export all project test cases to CSV (with formula-injection neutralization). |
-| `POST` | `/projects/{project_id}/test-cases/import-csv` | Member | Import CSV (`text/plain`), auto-create missing suites, report per-row errors. |
+| `GET` | `/test-cases/templates/json` | Public | Downloadable versioned JSON (`1.0`) example template (manual, API & web cases; zero secrets). |
+| `GET` | `/test-cases/templates/csv` | Public | Downloadable CSV example template. |
+| `GET` | `/test-cases/{case_id}/export.json` | Member | Export single test case (secret-scrubbed JSON `1.0`). |
+| `GET` | `/suites/{suite_id}/export.json` | Member | Export all test cases in a suite (secret-scrubbed JSON `1.0`). |
+| `GET` | `/projects/{project_id}/test-cases/export.json` | Member | Export project/filtered test cases (`?suite_id=...&ids=...`, secret-scrubbed JSON `1.0`). |
+| `POST` | `/projects/{project_id}/test-cases/export-bulk.json` | Member | Bulk export selected `{ test_case_ids: [...] }` (secret-scrubbed JSON `1.0`). |
+| `POST` | `/projects/{project_id}/test-cases/import-json/preview` | Write Member | Zero-write validation, secret scrubbing, duplicate detection & per-item preview (`403` for Viewer, `413` > `2 MiB`). |
+| `POST` | `/projects/{project_id}/test-cases/import-json` | Write Member | Import JSON (`?atomic=true\|false&duplicate_strategy=skip\|create_new`); rolls back entire batch on invalid items when `atomic=true` (`400`). |
+| `GET` | `/projects/{project_id}/test-cases/export.csv` | Member | Export project/filtered CSV (`?suite_id=...&ids=...`, formula-injection neutralized). |
+| `POST` | `/projects/{project_id}/test-cases/import-csv` | Write Member | Import CSV (`text/plain`, `2 MiB` cap), auto-create missing suites, report per-row errors. |
 
 ### 2.5 Test Runs, Results & Artifacts *(Implemented in Phase 5–6)*
 | Method | Path | Auth | Description |

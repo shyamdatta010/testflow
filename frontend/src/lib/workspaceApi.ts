@@ -118,6 +118,49 @@ export interface ApiTestCase {
   linked_requirements?: Array<{ id: string; code: string; title: string }>;
 }
 
+export interface JsonImportIssue {
+  index: number;
+  title: string;
+  field: string;
+  message: string;
+}
+
+export interface JsonImportPreviewItem {
+  index: number;
+  code: string | null;
+  title: string;
+  suite: string;
+  type: string;
+  priority: string;
+  status: "valid" | "duplicate" | "invalid";
+  reason: string;
+  warnings: string[];
+}
+
+export interface JsonImportPreviewResult {
+  schema_version: string;
+  total_in_file: number;
+  valid_count: number;
+  duplicate_count: number;
+  invalid_count: number;
+  warnings: string[];
+  errors: JsonImportIssue[];
+  items: JsonImportPreviewItem[];
+}
+
+export interface JsonImportResult {
+  schema_version: string;
+  atomic: boolean;
+  duplicate_strategy: "skip" | "create_new";
+  imported_count: number;
+  skipped_count: number;
+  failed_count: number;
+  warnings: string[];
+  errors: JsonImportIssue[];
+  created_codes: string[];
+  skipped_titles: string[];
+}
+
 export interface CsvImportResult {
   imported_count: number;
   failed_count: number;
@@ -294,4 +337,97 @@ export const workspaceApi = {
       headers: { "Content-Type": "text/plain" },
       body: csvText,
     }),
+  exportTestCaseJson: async (token: string, caseId: string): Promise<string> => {
+    const res = await fetch(`${API_BASE_URL}/test-cases/${caseId}/export.json`, {
+      credentials: "include",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok)
+      throw new ApiError(res.status, "EXPORT_ERROR", `JSON export failed (${res.status}).`);
+    return JSON.stringify(await res.json(), null, 2);
+  },
+  exportSuiteJson: async (token: string, suiteId: string): Promise<string> => {
+    const res = await fetch(`${API_BASE_URL}/suites/${suiteId}/export.json`, {
+      credentials: "include",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok)
+      throw new ApiError(res.status, "EXPORT_ERROR", `Suite JSON export failed (${res.status}).`);
+    return JSON.stringify(await res.json(), null, 2);
+  },
+  exportProjectJson: async (token: string, projectId: string): Promise<string> => {
+    const res = await fetch(`${API_BASE_URL}/projects/${projectId}/test-cases/export.json`, {
+      credentials: "include",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok)
+      throw new ApiError(res.status, "EXPORT_ERROR", `JSON export failed (${res.status}).`);
+    return JSON.stringify(await res.json(), null, 2);
+  },
+  exportBulkJson: async (token: string, projectId: string, ids: string[]): Promise<string> => {
+    const res = await fetch(`${API_BASE_URL}/projects/${projectId}/test-cases/export-bulk.json`, {
+      method: "POST",
+      credentials: "include",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ test_case_ids: ids }),
+    });
+    if (!res.ok)
+      throw new ApiError(res.status, "EXPORT_ERROR", `Bulk JSON export failed (${res.status}).`);
+    return JSON.stringify(await res.json(), null, 2);
+  },
+  previewJsonImport: (token: string, projectId: string, rawJson: string) =>
+    request<JsonImportPreviewResult>(
+      `/projects/${projectId}/test-cases/import-json/preview`,
+      token,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: rawJson,
+      },
+    ),
+  importJson: async (
+    token: string,
+    projectId: string,
+    rawJson: string,
+    options: { atomic: boolean; duplicate_strategy: "skip" | "create_new" },
+  ): Promise<{ ok: boolean; result: JsonImportResult }> => {
+    const params = new URLSearchParams({
+      atomic: String(options.atomic),
+      duplicate_strategy: options.duplicate_strategy,
+    });
+    const res = await fetch(
+      `${API_BASE_URL}/projects/${projectId}/test-cases/import-json?${params}`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: rawJson,
+      },
+    );
+    if (res.status === 400) {
+      const errBody = (await res.json()) as {
+        error?: { message?: string; details?: JsonImportResult };
+      };
+      if (errBody.error?.details && typeof errBody.error.details.imported_count === "number") {
+        return { ok: false, result: errBody.error.details };
+      }
+      throw new ApiError(400, "IMPORT_ERROR", errBody.error?.message ?? "Invalid JSON import.");
+    }
+    if (!res.ok) {
+      throw new ApiError(res.status, "IMPORT_ERROR", `JSON import failed (${res.status}).`);
+    }
+    return { ok: true, result: (await res.json()) as JsonImportResult };
+  },
+  downloadJsonTemplate: async (): Promise<string> => {
+    const res = await fetch(`${API_BASE_URL}/test-cases/templates/json`);
+    if (!res.ok)
+      throw new ApiError(res.status, "TEMPLATE_ERROR", "Unable to download JSON template.");
+    return JSON.stringify(await res.json(), null, 2);
+  },
+  downloadCsvTemplate: async (): Promise<string> => {
+    const res = await fetch(`${API_BASE_URL}/test-cases/templates/csv`);
+    if (!res.ok)
+      throw new ApiError(res.status, "TEMPLATE_ERROR", "Unable to download CSV template.");
+    return res.text();
+  },
 };

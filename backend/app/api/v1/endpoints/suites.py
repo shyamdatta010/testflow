@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.responses import JSONResponse
 
-from app.api.deps import get_current_user, get_suite_service
+from app.api.deps import get_current_user, get_suite_service, get_test_case_service
 from app.models.user import User
 from app.schemas.testing import (
     SuiteRunHistoryRead,
@@ -15,7 +17,8 @@ from app.schemas.testing import (
     TestSuiteRead,
     TestSuiteUpdateRequest,
 )
-from app.services.testing_service import TestSuiteService
+from app.services.test_case_exchange import JsonExportBundle
+from app.services.testing_service import TestCaseService, TestSuiteService
 
 router = APIRouter(tags=["Test Suites"])
 
@@ -84,6 +87,20 @@ async def delete_suite(
 ) -> Response:
     await suite_service.delete_suite(user=current_user, suite_id=suite_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/suites/{suite_id}/export.json", response_model=JsonExportBundle)
+async def export_suite_test_cases_json(
+    suite_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    case_service: Annotated[TestCaseService, Depends(get_test_case_service)],
+) -> JSONResponse:
+    bundle = await case_service.export_json_suite(user=current_user, suite_id=suite_id)
+    slug = (bundle.source_suite_name or "suite").lower().replace(" ", "-")[:40]
+    return JSONResponse(
+        content=json.loads(bundle.model_dump_json()),
+        headers={"Content-Disposition": f'attachment; filename="{slug}-cases.json"'},
+    )
 
 
 @router.get("/suites/{suite_id}/runs", response_model=list[SuiteRunHistoryRead])

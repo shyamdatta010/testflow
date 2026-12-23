@@ -196,7 +196,7 @@ TestFlow replaces scattered workflows with one modular, PostgreSQL-backed platfo
 | `FR-013` | The system shall support declarative `api` test configuration (`request_config` JSONB) specifying HTTP method, endpoint path, headers, query parameters, JSON body, and assertions (status code, response time threshold, JSON field/substring checks). | **M** | Test Cases |
 | `FR-014` | The system shall provide server-side search, filtering (by type, priority, status, suite, source), and pagination (default 20, max 100 items) on test case listings. | **M** | Test Cases |
 | `FR-015` | The system shall record and display test case provenance (`source`: `manual` or `ai_generated`) on every test case. | **M** | Test Cases |
-| `FR-016` | The system should allow users to export a project's test cases as validated JSON and import test cases from a validated JSON file. | **S** | Test Cases |
+| `FR-016` | The system shall allow exporting individual, suite, bulk-selected, and full-project test cases in **versioned JSON (`schema_version: "1.0"`)** and CSV formats (zero secrets exported), and importing validated JSON/CSV with preview, duplicate detection, atomic rollback, `2 MiB` cap, and downloadable example templates. | **S** | Test Cases |
 | `FR-017` | The system may allow users to duplicate/clone an existing test case (including its steps or API configuration) into the same or another suite. | **C** | Test Cases |
 
 ### 6.4 Automated Test Execution Engine

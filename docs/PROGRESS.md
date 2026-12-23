@@ -4,6 +4,15 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-23 — Versioned JSON & CSV Test Case Import/Export (`v1.4.0`, `QA-BUG-007` / `FR-016` Closed)
+- Created cohesive [test_case_exchange.py](test_case_exchange.py) module defining **versioned JSON schema `1.0`** (`testflow.test_cases`) supporting `manual`, `api`, and `web` test cases with full step/assertion/timeout preservation, recursive secret scrubbing (`sanitize_headers` + sensitive keys + inline token regex), `2 MiB` / `500` cases / `100` steps caps, `ALLOWED_WEB_ACTIONS` + `ALLOWED_HTTP_METHODS` enforcement, duplicate detection (`code` + normalized `(suite, title)` + intra-file), zero-write preview, atomic rollback, and downloadable JSON/CSV example templates.
+- Exposed individual (`/test-cases/{id}/export.json`), suite (`/suites/{id}/export.json`), bulk (`/projects/{id}/test-cases/export-bulk.json`), full-project (`/export.json`, `/export.csv` with optional `?suite_id=&ids=`), preview (`/import-json/preview`), import (`/import-json?atomic=&duplicate_strategy=`), and template (`/test-cases/templates/{json,csv}`) endpoints.
+- Added `TestCaseExchangeModal.tsx`, per-row JSON export icons, bulk row checkboxes (`JSON (N)`), and per-suite JSON export button on `TestSuitesPage.tsx` while retaining direct `Import CSV` / `Export CSV` buttons and strictly preserving the dark monochrome theme.
+- **Verified:** Backend `ruff`/`mypy` `0` errors (`84` files), `pytest --cov=app` **`53/53 passed` (`88.5%` / `5,482/6,196`)**; Frontend `prettier`/`eslint`/`tsc` **`0` errors, `0` warnings**, `vitest --coverage` **`6` files / `20/20 passed` (`66.70%` stmts · `71.67%` branches)**, `vite build` `317.26 kB`; live Playwright `qa_json_browser.py` **`7/7 PASS`**, `0` page errors, screenshot `12_json_import_export_modal.png`.
+- Created [IMPORT_EXPORT_GUIDE.md](IMPORT_EXPORT_GUIDE.md) and closed **`QA-BUG-007` / `FR-016`** across `docs/SRS.md`, `docs/API_SPECIFICATION.md`, `docs/TEST_REPORT.md` (§14), `docs/TASKS.md`, and `docs/HANDOFF.md`.
+
+---
+
 ## 2026-12-23 — Read-Only Viewer Role & `QA-BUG-006` Closure (`v1.3.0`, `0011_viewer_role`)
 - Implemented the read-only **`viewer`** role at both global (`users.role`) and project-membership (`project_members.project_role`) levels via reversible Alembic migration `0011_viewer_role.py` (SQLite `batch_alter_table` + PostgreSQL check constraints).
 - Added centralized `ProjectService.ensure_project_write_access()` enforcing `403 Forbidden` for global `viewer` (even originally owned projects) and project-scoped `project_role='viewer'`, applied across all mutating, execution, AI, report-generation, and API Testing (credential-adjacent) endpoints.

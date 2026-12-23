@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   Copy,
   Download,
+  FileJson,
   LogIn,
   Pencil,
   Plus,
@@ -29,6 +30,7 @@ import {
   type TableColumn,
 } from "../../components/ui";
 import { requirementsApi, type RequirementDTO } from "../../lib/requirementsApi";
+import { TestCaseExchangeModal } from "./TestCaseExchangeModal";
 import {
   workspaceApi,
   type ApiProject,
@@ -80,6 +82,8 @@ export function TestCasesPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [exchangeOpen, setExchangeOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -301,6 +305,27 @@ export function TestCasesPage() {
 
   const columns: TableColumn<ApiTestCase>[] = [
     {
+      key: "select",
+      header: "",
+      className: "w-9",
+      render: (c) => (
+        <input
+          type="checkbox"
+          aria-label={`Select ${c.code}`}
+          checked={selectedIds.has(c.id)}
+          onChange={(e) => {
+            setSelectedIds((prev) => {
+              const next = new Set(prev);
+              if (e.target.checked) next.add(c.id);
+              else next.delete(c.id);
+              return next;
+            });
+          }}
+          className="h-3.5 w-3.5 accent-white"
+        />
+      ),
+    },
+    {
       key: "code",
       header: "Code",
       sortable: true,
@@ -365,6 +390,26 @@ export function TestCasesPage() {
       className: "w-28 text-right",
       render: (c) => (
         <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Export ${c.code} JSON`}
+            onClick={() => {
+              if (!accessToken) return;
+              void workspaceApi.exportTestCaseJson(accessToken, c.id).then((body) => {
+                const blob = new Blob([body], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${c.code.toLowerCase()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                notify({ tone: "pass", title: `Exported ${c.code}.json` });
+              });
+            }}
+          >
+            <FileJson className="h-3.5 w-3.5 text-text-secondary" />
+          </Button>
           {!isViewer && (
             <>
               <Button
@@ -434,6 +479,14 @@ export function TestCasesPage() {
               Import CSV
             </Button>
           )}
+          <Button
+            variant="secondary"
+            disabled={!projectId}
+            leftIcon={<FileJson className="h-3.5 w-3.5" />}
+            onClick={() => setExchangeOpen(true)}
+          >
+            {selectedIds.size > 0 ? `JSON (${selectedIds.size})` : "JSON I/O"}
+          </Button>
           <Button
             variant="secondary"
             disabled={!projectId}
@@ -756,6 +809,19 @@ export function TestCasesPage() {
           </div>
         </form>
       </Modal>
+
+      <TestCaseExchangeModal
+        open={exchangeOpen}
+        onClose={() => setExchangeOpen(false)}
+        accessToken={accessToken}
+        projectId={projectId}
+        selectedCaseIds={[...selectedIds]}
+        isViewer={isViewer}
+        onImported={async () => {
+          setSelectedIds(new Set());
+          await loadData();
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
