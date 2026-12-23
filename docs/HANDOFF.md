@@ -1,74 +1,104 @@
-# Shared Project Handoff — TestFlow (Cycle 2, T-125)
+# Shared Project Handoff — TestFlow (Cycle 2: CI/CD, UX, Security & Reliability)
 
 > **Shared Context Document (ChatGPT ↔ Antigravity):** Concise single source of truth so planning and implementation assistants stay aligned without reading the full codebase. **Security rule: NEVER store passwords, API keys, JWTs, refresh tokens, cookies, or secrets in this file.**
 
 **Last Updated:** `2026-12-23`  
 **Project Root:** `C:\Users\shyam\.gemini\antigravity\scratch\testflow`  
-**Current milestone** T-125 cross-browser execution, following v1.5.0. Public GitHub main branch, base commit c920567.
+**GitHub Repository:** `https://github.com/shyamdatta010/testflow` (public, branch `main`)  
+**Latest Verified Commit:** `6f5278d` (`fix(ci): use app.core.database in PG16 check and lazy DNS in nginx.conf`) — followed by this docs checkpoint  
+**Latest Green CI Run:** [`51362144942`](https://github.com/shyamdatta010/testflow/actions/runs/51362144942) — **6 / 6 jobs `success`**
 
 ## 1. Project Objective
-Build **TestFlow — Automated Software Testing and Quality Assurance Platform** as a 12-week university Software Engineering project (Windows 11, FOSS-first, zero paid cloud services): unify project/suite/case management, **audited Gemini AI test generation (`gemini-helium`, EP/BVA/decision table/state transition, RTM linking, duplicate detection)**, versioned JSON (`1.0`) + CSV import/export (`FR-016`, `QA-BUG-007` CLOSED), 4-role RBAC incl. read-only `Viewer` (`QA-BUG-006` CLOSED), requirements management & live end-to-end RTM, interactive manual test execution with mixed-suite semantics, automated web (Playwright Chromium, Firefox and WebKit) and API (HTTPX) test execution, 7-state defect tracking, and live database-backed QA analytics/PDF reporting while strictly preserving the locked dark monochrome GUI (`docs/GUI_GUIDELINES.md`).
+Build **TestFlow — Automated Software Testing and Quality Assurance Platform** as a 12-week university Software Engineering project (Windows 11, FOSS-first, zero paid cloud services): unify project/suite/case management, requirements management & live RTM, CSV & versioned JSON (`1.0`) import/export (`FR-016`), 4-role RBAC incl. read-only `Viewer` (`QA-BUG-006`), interactive manual test execution, automated web (Playwright Chromium, Firefox & WebKit) and API (HTTPX) execution, scheduled test execution (`FR-026`), real-time SSE monitoring (`FR-043`), restart-safe execution reliability (`0013`), 7-state defect tracking, audited Gemini AI test generation (`gemini-helium`), and live database-backed analytics/PDF reporting while strictly preserving the locked dark monochrome GUI (`docs/GUI_GUIDELINES.md`).
 
 ## 2. Current Development Phase
-Cycle 2 cross-browser execution verified locally. Docker and PostgreSQL verification remains pending.
+Cycle 2 **GitHub Actions CI/CD, Release Preparation & Repository Governance** is complete and **6/6 green on `origin/main`**. Local Windows 11 Docker Desktop/WSL 2 verification (Phase 12 Steps `5.1–5.8`) and live Gemini API call (awaiting local `GEMINI_API_KEY` + user approval) remain the two user-gated items.
 
 ## 3. Technology Stack
-- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7, Recharts v3, Lucide icons, Vitest + `@vitest/coverage-v8@2.1.9`, ESLint, Prettier (`17` lazy-loaded pages).
-- **Backend:** Python `3.12.10`, `uv 0.12.10`, FastAPI, Pydantic v2, SQLAlchemy 2 Async ORM, Alembic, HTTPX, Argon2id (`argon2-cffi`), PyJWT, Playwright (Chromium 1260, Firefox 1589 and WebKit 2413), **`google-genai==3.12.0` (`interactions_v1`, default `gemini-helium`)**, `reportlab==5.1.3`, Pytest + `pytest-cov`, `pip-audit 2.10.1`, Ruff, mypy (`85` `.py` files).
-- **Database:** PostgreSQL 16 (prod / Docker Compose) + portable async SQLite for tests and zero-Docker local demo (`24` ORM tables at Alembic head `0011_viewer_role`).
+- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7, Recharts v3, Lucide icons, Vitest + `@vitest/coverage-v8@2.1.9`, Playwright E2E, ESLint, Prettier (`17` lazy-loaded pages).
+- **Backend:** Python `3.12`, `uv` (`uv.lock`), FastAPI, Pydantic v2, SQLAlchemy 2 Async ORM, Alembic (`0001`–`0013`), HTTPX, Argon2id (`argon2-cffi`), PyJWT, Playwright (Chromium, Firefox, WebKit), `google-genai==3.12.0` (`interactions_v1`, default `gemini-helium`), `reportlab==5.1.3`, Pytest + `pytest-cov`, `pip-audit`, Ruff, mypy (`91` source files).
+- **Database:** PostgreSQL 16 (**verified live in CI**: `26/26` tables, `99` indexes, `0013_run_reliability` head) + portable async SQLite for tests and zero-Docker local demo.
+- **CI / Release:** GitHub Actions (`ubuntu-latest`, zero paid services, `contents: read` default), `ci.yml` (6 jobs), `release.yml` (SemVer tag-triggered **draft** GitHub Releases).
 
-## 4. Approved Architectural Decisions
-- ADR-012 uses sequential browser profiles with a shared run budget. Missing selected engines reject the request before queueing.
-- **Gemini SDK & Model Audit (`v1.5.0`):** Verified `google-genai 3.12.0` and stable Interactions API `v1` (`store=False`). `gemini-4-hydrogen` remains valid/active, but official docs recommend **`gemini-helium`** for new workloads → updated default `GEMINI_MODEL=gemini-helium` (still env-configurable).
-- **Flat Provider JSON Schema:** `TextResponseFormat` warns nested `maxItems` can cause `400 INVALID_ARGUMENT`; `_build_provider_json_schema()` sends a flat schema without `$defs`/`$ref`/`maxItems` while backend strictly enforces `AIGeneratedBatch.model_validate_json()`.
-- **Auth Error Isolation:** Invalid Gemini credentials map to HTTP `502` (never `401`) so frontend `AuthContext` never mistakes AI key errors for user JWT expiry.
-- **Safety Invariant:** Accepted AI drafts always save as `source="ai_generated"`, `type="manual"`, `execution_type="manual"`, `status="draft"`; never auto-executed.
+## 4. Approved Architectural Decisions & Recent Milestones
+| Commit | Summary | CI Run |
+| :--- | :--- | :--- |
+| `6f5278d` | Fixed `app.core.database` import in PG16 check & lazy Docker DNS (`resolver 127.0.0.11`) in `frontend/nginx.conf` | [`51362144942`](https://github.com/shyamdatta010/testflow/actions/runs/51362144942) (**6/6 GREEN**) |
+| `64a58f3` | Upgraded `.github/workflows/ci.yml` (6 jobs), added `release.yml`, `CONTRIBUTING.md`, `CHANGELOG.md`, issue/PR templates, updated `smoke.spec.ts` & `README.md` | [`51361004199`](https://github.com/shyamdatta010/testflow/actions/runs/51361004199) (4/6; caught PG16 import + Nginx DNS) |
+| `9fe5856` | Prettier formatting fix on new UX primitives & test | [`51358943052`](https://github.com/shyamdatta010/testflow/actions/runs/51358943052) (**2/2 GREEN**) |
+| `9aab573` | Cycle 2 UX, a11y, `Modal` focus restoration, `Notification` timer/alert, `ScreenshotPreviewModal`, `useObjectUrlPreview` blob cleanup, before/after screenshots | [`51357585145`](https://github.com/shyamdatta010/testflow/actions/runs/51357585145) (Backend green; format fixed in `9fe5856`) |
+| `68aa6e3` | Second independent security audit (`SEC-201`–`SEC-204`: `URLGuard` IPv4-mapped/metadata/fail-closed DNS, `Referer` CSRF, Docker hardening, `http_runner` redaction) | [`51353711592`](https://github.com/shyamdatta010/testflow/actions/runs/51353711592) (**2/2 GREEN**) |
+| `9e18a34` | Async execution reliability & restart recovery (`0013_run_reliability`, `interrupted` state, `Idempotency-Key`, semaphore, retries, heartbeat) | [`51350877337`](https://github.com/shyamdatta010/testflow/actions/runs/51350877337) (**2/2 GREEN**) |
+| `e6c600b` / `342edb8` | Real-time execution monitoring via SSE (`FR-043`, `RunEventBroker`, `Last-Event-ID`, `LiveRunMonitor` polling fallback) | [`51348758485`](https://github.com/shyamdatta010/testflow/actions/runs/51348758485) (**2/2 GREEN**) |
+| `3272282` | Scheduled test execution (`FR-026`, `0012_scheduled_runs`, single-worker scheduler, overlap protection, missed-run recovery) | [`51346435764`](https://github.com/shyamdatta010/testflow/actions/runs/51346435764) (**2/2 GREEN**) |
+| `ea6d968` | Isolated Chromium/Firefox/WebKit browser profiles & comparisons | [`51339973929`](https://github.com/shyamdatta010/testflow/actions/runs/51339973929) (**2/2 GREEN**) |
+| `c920567` | Gemini AI Test Case Generator audit & upgrade (`v1.5.0`, `google-genai 3.12.0`, `gemini-helium`, 4 strategies, RTM links, duplicate detection) | [`51326578864`](https://github.com/shyamdatta010/testflow/actions/runs/51326578864) (**2/2 GREEN**) |
 
 ## 5. Completed Features
-- T-125 implements Chromium by default, Firefox and WebKit, per-engine viewport and mode, installation checks, mixed suites, evidence, comparisons, retries and analytics with CSV/PDF export.
-- **Gemini AI Test Case Generator Audit & Upgrade (`v1.5.0`):** All 4 scenarios (`positive`, `negative`, `boundary`, `edge_case`), all 4 structured strategies (`equivalence_partitioning`, `boundary_value_analysis`, `decision_table`, `state_transition`), requirement-linked prompt & automatic RTM linking (`requirement_test_cases`), live duplicate detection (existing project cases + intra-batch, `skip`/`create_new` on accept), distinct error mapping (`503`/`502`/`504`/`429`), SDK/model status metadata, honest local `.env` offline banner, and `docs/AI_MODULE.md` setup guide.
-- **Previously Completed (`v1.0.0`–`v1.4.0`):** JSON (`1.0`) + CSV Import/Export (`QA-BUG-007`), Read-only `Viewer` RBAC (`QA-BUG-006`), Manual Test Execution & Mixed Suites (`0010_manual_execution`), Requirements & RTM (`0009_requirements_rtm`), Auth & RBAC, Projects/Suites/Cases, Automated Execution Engine, API Testing Studio, Web Automation Builder, 7-state Defect Tracker, Live Analytics/Reports/Logs.
+- **CI/CD & Repository Governance (latest):** 6-job `.github/workflows/ci.yml` with minimal `contents: read` permissions, concurrency cancellation, frozen lockfile installs (`uv sync --frozen --dev`, `npm ci`), caching (`uv`, `npm`, Playwright, Buildx `gha`), JUnit/coverage/audit/dist artifact uploads, live PostgreSQL 16 migration/rollback/seed check, Playwright E2E smoke test, `pip-audit` + `npm audit --omit=dev`, Docker Buildx + Compose validation, `.github/workflows/release.yml` (tag-triggered **draft** releases with `SHA256SUMS.txt` and `CHANGELOG.md` notes), `CONTRIBUTING.md`, `CHANGELOG.md`, `.github/ISSUE_TEMPLATE/{bug_report.yml,feature_request.yml,config.yml}`, `.github/pull_request_template.md`, refreshed `README.md` with CI badge & verified screenshots.
+- **Cycle 2 UX & A11y (`9aab573`, `9fe5856`):** Locked palette preserved; `useObjectUrlPreview` + `ScreenshotPreviewModal` fix blob URL leaks; `Modal` unique `useId()` + focus restoration; `Notification` timer cleanup + assertive alerts; `DataTable` `aria-sort` + staggered skeletons; `Dropdown` roving arrow-key navigation; `.tf-wrap`; 4-viewport responsive screenshots in `docs/assets/ux/{before,after}/` (`0` overflows, `0` page errors).
+- **Previously Completed (`v1.0.0`–`v1.5.0` + Cycle 2):** `SEC-201`–`SEC-204`, Reliability (`0013`), SSE (`FR-043`), Scheduler (`FR-026`, `0012`), Multi-browser Playwright, Gemini AI audit (`v1.5.0`), JSON `1.0` + CSV I/O (`QA-BUG-007`), `Viewer` RBAC (`QA-BUG-006`), Manual Execution (`0010`), Requirements & RTM (`0009`), full v1.0.0 modular monolith.
 
 ## 6. Pending Features / Deferred Backlog
-- **Live Gemini API Verification (Awaiting User Approval):** Configure `GEMINI_API_KEY` locally in `.env` (never paste in chat) and explicitly approve a single low-cost live test call.
-- **Phase 12 Steps `5.1–5.8` (Host-Blocked):** Enable WSL 2 (`wsl --install --no-distribution` in Admin PowerShell + reboot), start Docker Desktop, build images, start PG16, run Alembic `0001→0011`, verify `pg_indexes`, run `EXPLAIN ANALYZE`, test Docker backup/restore & prod smoke tests.
-- **Remaining Minor Items:** `QA-UX-001`, `QA-A11Y-002`, `QA-UI-002`, `QA-UI-003`, `QA-SEC-006` (`pillow 13.0.0` unreachable advisory), `QA-COV-001` (frontend `68.59%` stmts vs `70%` stretch; branches **`71.63%`**).
+- **Live Gemini API Verification (Awaiting User Approval):** Set `GEMINI_API_KEY` locally in `.env` (never paste in chat) and explicitly approve a single low-cost live test call.
+- **Local Windows 11 Docker/PG16 (`EXPLAIN ANALYZE` & volume backup/restore drill):** Enable WSL 2 (`wsl --install --no-distribution` in Admin PowerShell + reboot) and start Docker Desktop. *(Note: PG16 migration/seed/readiness and Docker image builds are now verified in Linux CI, though local Windows `EXPLAIN ANALYZE` + backup/restore drill remain pending.)*
+- **Pre-existing local demo DB:** `backend/storage/testflow_demo.db` was created prior to `0011_viewer_role` (fresh DBs seed cleanly; do not delete user's DB without approval).
+- **Minor Non-Blocking Items:** `pillow 13.0.0` (`CVE-2026-137940`, unreachable transitive dep via `reportlab`), frontend stmts `69.46%` vs `70%` stretch (branches `72.56%`), React `act(...)` warning in `AiGenerator.test.tsx`, 4 harmless `Event loop is closed` shutdown annotations on the PG16 inline script in CI, and optional GitHub `v*` tag creation to test draft release workflow once user approves a tag.
 
-## 7. Files Created
-- backend/app/services/browser_service.py and frontend web-automation BrowserSettings.tsx, BrowserComparison.tsx and BrowserSettings.test.tsx.
+## 7. Files Created (This CI/Governance Milestone)
+- `.github/workflows/release.yml`
+- `.github/ISSUE_TEMPLATE/bug_report.yml`
+- `.github/ISSUE_TEMPLATE/feature_request.yml`
+- `.github/ISSUE_TEMPLATE/config.yml`
+- `.github/pull_request_template.md`
+- `CONTRIBUTING.md`
+- `CHANGELOG.md`
 
-## 8. Files Modified
-- Backend web and run schemas, endpoints, executors, analytics, report exports and integration tests.
-- Web Automation, Test Execution and Analytics pages and API clients. Windows installer, Dockerfile, CI and engineering documentation.
+## 8. Files Modified (This CI/Governance Milestone)
+- `.github/workflows/ci.yml` (expanded from 2 jobs to 6 jobs; upgraded actions to Node 24-ready versions)
+- `frontend/nginx.conf` (lazy Docker DNS `resolver 127.0.0.11 valid=30s ipv6=off;` + variable `proxy_pass`)
+- `frontend/playwright.config.ts` (`E2E_BASE_URL` external server support + HTML report in CI)
+- `frontend/e2e/smoke.spec.ts` (updated to test honest unauthenticated sign-in gate + login + core routes)
+- `.gitignore` (ignored `junit-*.xml`, `coverage.xml`, `pip-audit-report.json`, `npm-audit-prod.json`, `backend/requirements-prod.txt`, `release-assets/`)
+- `README.md` (CI badge, current `v1.5.0+` / 26-table / 17-page / 4-role accuracy, 6-job CI matrix, draft release docs, verified screenshots)
+- `docs/HANDOFF.md` (this update)
 
 ## 9. Database Changes
-No migration. Alembic stays at 0011_viewer_role with 24 tables. TestResult.actual_output carries the profile.
+None in this milestone. Schema remains at Alembic head **`0013_run_reliability`** with **26 ORM tables** and **99 PostgreSQL 16 indexes** (verified live in CI run `51362144942`).
 
 ## 10. API Changes
-Both run creation endpoints accept one browser or up to three profiles. The action catalog checks installations. Analytics and report snapshots include browser_comparison. See API_SPECIFICATION.md.
+None in this milestone.
 
-## 11. Commands Executed
-Playwright install firefox webkit, Ruff check and format checks, mypy app, pytest --cov=app, npm run format:check, npm run lint, tsc -b --noEmit, npm run test and npm run build.
+## 11. Commands Executed & Actual Test Results (`2026-12-23`)
+- **Local Frontend Verification:** `prettier --check`, `eslint .`, `tsc -b --noEmit`, `vitest run --coverage --reporter=junit` (**11/11 files, 33/33 tests passed; `69.46%` stmts / `72.56%` branch**), `vite build` (`6.24s`, `0` warnings; `index-DpfDH7TJ.js` `319.56 kB` / `98.46 kB` gzip).
+- **YAML Validation:** All 5 workflow & issue template YAML files parsed cleanly (`yaml.safe_load`).
+- **GitHub Actions Run [`51362144942`](https://github.com/shyamdatta010/testflow/actions/runs/51362144942) (commit `6f5278d`) — ALL 6 / 6 JOBS `success`:**
+  - `Backend (Lint, Typecheck, Tests & Coverage)`: `success` (`2m22s`) — Ruff clean, `mypy app` (`0` issues in `91` source files), **`72 passed, 22 warnings in 74.02s`**, **`88%` coverage** (`7,569` stmts, `919` missed).
+  - `PostgreSQL 16 Migration & Seed Validation`: `success` (`51s`) — single head `0013_run_reliability`, `0001→0013`, downgrade `0013→0012→0013`, **`26/26 tables and 99 indexes`**, idempotent `[DEMO]` seed x2, `/api/v1/health/ready` `200 ready`.
+  - `Frontend (Lint, Format, Typecheck, Coverage & Build)`: `success` (`41s`).
+  - `Playwright E2E Smoke (Built SPA + Live Backend)`: `success` (`47s`).
+  - `Dependency Security Audits (pip-audit & npm audit)`: `success` (`31s`) — `pip-audit`: only known documented `pillow==13.0.0` (`CVE-2026-137940`), `0` new CVEs; `npm audit --omit=dev`: `0 critical, 0 high, 0 moderate, 0 low`.
+  - `Docker Build & Compose Config Verification`: `success` (`53s`) — dev + prod Compose configs valid, non-root backend import ok, frontend Nginx `nginx -t` ok.
+- **Uploaded CI Artifacts (`51362144942`):** `backend-coverage-and-junit` (`663,360` B), `frontend-coverage-and-junit` (`893,005` B), `frontend-dist` (`340,408` B), `playwright-smoke-report` (`195,263` B), `security-audit-reports` (`2,094` B), plus 2 Buildx build records.
 
-## 12. Actual Test Results (2026-12-23)
-Backend 57 passed with 89% coverage. All 13 actions ran on three headless engines against the loopback demo with desktop and mobile dimensions. Failure screenshots, retry, missing Firefox, analytics and CSV/PDF verified. Frontend 24 tests passed in eight files. Formatting, lint, type checks and production build passed. Headed mode and container execution were not run.
+## 12. Known Bugs / Warnings / Environment Notes
+- Harmless `Event loop is closed` annotations (×4) during Python interpreter shutdown in the PG16 CI inline verification step.
+- Non-blocking `PytestCollectionWarning` on ORM classes named `TestRun`/`TestResult`/`TestCase` and `httpx` deprecation warning in `22 warnings`.
+- Windows `edit_file` intermittently splices/reverts older unsaved buffers on CRLF files — verify `git diff --stat` and run `format:check` before committing.
 
-## 13. Known Bugs / Warnings
-- Existing React act warnings in the AI Viewer test. Executable availability cannot guarantee display or OS dependencies. Mobile presets test dimensions only.
-- **`QA-BUG-006` & `QA-BUG-007`: CLOSED.**
-- Non-blocking Pytest warnings: `PytestCollectionWarning` on ORM classes named `TestRun`/`TestResult`/`TestCase` and `httpx` per-request `cookies=<...>` deprecation.
+## 13. Current Blockers
+- **Live AI verification:** Awaits user configuring `GEMINI_API_KEY` in local `.env` and approving one low-cost live call.
+- **Local Windows Docker/PG16 drill:** Awaits elevated WSL 2 install + reboot + Docker Desktop startup.
 
-## 14. Current Blockers
-- **Live AI verification:** Awaits user configuring `GEMINI_API_KEY` in local `.env` and approving a single low-cost request.
-- **Phase 12 Docker/PG16:** Awaits elevated `wsl --install --no-distribution` + Windows reboot + Docker Desktop startup.
+## 14. Security Concerns
+- All CI secrets (`SECRET_KEY`, ephemeral PG password, demo E2E password) are generated/masked via `::add-mask::`; workflow permissions default to `contents: read` (`contents: write` scoped strictly to `release.yml`'s draft-only job).
+- No automatic public deployment, no Docker registry push, no paid services.
+- Keep `ALLOW_LOCAL_TARGETS=false` in production; `URLGuard` hardening (`SEC-201`) and `nginx.conf` lazy DNS are active.
 
-## 15. Security Concerns
-- Keep local targets disabled outside controlled tests. All engines use the existing URL guard, project permissions, context isolation, 13 actions, artifact limits and timeouts.
-- `GEMINI_API_KEY` stays strictly backend-only (`.env`, gitignored); never echoed in errors, logs, or responses; `store=False` enabled; prompt inputs wrapped in `UNTRUSTED DATA` delimiters; `Viewer` blocked `403`.
+## 15. Decisions Requiring User Approval
+1. Whether to tag and test a SemVer pre-release (e.g. `v1.6.0-rc1`) to exercise `.github/workflows/release.yml` (creates a **draft** GitHub Release only).
+2. Whether to configure `GEMINI_API_KEY` locally for a single approved live AI generation test.
+3. Whether to enable WSL 2 + Docker Desktop on Windows 11 for local `EXPLAIN ANALYZE` and backup/restore drills.
 
-## 16. Decisions Requiring User Approval
-1. Configure `GEMINI_API_KEY` locally in `.env` and approve a single low-cost live generation call if live AI verification is desired.
-2. **WSL 2 install & reboot** to complete Phase 12 Docker/PG16 verification.
-
-## 17. Recommended Next Task
-Verify the updated browser image under Linux CI and complete Phase 12 PostgreSQL and Docker checks when the host is ready. Include a restore drill that verifies artifacts in the named Docker storage volume.
+## 16. Recommended Next Task
+Either tag a draft release candidate (e.g. `v1.6.0-rc1`) to verify `.github/workflows/release.yml` end-to-end, add a small `schedulesApi.ts` unit test to push frontend statement coverage over `70%`, or run the local Windows Docker/PG16 `EXPLAIN ANALYZE` and artifact backup/restore drill once WSL 2 is enabled.

@@ -194,16 +194,17 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push/PR to `main` and 
 
 Pushing a SemVer tag (`vMAJOR.MINOR.PATCH[-prerelease]`) triggers `.github/workflows/release.yml`, which builds `frontend/dist`, generates `SHA256SUMS.txt`, extracts `CHANGELOG.md` notes, and prepares a **draft** GitHub Release pending manual maintainer approval (no automatic public deployment). See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
 
-### Verified Latest Baseline (Prior to CI Expansion — Commit `9fe5856`)
+### Verified CI Pipeline Results (Run [`51362144942`](https://github.com/shyamdatta010/testflow/actions/runs/51362144942) — Commit `6f5278d`)
 
 | Check | Result |
 | :--- | :--- |
-| GitHub Actions Run [`51358943052`](https://github.com/shyamdatta010/testflow/actions/runs/51358943052) | **Backend `success` (`1m38s`) · Frontend `success` (`36s`)** |
-| Frontend Lint, Format, Typecheck & Build | **0 errors · `319.56 kB` initial JS (`98.46 kB` gzip)** |
-| Frontend Unit & A11y Tests (`vitest run`) | **11 / 11 files · 33 / 33 passed** |
-| Responsive Playwright UX Audit (4 viewports × 5 routes) | **0 horizontal overflows · 0 page errors** |
-| Node Prod Dependency Audit (`npm audit --omit=dev`) | **0 vulnerabilities** |
-| Python Prod Audit (`pip-audit`) | `pillow 13.0.0` (`CVE-2026-137940`, documented unreachable transitive dep) |
+| `backend` (`2m22s`) | **PASS** — Ruff clean · `mypy app` (`0` issues in `91` files) · **`72 passed`** · **`88%` coverage** (`7,569` stmts) |
+| `postgres-migrations` (`51s`) | **PASS** — `0001→0013` · downgrade/upgrade round-trip · **`26/26` tables, `99` indexes** · `/health/ready` `200 ready` |
+| `frontend` (`41s`) | **PASS** — ESLint/Prettier/`tsc -b` clean · **`11/11` files (`33/33` Vitest)** · `69.46%` stmts / `72.56%` branch · `319.56 kB` JS (`98.46 kB` gzip) |
+| `e2e-smoke` (`47s`) | **PASS** — Built `frontend/dist` + live seeded FastAPI backend in Playwright Chromium |
+| `security-audit` (`31s`) | **PASS** — `npm audit --omit=dev`: `0` vulns · `pip-audit`: only documented `pillow 13.0.0` (`CVE-2026-137940`), `0` new CVEs |
+| `docker-build` (`53s`) | **PASS** — Dev/prod Compose configs valid · non-root backend import ok · Nginx `nginx -t` ok |
+| Responsive UX Audit (4 viewports × 5 routes) | **0 horizontal overflows · 0 page errors** (`docs/assets/ux/after/`) |
 
 ---
 
