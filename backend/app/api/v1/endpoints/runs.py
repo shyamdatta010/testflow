@@ -27,7 +27,11 @@ from app.executors.event_stream import (
     format_heartbeat,
     get_run_event_broker,
 )
-from app.executors.runner import execute_run_job, request_run_cancellation
+from app.executors.runner import (
+    execute_run_job,
+    register_run_task,
+    request_run_cancellation,
+)
 from app.models.execution import Artifact, TestResult, TestRun
 from app.models.testing import TestCase
 from app.models.user import User
@@ -78,8 +82,7 @@ def _spawn_run_task(
             headless=headless,
         )
     )
-    _BACKGROUND_TASKS.add(task)
-    task.add_done_callback(_BACKGROUND_TASKS.discard)
+    register_run_task(task)
 
 
 @router.post(
@@ -94,10 +97,24 @@ async def create_and_queue_run(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     project_service: Annotated[ProjectService, Depends(get_project_service)],
     settings: Annotated[Settings, Depends(get_settings)],
+    idempotency_key_header: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> TestRunRead:
     project = await project_service.ensure_project_write_access(
         user=current_user, project_id=project_id
     )
+
+    idem_key = (idempotency_key_header or payload.idempotency_key or "").strip() or None
+    if idem_key is not None:
+        existing = (
+            await session.execute(
+                select(TestRun).where(
+                    TestRun.project_id == project.id,
+                    TestRun.idempotency_key == idem_key,
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            return TestRunRead.model_validate(existing)
 
     # Resolve target test case IDs (single case, batch list, or suite).
     if payload.test_case_ids:
@@ -138,6 +155,8 @@ async def create_and_queue_run(
         environment_url=(payload.environment_url or project.base_url).strip(),
         status="queued",
         total_count=len(attempts),
+        idempotency_key=idem_key,
+        max_retries=payload.max_retries,
         triggered_by=current_user.id,
     )
     session.add(run)
@@ -364,9 +383,16 @@ async def stream_run_events(
             # Already-finished run (e.g. post-restart or evicted buffer): emit DB snapshot.
             if (
                 is_finished
-                or snapshot_status in {"completed", "failed", "cancelled", "pending_manual"}
+                or snapshot_status
+                in {"completed", "failed", "cancelled", "pending_manual", "interrupted"}
             ) and not saw_terminal:
-                ev_type = "run.cancelled" if snapshot_status == "cancelled" else "run.completed"
+                ev_type = (
+                    "run.cancelled"
+                    if snapshot_status == "cancelled"
+                    else (
+                        "run.interrupted" if snapshot_status == "interrupted" else "run.completed"
+                    )
+                )
                 yield RunStreamEvent(
                     seq=parsed_last_id + 1,
                     event_type=ev_type,
@@ -456,6 +482,7 @@ async def retry_failed_tests(
         environment_url=original.environment_url,
         status="queued",
         total_count=len(attempts),
+        max_retries=original.max_retries,
         triggered_by=current_user.id,
     )
     session.add(retry_run)

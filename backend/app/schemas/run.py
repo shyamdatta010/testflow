@@ -51,6 +51,8 @@ class RunCreateRequest(BrowserSelection):
     environment_url: str | None = Field(default=None, max_length=500)
     step_timeout_seconds: int = Field(default=15, ge=1, le=30)
     run_timeout_seconds: int = Field(default=90, ge=5, le=120)
+    max_retries: int = Field(default=0, ge=0, le=3)
+    idempotency_key: str | None = Field(default=None, max_length=128)
 
 
 class ArtifactRead(BaseModel):
@@ -96,6 +98,10 @@ class TestRunRead(BaseModel):
     failed_count: int
     skipped_count: int
     duration_ms: int
+    idempotency_key: str | None = None
+    attempt_count: int = 0
+    max_retries: int = 0
+    error_message: str | None = None
     started_at: datetime | None
     finished_at: datetime | None
     created_at: datetime

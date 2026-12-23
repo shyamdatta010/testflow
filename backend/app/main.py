@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.core.database import dispose_engine, get_session_factory
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
+from app.executors.runner import cancel_active_run_tasks, recover_interrupted_runs
 from app.services.schedule_service import run_scheduler_loop
 
 
@@ -36,6 +37,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logging.getLogger(__name__).warning(
             "Using development SECRET_KEY; set a 32+ char secret before production."
         )
+    # Mark any runs left in 'queued'/'running' from a prior crash/restart as 'interrupted'.
+    with suppress(Exception):
+        recovered = await recover_interrupted_runs(get_session_factory())
+        if recovered:
+            logging.getLogger(__name__).warning(
+                "Restart recovery marked %d interrupted test run(s).", recovered
+            )
     stop_event = asyncio.Event()
     scheduler_task: asyncio.Task[None] | None = None
     if settings.scheduler_enabled:
@@ -52,6 +60,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         scheduler_task.cancel()
         with suppress(asyncio.CancelledError):
             await scheduler_task
+    await cancel_active_run_tasks(timeout_seconds=5.0)
     await dispose_engine()
 
 

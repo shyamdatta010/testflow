@@ -24,7 +24,9 @@ from typing import Any
 
 DEFAULT_BUFFER_SIZE = 256
 DEFAULT_SUBSCRIBER_QUEUE_SIZE = 128
-TERMINAL_EVENT_TYPES: frozenset[str] = frozenset({"run.completed", "run.cancelled"})
+TERMINAL_EVENT_TYPES: frozenset[str] = frozenset(
+    {"run.completed", "run.cancelled", "run.interrupted"}
+)
 
 _SECRET_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-+/=]{8,}"), r"\1[REDACTED]"),

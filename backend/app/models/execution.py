@@ -14,6 +14,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -28,10 +29,13 @@ class TestRun(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "test_runs"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('queued', 'running', 'pending_manual', 'completed', 'failed', 'cancelled')",
+            "status IN ('queued', 'running', 'pending_manual', 'completed', "
+            "'failed', 'cancelled', 'interrupted')",
             name="ck_test_runs_status_valid",
         ),
         CheckConstraint("total_count >= 0", name="ck_test_runs_total_nonneg"),
+        CheckConstraint("max_retries >= 0 AND max_retries <= 3", name="ck_test_runs_retries_range"),
+        UniqueConstraint("project_id", "idempotency_key", name="uq_test_runs_project_idempotency"),
         Index("ix_test_runs_project_status_started", "project_id", "status", "started_at"),
     )
 
@@ -56,6 +60,13 @@ class TestRun(UUIDPrimaryKeyMixin, Base):
     failed_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     skipped_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     duration_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_retries: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    worker_heartbeat_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

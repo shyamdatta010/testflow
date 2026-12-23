@@ -76,6 +76,7 @@
    - `SCHEDULER_ENABLED=true` (enables the in-process `asyncio` scheduler loop with startup missed-run recovery)
    - `SCHEDULER_POLL_SECONDS=30` (minimum `5s` poll interval)
    - `MAX_SCHEDULES_PER_PROJECT=50` (per-project schedule resource cap)
+   - `MAX_CONCURRENT_RUNS=2` (semaphore cap on simultaneous background runs; startup recovery automatically marks stale `queued`/`running` rows as `interrupted`)
    - `frontend`: Multi-stage Nginx 1.27 serving gzipped static `dist/` with immutable asset caching, OWASP headers, `6m` upload cap, `/healthz` probe, and `/api/` reverse proxy to `backend:8000`.
 
 4. **Verify status & logs:**

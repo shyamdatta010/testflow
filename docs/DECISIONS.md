@@ -85,3 +85,9 @@ This document records significant technical decisions, alternatives considered, 
 ## ADR-012: Sequential Playwright browser profiles
 
 Use one run with independent results per case and engine. Preserve single execution for manual and API cases, the shared resource limits and the existing JSON result schema. Validate availability before scheduling and preserve engine identity on retry. Use viewport dimensions for consistent responsive checks across all three engines. Physical device emulation is outside this decision.
+
+## ADR-013: Hardened Single-Worker Execution Reliability Over Redis/Celery (`0013_run_reliability`)
+- **Status:** Accepted (2026-12-23)
+- **Context:** Auditing `asyncio.create_task` revealed dropped in-flight tasks left `test_runs` stuck in `queued`/`running` after backend restarts, duplicate `POST /runs` requests could spawn duplicate runs, unbounded concurrent runs could exhaust RAM, and executor crashes aborted batches without transient retry.
+- **Decision:** Keep the modular monolith single-worker (`UVICORN_WORKERS=1`) and harden it with: explicit `interrupted` status + startup `recover_interrupted_runs()`, `Idempotency-Key` uniqueness, `asyncio.Semaphore(MAX_CONCURRENT_RUNS=2)`, bounded crash retries (`max_retries` `0..3`), `worker_heartbeat_at`, DB rollback guards, and graceful shutdown cleanup — **without** adding Redis, Celery, or microservices.
+- **Evaluation:** A PostgreSQL `FOR UPDATE SKIP LOCKED` durable queue is sufficient for future multi-worker scaling without extra broker containers. Full benefits/costs/migration plan documented in [EXECUTION_RELIABILITY.md](EXECUTION_RELIABILITY.md).

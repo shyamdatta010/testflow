@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     allow_local_targets: bool = True
     max_run_timeout_seconds: int = 120
     max_step_timeout_seconds: int = 30
+    max_concurrent_runs: int = 2
     artifact_storage_dir: str = "./storage"
     playwright_headless: bool = True
 
