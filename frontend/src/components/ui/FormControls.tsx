@@ -1,4 +1,10 @@
 import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "./cn";
 
@@ -24,16 +30,20 @@ export function Select({
   id,
   ...props
 }: SelectProps) {
+  const generatedId = useId();
+  const controlId = id ?? generatedId;
   return (
     <div className={cn("flex flex-col gap-1", containerClassName)}>
       {label && (
         <label htmlFor={id} className="text-xs font-medium text-text-secondary">
+        <label htmlFor={controlId} className="text-xs font-medium text-text-secondary">
           {label}
         </label>
       )}
       <div className="relative">
         <select
           id={id}
+          id={controlId}
           className={cn(
             "h-8 w-full appearance-none rounded-md border bg-bg pr-8 pl-2.5 text-xs text-text transition-colors focus:border-border-strong focus:outline-none",
             error ? "border-status-fail" : "border-border",
@@ -76,15 +86,19 @@ export function Textarea({
   id,
   ...props
 }: TextareaProps) {
+  const generatedId = useId();
+  const controlId = id ?? generatedId;
   return (
     <div className={cn("flex flex-col gap-1", containerClassName)}>
       {label && (
         <label htmlFor={id} className="text-xs font-medium text-text-secondary">
+        <label htmlFor={controlId} className="text-xs font-medium text-text-secondary">
           {label}
         </label>
       )}
       <textarea
         id={id}
+        id={controlId}
         className={cn(
           "w-full rounded-md border bg-bg px-3 py-2 text-xs text-text placeholder:text-text-muted transition-colors focus:border-border-strong focus:outline-none",
           error ? "border-status-fail" : "border-border",

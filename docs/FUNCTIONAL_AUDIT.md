@@ -122,3 +122,4 @@
 - **Docker / PostgreSQL 16:** Live container builds, `alembic upgrade head` (`0001→0008`), `pg_indexes`, and `EXPLAIN ANALYZE` remain blocked until **WSL 2** is enabled (`wsl --install --no-distribution` in Admin PowerShell + reboot) and Docker Desktop starts.
 - **Browsers:** Verified on headless Chromium only; Firefox and WebKit are not installed locally (`SUPPORTED_BROWSERS = {"chromium"}`).
 - **Gemini AI Live Call:** Tested via mocked `AITestGenerator` and live offline `503`/banner fallback (no `GEMINI_API_KEY` set locally).
+

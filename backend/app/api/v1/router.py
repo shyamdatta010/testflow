@@ -11,6 +11,7 @@ from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.defects import router as defects_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.projects import router as projects_router
+from app.api.v1.endpoints.requirements import router as requirements_router
 from app.api.v1.endpoints.runs import router as runs_router
 from app.api.v1.endpoints.suites import router as suites_router
 from app.api.v1.endpoints.test_cases import router as test_cases_router
@@ -22,6 +23,7 @@ api_router.include_router(health_router)
 api_router.include_router(auth_router)
 api_router.include_router(users_router)
 api_router.include_router(projects_router)
+api_router.include_router(requirements_router)
 api_router.include_router(suites_router)
 api_router.include_router(test_cases_router)
 api_router.include_router(runs_router)

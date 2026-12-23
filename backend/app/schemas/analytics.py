@@ -51,6 +51,17 @@ class RequirementsCoverageInfo(BaseModel):
     note: str
     execution_coverage_pct: float | None = None
     automation_coverage_pct: float | None = None
+    total_requirements: int = 0
+    deprecated_requirements: int = 0
+    with_linked_tests_count: int = 0
+    executed_requirements_count: int = 0
+    verified_requirements_count: int = 0
+    untested_requirements_count: int = 0
+    failing_requirements_count: int = 0
+    unresolved_defect_requirements_count: int = 0
+    req_test_design_coverage_pct: float | None = None
+    req_execution_coverage_pct: float | None = None
+    req_verification_coverage_pct: float | None = None
 
 
 class AnalyticsSummaryRead(BaseModel):

@@ -59,7 +59,11 @@ def _csv_safe(value: str) -> str:
     return value
 
 
-def _to_case_read(case: TestCase, suite_name: str | None) -> TestCaseRead:
+def _to_case_read(
+    case: TestCase,
+    suite_name: str | None,
+    linked_requirements: list[dict[str, str]] | None = None,
+) -> TestCaseRead:
     return TestCaseRead(
         id=case.id,
         project_id=case.project_id,
@@ -82,6 +86,7 @@ def _to_case_read(case: TestCase, suite_name: str | None) -> TestCaseRead:
         created_at=case.created_at,
         updated_at=case.updated_at,
         steps=[TestStepRead.model_validate(s) for s in case.steps],
+        linked_requirements=linked_requirements or [],
     )
 
 
@@ -276,7 +281,12 @@ class TestCaseService:
             offset=offset,
             limit=page_size,
         )
-        return [_to_case_read(case, sname) for case, sname in rows], total
+        from app.repositories.requirement_repo import RequirementRepository
+
+        req_map = await RequirementRepository(self._session).list_requirement_codes_for_cases(
+            [case.id for case, _ in rows]
+        )
+        return [_to_case_read(case, sname, req_map.get(case.id, [])) for case, sname in rows], total
 
     async def create_case(
         self,

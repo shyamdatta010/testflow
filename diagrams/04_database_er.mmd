@@ -167,6 +167,7 @@ erDiagram
         varchar code UK
         varchar title
         varchar format "json | csv | html"
+        varchar format "json | csv | html | pdf"
         integer total_cases
         integer passed_count
         integer flaky_count
@@ -286,5 +287,35 @@ erDiagram
     API_SAVED_REQUESTS |o--o{ API_REQUEST_HISTORY : "records"
     USERS ||--o{ API_REQUEST_HISTORY : "executes"
 
+    REQUIREMENTS {
+        uuid id PK
+        uuid project_id FK
+        varchar code
+        varchar title
+        text description
+        varchar category "functional | non_functional"
+        text acceptance_criteria
+        varchar priority "critical | high | medium | low"
+        varchar moscow "must_have | should_have | could_have | wont_have"
+        varchar status "draft | approved | in_progress | implemented | deprecated"
+        varchar version
+        uuid owner_id FK
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    REQUIREMENT_TEST_CASES {
+        uuid requirement_id PK,FK
+        uuid test_case_id PK,FK
+        uuid linked_by FK
+        timestamptz linked_at
+    }
+
     PROJECTS ||--o{ AI_GENERATION_JOBS : "audits"
     USERS ||--o{ AI_GENERATION_JOBS : "requests"
+    PROJECTS ||--o{ REQUIREMENTS : "specifies"
+    USERS |o--o{ REQUIREMENTS : "owns"
+    USERS ||--o{ REQUIREMENTS : "authors"
+    REQUIREMENTS ||--o{ REQUIREMENT_TEST_CASES : "traced_by"
+    TEST_CASES ||--o{ REQUIREMENT_TEST_CASES : "verifies"

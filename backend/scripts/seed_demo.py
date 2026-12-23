@@ -216,11 +216,242 @@ async def _get_or_create_case(
 
 async def _ensure_sqlite_schema() -> None:
     """Create ORM tables on SQLite demo DBs (PostgreSQL uses Alembic 0001-0008)."""
+    """Create ORM tables on SQLite demo DBs (PostgreSQL uses Alembic 0001-0009)."""
     if get_settings().database_url.startswith("sqlite"):
         import app.models  # noqa: F401
 
         async with get_engine().begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+
+
+async def _seed_demo_requirements(session: AsyncSession) -> None:
+    """Idempotently seed [DEMO] requirements & many-to-many RTM links across demo projects."""
+    from app.models.enums import RequirementCategory, RequirementMoscow, RequirementStatus
+    from app.models.requirement import Requirement, RequirementTestCaseLink
+
+    existing_count = (await session.execute(select(Requirement.id).limit(1))).scalar_one_or_none()
+    if existing_count is not None:
+        return
+
+    shop = (
+        await session.execute(select(Project).where(Project.key == "DEMOSHOP"))
+    ).scalar_one_or_none()
+    api_proj = (
+        await session.execute(select(Project).where(Project.key == "DEMOAPI"))
+    ).scalar_one_or_none()
+    admin = (
+        await session.execute(select(User).where(User.email == DEMO_USERS[0][0]))
+    ).scalar_one_or_none()
+    tester = (
+        await session.execute(select(User).where(User.email == DEMO_USERS[1][0]))
+    ).scalar_one_or_none()
+    dev = (
+        await session.execute(select(User).where(User.email == DEMO_USERS[2][0]))
+    ).scalar_one_or_none()
+    if not (shop and api_proj and admin and tester and dev):
+        return
+
+    all_cases = {c.code: c for c in (await session.execute(select(TestCase))).scalars().all()}
+
+    req_defs = [
+        (
+            shop,
+            "DEMOSHOP-FR-001",
+            "[DEMO] User authentication & welcome greeting",
+            "Registered shoppers can authenticate on /login with valid credentials "
+            "and view greeting.",
+            RequirementCategory.FUNCTIONAL,
+            "Valid login shows 'Welcome Demo Tester'; invalid password displays error banner.",
+            TestPriority.CRITICAL,
+            RequirementMoscow.MUST_HAVE,
+            RequirementStatus.IMPLEMENTED,
+            "1.0",
+            tester,
+            ["DEMOSHOP-TC-001", "DEMOSHOP-TC-002"],
+        ),
+        (
+            shop,
+            "DEMOSHOP-FR-002",
+            "[DEMO] Order checkout & terms validation",
+            "Checkout form accepts valid orders and rejects submission without accepted terms.",
+            RequirementCategory.FUNCTIONAL,
+            "Submitting with terms accepted confirms order; unchecked terms displays inline error.",
+            TestPriority.HIGH,
+            RequirementMoscow.MUST_HAVE,
+            RequirementStatus.IMPLEMENTED,
+            "1.1",
+            dev,
+            ["DEMOSHOP-TC-003", "DEMOSHOP-TC-004"],
+        ),
+        (
+            shop,
+            "DEMOSHOP-FR-003",
+            "[DEMO] Order summary page navigation",
+            "Users can navigate from playground to order summary with visible heading.",
+            RequirementCategory.FUNCTIONAL,
+            "Clicking #nav-summary redirects to /playground/summary and renders #summary-heading.",
+            TestPriority.MEDIUM,
+            RequirementMoscow.SHOULD_HAVE,
+            RequirementStatus.IN_PROGRESS,
+            "1.0",
+            tester,
+            ["DEMOSHOP-TC-005"],
+        ),
+        (
+            shop,
+            "DEMOSHOP-FR-004",
+            "[DEMO] Empty email inline boundary validation",
+            "Submitting login form with empty email shows inline validation message.",
+            RequirementCategory.FUNCTIONAL,
+            "Empty email prevented client-side prior to request submission.",
+            TestPriority.LOW,
+            RequirementMoscow.COULD_HAVE,
+            RequirementStatus.APPROVED,
+            "1.0",
+            tester,
+            ["DEMOSHOP-TC-006"],
+        ),
+        (
+            shop,
+            "DEMOSHOP-NFR-001",
+            "[DEMO] Mobile checkout responsive viewport",
+            "Storefront remains usable at 390px viewport width without horizontal overflow.",
+            RequirementCategory.NON_FUNCTIONAL,
+            "scrollWidth <= innerWidth on 390x844 mobile viewport.",
+            TestPriority.MEDIUM,
+            RequirementMoscow.SHOULD_HAVE,
+            RequirementStatus.APPROVED,
+            "1.0",
+            admin,
+            [],  # intentionally untested!
+        ),
+        (
+            api_proj,
+            "DEMOAPI-FR-001",
+            "[DEMO] API liveness health probe",
+            "GET /health returns HTTP 200 JSON with status=healthy under 500ms.",
+            RequirementCategory.FUNCTIONAL,
+            "200 OK JSON response containing status='healthy' in < 500ms.",
+            TestPriority.CRITICAL,
+            RequirementMoscow.MUST_HAVE,
+            RequirementStatus.IMPLEMENTED,
+            "1.0",
+            admin,
+            ["DEMOAPI-TC-001"],
+        ),
+        (
+            api_proj,
+            "DEMOAPI-FR-002",
+            "[DEMO] Catalog & item creation endpoints",
+            "REST API lists catalog items and handles creation payloads reliably.",
+            RequirementCategory.FUNCTIONAL,
+            "GET /api/items returns JSON list; POST /api/items creates record.",
+            TestPriority.HIGH,
+            RequirementMoscow.MUST_HAVE,
+            RequirementStatus.IMPLEMENTED,
+            "1.0",
+            dev,
+            ["DEMOAPI-TC-002", "DEMOAPI-TC-003"],
+        ),
+        (
+            api_proj,
+            "DEMOAPI-FR-003",
+            "[DEMO] Graceful error handling on /api/fail",
+            "Failure probe endpoint returns documented error semantics.",
+            RequirementCategory.FUNCTIONAL,
+            "Returns expected HTTP status without unhandled exception.",
+            TestPriority.MEDIUM,
+            RequirementMoscow.SHOULD_HAVE,
+            RequirementStatus.IN_PROGRESS,
+            "1.0",
+            dev,
+            ["DEMOAPI-TC-004"],
+        ),
+        (
+            api_proj,
+            "DEMOAPI-NFR-001",
+            "[DEMO] Bearer authentication enforcement",
+            "Protected endpoints reject missing or invalid Bearer tokens with 401.",
+            RequirementCategory.NON_FUNCTIONAL,
+            "GET /api/secure-bearer without Authorization header returns 401.",
+            TestPriority.CRITICAL,
+            RequirementMoscow.MUST_HAVE,
+            RequirementStatus.IMPLEMENTED,
+            "1.0",
+            admin,
+            ["DEMOAPI-TC-005"],
+        ),
+        (
+            api_proj,
+            "DEMOAPI-NFR-002",
+            "[DEMO] Keyboard accessibility traversal",
+            "Manual QA confirms Tab order and visible focus rings across views.",
+            RequirementCategory.NON_FUNCTIONAL,
+            "All interactive elements reachable via keyboard only.",
+            TestPriority.MEDIUM,
+            RequirementMoscow.COULD_HAVE,
+            RequirementStatus.APPROVED,
+            "1.0",
+            tester,
+            ["DEMOAPI-TC-006"],
+        ),
+        (
+            api_proj,
+            "DEMOAPI-FR-004",
+            "[DEMO] Webhook event retries (deprecated scope)",
+            "Legacy webhook retry scope retained only for historical audit reference.",
+            RequirementCategory.FUNCTIONAL,
+            "Deprecated — excluded from active RTM denominator.",
+            TestPriority.LOW,
+            RequirementMoscow.WONT_HAVE,
+            RequirementStatus.DEPRECATED,
+            "0.9",
+            admin,
+            [],
+        ),
+    ]
+
+    for (
+        proj,
+        code,
+        title,
+        desc,
+        cat,
+        criteria,
+        prio,
+        moscow,
+        rstat,
+        ver,
+        owner,
+        tc_codes,
+    ) in req_defs:
+        req = Requirement(
+            project_id=proj.id,
+            code=code,
+            title=title,
+            description=desc,
+            category=cat.value,
+            acceptance_criteria=criteria,
+            priority=prio.value,
+            moscow=moscow.value,
+            status=rstat.value,
+            version=ver,
+            owner_id=owner.id,
+            created_by=admin.id,
+        )
+        session.add(req)
+        await session.flush()
+        for tcc in tc_codes:
+            tc = all_cases.get(tcc)
+            if tc is not None:
+                session.add(
+                    RequirementTestCaseLink(
+                        requirement_id=req.id,
+                        test_case_id=tc.id,
+                        linked_by=admin.id,
+                    )
+                )
+    await session.flush()
 
 
 async def seed_demo_data() -> None:
@@ -233,7 +464,11 @@ async def seed_demo_data() -> None:
             await session.execute(select(Project).where(Project.key == "DEMOSHOP"))
         ).scalar_one_or_none()
         if already_seeded is not None:
-            print("[seed_demo] Demo data already exists (project DEMOSHOP found); skipping.")
+            await _seed_demo_requirements(session)
+            await session.commit()
+            print(
+                "[seed_demo] Demo data already exists (project DEMOSHOP found); ensured RTM seed."
+            )
             return
 
         now = datetime.now(UTC)
@@ -1059,10 +1294,13 @@ async def seed_demo_data() -> None:
                 )
             )
 
+        await _seed_demo_requirements(session)
         await session.commit()
         print("[seed_demo] Successfully seeded [DEMO] users, 2 projects, 4 suites, 12 cases,")
-        print("            4 API saved requests, 6 test runs, 7 defects (all states), 1 AI job,")
-        print("            1 report snapshot, and 8 activity log entries.")
+        print("            11 requirements (RTM links), 4 API saved requests, 6 test runs,")
+        print(
+            "            7 defects (all states), 1 AI job, 1 report snapshot, and 8 activity logs."
+        )
         print("[seed_demo] Demo logins:")
         for email, _name, pwd, role in DEMO_USERS:
             print(f"            - {role.value:9s}: {email} / {pwd}")

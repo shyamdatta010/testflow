@@ -169,6 +169,7 @@ async def _build_report_snapshot(
             "open_defects": analytics.open_defects,
             "total_defects": defect_count,
         },
+        "requirements_traceability": analytics.requirements_coverage.model_dump(),
         "defects_by_severity": [i.model_dump() for i in analytics.defects_by_severity],
         "results": detailed,
         "failed_results": failed,

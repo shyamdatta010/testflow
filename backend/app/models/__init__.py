@@ -7,6 +7,7 @@ from app.models.defect import Defect, DefectAttachment, DefectComment
 from app.models.execution import Artifact, TestResult, TestRun
 from app.models.project import Project, ProjectMember
 from app.models.report import ActivityLog, Report
+from app.models.requirement import Requirement, RequirementTestCaseLink
 from app.models.testing import TestCase, TestStep, TestSuite
 from app.models.user import RefreshToken, User
 
@@ -25,6 +26,8 @@ __all__ = [
     "ProjectMember",
     "RefreshToken",
     "Report",
+    "Requirement",
+    "RequirementTestCaseLink",
     "TestCase",
     "TestResult",
     "TestRun",

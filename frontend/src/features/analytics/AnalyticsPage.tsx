@@ -227,11 +227,41 @@ export function AnalyticsPage() {
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] text-text-muted">Requirements Coverage</p>
             <Badge tone="neutral">Unavailable</Badge>
+            <p className="text-[11px] text-text-muted">Requirements Coverage (RTM)</p>
+            <Badge tone={summary?.requirements_coverage.available ? "pass" : "neutral"}>
+              {summary?.requirements_coverage.available ? "Live DB" : "No Requirements"}
+            </Badge>
           </div>
           <p className="mt-1 text-[11px] text-text-secondary">
             {summary?.requirements_coverage.note ??
               "Requires explicit requirement traceability links."}
           </p>
+          {summary?.requirements_coverage.available ? (
+            <div className="mt-1 space-y-1">
+              <p className="font-mono text-sm font-semibold text-text">
+                {summary.requirements_coverage.req_verification_coverage_pct ?? "N/A"}% verified (
+                {summary.requirements_coverage.verified_requirements_count ?? 0}/
+                {summary.requirements_coverage.total_requirements ?? 0})
+              </p>
+              <p className="font-mono text-[10.5px] text-text-secondary">
+                Design: {summary.requirements_coverage.req_test_design_coverage_pct ?? "N/A"}% ·
+                Exec: {summary.requirements_coverage.req_execution_coverage_pct ?? "N/A"}% ·
+                Untested: {summary.requirements_coverage.untested_requirements_count ?? 0} ·
+                Failing: {summary.requirements_coverage.failing_requirements_count ?? 0}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-1 text-[11px] text-text-secondary">
+              {summary?.requirements_coverage.note ??
+                "Create requirements in Requirements & RTM to calculate live coverage."}
+            </p>
+          )}
+          <Link
+            to="/requirements"
+            className="mt-1.5 inline-block text-[11px] font-medium text-accent hover:underline"
+          >
+            Open Traceability Matrix →
+          </Link>
         </Card>
       </section>
 

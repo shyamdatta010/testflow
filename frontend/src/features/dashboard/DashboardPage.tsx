@@ -320,6 +320,13 @@ export function DashboardPage({ health }: DashboardPageProps) {
         <span>
           {summary
             ? `${summary.total_projects} project(s) · ${summary.total_test_cases} test case(s) · ${summary.open_defects} open defect(s) · Pass rate: ${summary.test_pass_percentage !== null ? `${summary.test_pass_percentage}%` : "N/A"}`
+            ? `${summary.total_projects} project(s) · ${summary.total_test_cases} test case(s) · ${summary.open_defects} open defect(s) · Pass rate: ${summary.test_pass_percentage !== null ? `${summary.test_pass_percentage}%` : "N/A"} · Req verified: ${
+                summary.requirements_coverage.available &&
+                summary.requirements_coverage.req_verification_coverage_pct !== null &&
+                summary.requirements_coverage.req_verification_coverage_pct !== undefined
+                  ? `${summary.requirements_coverage.req_verification_coverage_pct}% (${summary.requirements_coverage.verified_requirements_count ?? 0}/${summary.requirements_coverage.total_requirements ?? 0})`
+                  : "N/A"
+              }`
             : "Live database aggregation"}
         </span>
         <div className="flex items-center gap-2">

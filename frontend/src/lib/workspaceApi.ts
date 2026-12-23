@@ -40,6 +40,9 @@ export interface ApiProjectStats {
   pass_rate: number;
   open_defects: number;
   member_count: number;
+  total_requirements?: number;
+  verified_requirements?: number;
+  requirement_verification_pct?: number | null;
 }
 
 export interface ApiProjectActivity {
@@ -112,6 +115,7 @@ export interface ApiTestCase {
   created_at: string;
   updated_at: string;
   steps: ApiTestStep[];
+  linked_requirements?: Array<{ id: string; code: string; title: string }>;
 }
 
 export interface CsvImportResult {

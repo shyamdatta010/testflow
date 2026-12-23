@@ -28,6 +28,7 @@ import {
   type SortDirection,
   type TableColumn,
 } from "../../components/ui";
+import { requirementsApi, type RequirementDTO } from "../../lib/requirementsApi";
 import {
   workspaceApi,
   type ApiProject,
@@ -72,6 +73,8 @@ export function TestCasesPage() {
   const [projects, setProjects] = useState<ApiProject[]>([]);
   const [projectId, setProjectId] = useState("");
   const [suites, setSuites] = useState<ApiTestSuite[]>([]);
+  const [requirements, setRequirements] = useState<RequirementDTO[]>([]);
+  const [linkedReqIds, setLinkedReqIds] = useState<Set<string>>(new Set());
   const [cases, setCases] = useState<ApiTestCase[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -105,6 +108,7 @@ export function TestCasesPage() {
     setError(null);
     try {
       const [suitesRes, casesRes] = await Promise.all([
+      const [suitesRes, casesRes, reqsRes] = await Promise.all([
         workspaceApi.listSuites(accessToken, projectId, "", 1, 100),
         workspaceApi.listTestCases(accessToken, projectId, {
           search,
@@ -116,10 +120,14 @@ export function TestCasesPage() {
           page,
           page_size: pageSize,
         }),
+        requirementsApi
+          .list(accessToken, projectId, { page: 1, page_size: 200 })
+          .catch(() => ({ items: [] as RequirementDTO[], total: 0, page: 1, page_size: 200 })),
       ]);
       setSuites(suitesRes.items);
       setCases(casesRes.items);
       setTotal(casesRes.total);
+      setRequirements(Array.isArray(reqsRes.items) ? reqsRes.items : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load test cases.");
     } finally {
@@ -144,11 +152,13 @@ export function TestCasesPage() {
   function openCreate() {
     setEditing(null);
     setForm(EMPTY_FORM);
+    setLinkedReqIds(new Set());
     setModalOpen(true);
   }
 
   function openEdit(item: ApiTestCase) {
     setEditing(item);
+    setLinkedReqIds(new Set((item.linked_requirements ?? []).map((r) => r.id)));
     setForm({
       title: item.title,
       suite_id: item.suite_id ?? "",
@@ -199,9 +209,19 @@ export function TestCasesPage() {
     try {
       if (editing) {
         await workspaceApi.updateTestCase(accessToken, editing.id, payload);
+        if (requirements.length > 0) {
+          await requirementsApi
+            .syncForTestCase(accessToken, editing.id, [...linkedReqIds])
+            .catch(() => undefined);
+        }
         notify({ tone: "pass", title: `Updated ${editing.code}` });
       } else {
         const created = await workspaceApi.createTestCase(accessToken, projectId, payload);
+        if (linkedReqIds.size > 0) {
+          await requirementsApi
+            .syncForTestCase(accessToken, created.id, [...linkedReqIds])
+            .catch(() => undefined);
+        }
         notify({ tone: "pass", title: `Created ${created.code}` });
       }
       setModalOpen(false);
@@ -305,6 +325,15 @@ export function TestCasesPage() {
           <p className="mt-0.5 text-[11.5px] text-text-muted">
             {c.suite_name ?? "Ungrouped"} · {c.category} · {c.steps.length} step(s)
           </p>
+          {c.linked_requirements && c.linked_requirements.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {c.linked_requirements.map((req) => (
+                <Badge key={req.id} tone="neutral">
+                  {req.code}
+                </Badge>
+              ))}
+            </div>
+          )}
         </div>
       ),
     },
@@ -601,6 +630,43 @@ export function TestCasesPage() {
             value={form.expected_result}
             onChange={(e) => setForm((f) => ({ ...f, expected_result: e.target.value }))}
           />
+          {requirements.length > 0 && (
+            <div className="space-y-2 rounded-md border border-border bg-surface/40 p-3">
+              <span className="text-xs font-medium text-text">
+                Linked Requirements ({linkedReqIds.size})
+              </span>
+              <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                {requirements.map((req) => {
+                  const checked = linkedReqIds.has(req.id);
+                  return (
+                    <label
+                      key={req.id}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-[11px] transition-colors ${
+                        checked
+                          ? "border-accent/60 bg-accent/10 text-text"
+                          : "border-border bg-bg text-text-secondary hover:text-text"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setLinkedReqIds((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(req.id)) next.delete(req.id);
+                            else next.add(req.id);
+                            return next;
+                          })
+                        }
+                        className="rounded border-border bg-surface"
+                      />
+                      <span className="font-mono">{req.code}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="space-y-2 rounded-md border border-border bg-surface/40 p-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-text">

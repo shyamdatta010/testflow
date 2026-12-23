@@ -191,3 +191,17 @@ Full defect register, screenshot evidence, and live matrix: [FUNCTIONAL_AUDIT.md
 - `QA-FUNC-004` (Low): Header `...` menu hides `"Login Screen"` while authenticated.
 
 **Open Minor Items Logged:** `QA-UX-001` (expected `401` console log on logged-out `/register` refresh probe), `QA-A11Y-002` (`Dropdown.tsx` nested trigger role), `QA-UI-002` (API assertion placeholder truncation), `QA-UI-003` (decorative breadcrumb star), `QA-SEC-006` (`pillow 13.0.0` advisory), and `QA-COV-001` (frontend `65.38%` vs `70%` stretch target).
+
+---
+
+## 11. Requirements Management & RTM Module Verification (2026-12-23)
+
+- **Backend (`0009_requirements_rtm`, 21 ORM tables, 79 `.py` files):**
+  - `ruff format --check` (`105` files), `ruff check` (`0` errors), `mypy app` (`0` errors / `79` files), `alembic upgrade head --sql` (`0001 → 0009_requirements_rtm` OK).
+  - `pytest --cov=app`: **`45 passed, 12 warnings`** · **`87.7%` (`4,560 / 5,201` statements, displayed `88%`)**. New `test_requirements_rtm.py` covers pure strict-verification invariants, CRUD, `409` duplicate code, `400` cross-project rejection, bidirectional sync, end-to-end trace chain, `403` RBAC isolation, formula-safe CSV, XML-escaped PDF, Analytics live RTM, Project Stats, and main QA report RTM snapshots.
+- **Frontend (`17` lazy-loaded pages):**
+  - `prettier`, `eslint .`, `tsc -b --noEmit` (`0` errors), `vite build` (**`313.00 kB` initial JS / `96.89 kB` gzip**, `0` warnings).
+  - `vitest run --coverage`: **`3` files, `16 / 16` passed** · **`66.49%` stmts/lines · `70.45%` branches · `26.98%` funcs** (`RequirementsPage.tsx` `78.52%`, `AnalyticsPage.tsx` `97.07%`, `FormControls.tsx` `100%`).
+- **Live Browser E2E (`qa_rtm_browser.py` — Playwright Chromium):** **`10 / 10` PASS**, `0` failures, `0` page errors (`DEMOAPI-RTM.csv`, `DEMOAPI-RTM.pdf`, reload & restart persistence `DEMOAPI-FR-005`, `Live DB` Analytics card replacing `Unavailable`, Project Details KPI & button, Test Cases linked badges, mobile `390×844` overflow `0`).
+- **Accessibility Fix:** Added React `useId()` auto-association in `FormControls.tsx` (`Select`, `Textarea`) caught when `get_by_label("Acceptance Criteria")` initially failed.
+- **Screenshot Evidence:** [06_rtm_matrix.png](assets/audit/06_rtm_matrix.png), [07_rtm_trace_modal.png](assets/audit/07_rtm_trace_modal.png), [08_analytics_rtm.png](assets/audit/08_analytics_rtm.png).

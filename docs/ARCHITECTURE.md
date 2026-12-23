@@ -5,10 +5,15 @@
 | **Document ID** | `TF-ARCH-001` |
 | **Version** | `1.0.0` (Complete Architecture Design — Pending User Approval) |
 | **Date** | `2026-12-22` |
+| **Version** | `1.1.0` (Implemented Modular Monolith + Requirements & RTM Module; 21 Tables) |
+| **Date** | `2026-12-23` |
 | **Architecture Style** | Layered **Modular Monolith** + Decoupled React SPA |
 | **Aligned With** | [SRS.md](SRS.md) (`TF-SRS-001 v1.0.0`), [GUI_GUIDELINES.md](GUI_GUIDELINES.md), [API_SPECIFICATION.md](API_SPECIFICATION.md), [DECISIONS.md](DECISIONS.md) |
 | **Standalone Diagrams** | All 16 Mermaid sources saved in [`../diagrams/`](../diagrams/README.md) |
 | **Status** | Draft for Approval (No implementation started) |
+| **Aligned With** | [SRS.md](SRS.md) (`TF-SRS-001 v1.1.0`), [GUI_GUIDELINES.md](GUI_GUIDELINES.md), [API_SPECIFICATION.md](API_SPECIFICATION.md), [DECISIONS.md](DECISIONS.md) |
+| **Standalone Diagrams** | All 16 Mermaid sources saved in [`../diagrams/`](../diagrams/README.md) (updated for `0009_requirements_rtm`) |
+| **Status** | Implemented (`v1.0.0` + Cycle 2 Requirements & RTM; Alembic Head `0009_requirements_rtm`) |
 
 ---
 

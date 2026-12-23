@@ -7,8 +7,11 @@
 | **Standard Inspiration** | ISO/IEC/IEEE 29148:2018 (tailored for a university Software Engineering project) |
 | **Version** | `1.0.0` (Complete Specification — Pending Stakeholder Sign-Off) |
 | **Date** | `2026-12-22` |
+| **Version** | `1.1.0` (Implemented Baseline + Requirements & RTM Module) |
+| **Date** | `2026-12-23` |
 | **Project Duration** | 12 Weeks (Windows 11 Development Host) |
 | **Status** | Draft for Supervisor / User Approval (No implementation started) |
+| **Status** | Implemented (`v1.0.0` + Cycle 2 RTM Module; Alembic Head `0009_requirements_rtm`) |
 | **Related Documents** | [ARCHITECTURE.md](ARCHITECTURE.md), [API_SPECIFICATION.md](API_SPECIFICATION.md), [GUI_GUIDELINES.md](GUI_GUIDELINES.md), [ROADMAP.md](ROADMAP.md), [DECISIONS.md](DECISIONS.md) |
 
 ---
@@ -19,6 +22,7 @@
 | :---: | :---: | :--- | :--- |
 | `0.1.0` | `2026-12-22` | TestFlow Team | Initial baseline SRS outline created during Phase 1 scaffolding. |
 | `1.0.0` | `2026-12-22` | TestFlow Team | Full IEEE 29148-inspired SRS with uniquely numbered FR/NFR catalog, MoSCoW prioritization, RBAC matrix, use cases, Given/When/Then acceptance criteria, RTM, feasibility analysis, and risk register. |
+| `1.1.0` | `2026-12-23` | TestFlow Team | Updated status to implemented baseline and added `FR-045`–`FR-050` for Requirements Management & live database-backed Requirements Traceability Matrix (`0009_requirements_rtm`). |
 
 ---
 
@@ -238,14 +242,27 @@ TestFlow replaces scattered workflows with one modular, PostgreSQL-backed platfo
 | `FR-043` | The system may stream live test run progress events via Server-Sent Events (SSE) instead of HTTP polling. | **C** | Runs |
 | `FR-044` | The system won't include multi-tenant billing, subscription plans, or two-way commercial integrations (Jira/Slack) in the 12-week release. | **W** | Platform |
 
+### 6.7b Requirements Management & Traceability Matrix (RTM) *(Added v1.1.0 — Cycle 2)*
+| ID | Requirement Statement | MoSCoW | Module |
+| :--- | :--- | :---: | :--- |
+| `FR-045` | The system shall allow project members to create, read, update, and delete functional (`FR`) and non-functional (`NFR`) requirements with unique per-project IDs, title, description, acceptance criteria, priority, MoSCoW classification, status, version, and owner. | **M** | Requirements |
+| `FR-046` | The system shall enforce many-to-many links between requirements and test cases within the same project (`requirement_test_cases`), rejecting cross-project links (`400`) and preserving test cases when a requirement is deleted. | **M** | RTM |
+| `FR-047` | The system shall construct end-to-end traceability chains (`Requirement → Test Case → Test Run → Test Result → Defect`) scoped by project membership (`403` for non-members). | **M** | RTM |
+| `FR-048` | The system shall compute test-design coverage, execution coverage, strict verification coverage, untested requirements, failing requirements, and unresolved-defect requirements using explicit active denominators (excluding `status = 'deprecated'`). A requirement shall **never** be marked `verified` merely because a test case exists. | **M** | RTM / Analytics |
+| `FR-049` | The system shall support filtering, searching, and exporting the Requirements Traceability Matrix in formula-safe CSV and landscape A4 ReportLab PDF formats. | **S** | RTM / Reports |
+| `FR-050` | The system shall integrate live RTM metrics into Project Details, Test Case Management (bidirectional linking), Dashboard, Analytics (replacing `unavailable`), and exported QA Reports. | **M** | Integration |
+
 ### 6.8 Requirement Count Summary
 | MoSCoW Category | Functional (`FR`) | Non-Functional (`NFR`) | Total |
 | :--- | :---: | :---: | :---: |
 | **Must Have (M)** | 30 | 12 | 42 |
 | **Should Have (S)** | 8 | 4 | 12 |
+| **Must Have (M)** | 35 | 12 | 47 |
+| **Should Have (S)** | 9 | 4 | 13 |
 | **Could Have (C)** | 3 | 0 | 3 |
 | **Won't Have (W)** | 3 | 1 | 4 |
 | **Total** | **44** | **17** | **61** |
+| **Total** | **50** | **17** | **67** |
 
 ---
 

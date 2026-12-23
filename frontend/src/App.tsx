@@ -42,6 +42,9 @@ const ProjectsPage = lazy(() =>
 const ReportsPage = lazy(() =>
   import("./features/reports/ReportsPage").then((m) => ({ default: m.ReportsPage })),
 );
+const RequirementsPage = lazy(() =>
+  import("./features/requirements/RequirementsPage").then((m) => ({ default: m.RequirementsPage })),
+);
 const SettingsPage = lazy(() =>
   import("./features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
@@ -111,6 +114,7 @@ function WorkspaceRoutes() {
                   <Route path="/" element={<DashboardPage health={health} />} />
                   <Route path="/projects" element={<ProjectsPage />} />
                   <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
+                  <Route path="/requirements" element={<RequirementsPage />} />
                   <Route path="/test-suites" element={<TestSuitesPage />} />
                   <Route path="/test-cases" element={<TestCasesPage />} />
                   <Route path="/test-execution" element={<TestExecutionPage />} />

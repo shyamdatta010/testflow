@@ -179,6 +179,9 @@ function installAuthedFetch() {
         page_size: 10,
       });
     }
+    if (url.includes("/projects/p-1/requirements")) {
+      return makeJson({ items: [], total: 0, page: 1, page_size: 200 });
+    }
     if (url.includes("/projects/p-1/runs")) {
       return makeJson({ items: [], total: 0, page: 1, page_size: 10 });
     }
@@ -287,7 +290,9 @@ describe("Cycle 2 QA Functional & Component Tests", () => {
     installAuthedFetch();
     wrap(<SettingsPage health={MOCK_HEALTH} onRefreshHealth={vi.fn()} />);
     expect(await screen.findByText("Change Password")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Current Password"), { target: { value: "OldPass123" } });
+    fireEvent.change(screen.getByLabelText("Current Password"), {
+      target: { value: "OldPass123" },
+    });
     fireEvent.change(screen.getByLabelText("New Password"), { target: { value: "NewPass123" } });
     fireEvent.change(screen.getByLabelText("Confirm New Password"), {
       target: { value: "Different123" },

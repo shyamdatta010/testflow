@@ -100,3 +100,23 @@ class ReportFormat(StrEnum):
     CSV = "csv"
     HTML = "html"
     PDF = "pdf"
+
+
+class RequirementCategory(StrEnum):
+    FUNCTIONAL = "functional"
+    NON_FUNCTIONAL = "non_functional"
+
+
+class RequirementMoscow(StrEnum):
+    MUST_HAVE = "must_have"
+    SHOULD_HAVE = "should_have"
+    COULD_HAVE = "could_have"
+    WONT_HAVE = "wont_have"
+
+
+class RequirementStatus(StrEnum):
+    DRAFT = "draft"
+    APPROVED = "approved"
+    IN_PROGRESS = "in_progress"
+    IMPLEMENTED = "implemented"
+    DEPRECATED = "deprecated"

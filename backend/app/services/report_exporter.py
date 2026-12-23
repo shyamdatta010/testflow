@@ -57,6 +57,45 @@ def export_report_csv(snapshot: dict[str, Any]) -> bytes:
         val = summary.get(key)
         writer.writerow([label, "N/A" if val is None else _csv_safe(val)])
     writer.writerow([])
+    rtm = snapshot.get("requirements_traceability")
+    if isinstance(rtm, dict):
+        writer.writerow(["Requirements Traceability Summary"])
+        writer.writerow(["Metric", "Value"])
+        writer.writerow(["Active Requirements (Denominator)", rtm.get("total_requirements", 0)])
+        writer.writerow(["Deprecated (Excluded)", rtm.get("deprecated_requirements", 0)])
+        writer.writerow(
+            [
+                "Test-Design Coverage (%)",
+                "N/A"
+                if rtm.get("req_test_design_coverage_pct") is None
+                else rtm.get("req_test_design_coverage_pct"),
+            ]
+        )
+        writer.writerow(
+            [
+                "Execution Coverage (%)",
+                "N/A"
+                if rtm.get("req_execution_coverage_pct") is None
+                else rtm.get("req_execution_coverage_pct"),
+            ]
+        )
+        writer.writerow(
+            [
+                "Verification Coverage (%)",
+                "N/A"
+                if rtm.get("req_verification_coverage_pct") is None
+                else rtm.get("req_verification_coverage_pct"),
+            ]
+        )
+        writer.writerow(["Untested Requirements", rtm.get("untested_requirements_count", 0)])
+        writer.writerow(["Failing Requirements", rtm.get("failing_requirements_count", 0)])
+        writer.writerow(
+            [
+                "Requirements w/ Unresolved Defects",
+                rtm.get("unresolved_defect_requirements_count", 0),
+            ]
+        )
+        writer.writerow([])
 
     writer.writerow(["Defect Summary by Severity"])
     writer.writerow(["Severity", "Count"])
@@ -195,6 +234,46 @@ def export_report_pdf(snapshot: dict[str, Any]) -> bytes:
         )
     )
     story.append(kpi_table)
+
+    rtm = snapshot.get("requirements_traceability")
+    if isinstance(rtm, dict) and rtm.get("total_requirements", 0) > 0:
+        story.append(Paragraph("1b. Requirements Traceability Coverage", h2_style))
+
+        def _fp(val: object) -> str:
+            return f"{val}%" if val is not None else "N/A"
+
+        rtm_rows = [
+            [
+                "Active Reqs",
+                "Test-Design %",
+                "Execution %",
+                "Verification %",
+                "Untested",
+                "Failing",
+            ],
+            [
+                str(rtm.get("total_requirements", 0)),
+                _fp(rtm.get("req_test_design_coverage_pct")),
+                _fp(rtm.get("req_execution_coverage_pct")),
+                _fp(rtm.get("req_verification_coverage_pct")),
+                str(rtm.get("untested_requirements_count", 0)),
+                str(rtm.get("failing_requirements_count", 0)),
+            ],
+        ]
+        rtm_tbl = Table(rtm_rows, colWidths=[29.6 * mm] * 6)
+        rtm_tbl.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#27272A")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTSIZE", (0, 0), (-1, -1), 7.8),
+                    ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                    ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#D1D5DB")),
+                    ("PADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
+        story.append(rtm_tbl)
 
     # Defect Summary
     story.append(Paragraph("2. Defect Summary", h2_style))

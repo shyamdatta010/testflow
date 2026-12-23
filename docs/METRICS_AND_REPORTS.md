@@ -2,6 +2,8 @@
 
 **Last Updated:** 2026-12-22  
 **Data Policy:** All metrics are calculated live from persisted database tables (`projects`, `test_cases`, `test_runs`, `test_results`, `defects`, `activity_logs`). **No code coverage, requirements coverage, or synthetic quality scores are ever fabricated.**
+**Last Updated:** 2026-12-23 (`v1.1.0` — Live RTM Traceability Added)  
+**Data Policy:** All metrics are calculated live from persisted database tables (`projects`, `requirements`, `requirement_test_cases`, `test_cases`, `test_runs`, `test_results`, `defects`, `activity_logs`). **No code coverage or synthetic quality scores are ever fabricated.**
 
 ---
 
@@ -24,12 +26,19 @@
 | `execution_coverage_pct` | Test Case Execution Coverage | `round((distinct test_case_id in filtered test_results / total_test_cases) * 100, 1)`. | `null` (`N/A`) |
 | `automation_coverage_pct` | Automation Coverage | `round((test_cases where execution_type = 'automated' / total_test_cases) * 100, 1)`. | `null` (`N/A`) |
 | `requirements_coverage` | Requirements Coverage | Explicitly returned as `{ available: false, percentage: null }` because no requirements traceability table is linked in this release. | `Unavailable` |
+| `req_test_design_coverage_pct` | Requirements Test-Design Coverage | `(active requirements with ≥ 1 linked test case / total active requirements) × 100`. Denominator excludes `status = 'deprecated'`. | `null` (`N/A`) |
+| `req_execution_coverage_pct` | Requirements Execution Coverage | `(active requirements with ≥ 1 linked test case executed / total active requirements) × 100`. Denominator excludes `status = 'deprecated'`. | `null` (`N/A`) |
+| `req_verification_coverage_pct` (`requirements_coverage.percentage`) | Requirements Verification Coverage | `(active requirements where ALL linked test cases' latest result = 'passed' AND 0 unresolved linked defects / total active requirements) × 100`. **Strict rule:** A linked test case alone NEVER verifies a requirement. | `null` (`N/A`) |
+| `untested_requirements_count` | Untested Requirements | Count of active requirements with `0` linked test cases. | `0` |
+| `failing_requirements_count` | Requirements With Failing Tests | Count of active requirements with `≥ 1` linked test case whose latest execution result is `failed` or `error`. | `0` |
+| `unresolved_defect_requirements_count` | Requirements With Unresolved Defects | Count of active requirements linked (via `test_case_id`, `test_result_id`, or `test_run_id`) to `≥ 1` defect in status `new`, `open`, `in_progress`, `retest`, or `reopened`. | `0` |
 
 ---
 
 ## 2. Exported Report Contents (PDF & CSV)
 
 Generated reports store an immutable JSON snapshot inside the `reports` table (`format` constrained to `json | csv | html | pdf`) and stream formatted downloads via `GET /api/v1/reports/{report_id}/download?format=pdf|csv`:
+Generated QA reports store an immutable JSON snapshot inside the `reports` table (`format` constrained to `json | csv | html | pdf`) and stream formatted downloads via `GET /api/v1/reports/{report_id}/download?format=pdf|csv`:
 
 1. **Project information:** Report code (`{KEY}-RPT-{NNN}`), title, project name/key, base URL, and UTC generation timestamp.
 2. **Execution summary:** Exact KPI table matching Section 1 above.
@@ -37,7 +46,17 @@ Generated reports store an immutable JSON snapshot inside the `reports` table (`
 4. **Failed & errored test cases:** Dedicated section highlighting code, title, status, and error message.
 5. **Detailed test results:** Full table of run name, case code, title, category, status, duration (`ms`), and error message.
 6. **Integrity notice:** Explains the Pass % formula and states no coverage scores are fabricated.
+3. **Requirements Traceability Coverage (`1b`):** Active requirement denominator, test-design %, execution %, verification %, untested count, and failing count when requirements exist.
+4. **Defect summary:** Counts grouped by severity (`critical`, `high`, `medium`, `low`) plus total open defects.
+5. **Failed & errored test cases:** Dedicated section highlighting code, title, status, and error message.
+6. **Detailed test results:** Full table of run name, case code, title, category, status, duration (`ms`), and error message.
+7. **Integrity notice:** Explains the Pass % formula and states no coverage scores are fabricated.
 
 - **PDF Engine:** Pure-Python **ReportLab** (`A4`, styled tables, clean typography).
+Standalone **Requirements Traceability Matrix (RTM)** exports are available via:
+- `GET /api/v1/projects/{project_id}/requirements/matrix/export.csv` (formula-safe CSV)
+- `GET /api/v1/projects/{project_id}/requirements/matrix/export.pdf` (landscape A4 ReportLab PDF)
+
+- **PDF Engine:** Pure-Python **ReportLab** (`A4` / `landscape(A4)`, XML-escaped `Paragraph` cells, styled tables).
 - **CSV Security:** Neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r` prefixed with `'`).
 

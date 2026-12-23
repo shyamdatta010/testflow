@@ -4,6 +4,20 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-23 — Requirements Management & Traceability Matrix (`v1.1.0`, `0009_requirements_rtm`)
+- Replaced `requirements_coverage.available = false` with genuine database-backed **Requirements Management & RTM** (`FR-045`–`FR-050`, Alembic `0009_requirements_rtm`, total **`21` ORM tables**):
+  - Added `requirements` (unique `(project_id, code)`, FR/NFR, acceptance criteria, priority, MoSCoW, status, version, owner) and `requirement_test_cases` (many-to-many join enforcing same-project links; deleting requirements preserves test cases).
+  - Implemented `RequirementRepository`, `RequirementService`, pure `classify_requirement_status()` (strictly **never** verifies a requirement merely because a test case exists; requires all linked tests' latest result = `passed` and `0` unresolved defects; active denominator excludes `deprecated`), `rtm_exporter.py` (formula-safe CSV + landscape A4 ReportLab PDF), and `12` REST operations under `/api/v1` tag `"Requirements & Traceability"`.
+  - Integrated live RTM across `ProjectDetailsPage` (`Requirements Verified` KPI + link), `TestCasesPage` (linked req badges + bidirectional checkboxes), `DashboardPage`, `AnalyticsPage` (`Live DB` card replacing `Unavailable`), `ReportsPage` + `report_exporter.py` (`1b. Requirements Traceability Coverage` in PDF/CSV), and `seed_demo.py` (idempotent `11` `[DEMO]` requirements & links).
+  - Fixed `FormControls.tsx` (`Select`/`Textarea`) to auto-associate `<label htmlFor>` via React `useId()` (accessibility bug caught during live Playwright testing).
+- **Verified:**
+  - Backend: `ruff format --check` (`105` files), `ruff check` (`0` errors), `mypy app` (`0` errors / `79` files), `alembic upgrade head --sql` (`0001→0009_requirements_rtm` OK), `pytest --cov=app` **`45 passed, 12 warnings`** (**`87.7%` / `4,560 / 5,201` statements, displayed `88%`**).
+  - Frontend: `prettier`, `eslint .`, `tsc -b --noEmit` (`0` errors), `vitest run --coverage` (**`16/16` passed**, **`66.49%` stmts / `70.45%` branches**; `RequirementsPage.tsx` `78.52%`, `AnalyticsPage.tsx` `97.07%`), `vite build` (`313.00 kB` initial JS / `96.89 kB` gzip).
+  - Live Playwright RTM E2E (`qa_rtm_browser.py`): **`10 / 10` PASS** (`DEMOAPI-RTM.csv`, `DEMOAPI-RTM.pdf`, browser refresh & shutdown persistence `DEMOAPI-FR-005`, `Live DB` Analytics card, Project Details, Test Cases badges, `390×844` overflow `0`, `0` page errors).
+- Updated `docs/SRS.md`, `docs/ARCHITECTURE.md`, `docs/API_SPECIFICATION.md`, `docs/METRICS_AND_REPORTS.md`, `docs/PROJECT_REPORT.md` (Appendix B), `diagrams/04_database_er.mmd`, `diagrams/02_backend_component.mmd`, `diagrams/README.md`, `docs/TEST_REPORT.md`, `docs/TASKS.md`, and `docs/HANDOFF.md`.
+
+---
+
 ## 2026-12-22 — Cycle 2 Independent Functional Audit & Tooling Baseline
 - Installed approved QA tooling: **`@vitest/coverage-v8@2.1.9`** (`frontend/`, added `coverage/` ignore in `eslint.config.js` and `.gitignore`) and **`pip-audit 2.10.1`** (`backend/.venv`, keeping `uv.lock` clean).
 - Enabled `concurrency = ["greenlet", "thread"]` in `backend/pyproject.toml` so async SQLAlchemy coroutine coverage is traced accurately (**`87.5%` / `3,842 / 4,390` statements, displayed `88%`**, up from under-counted `71.9%`; `43 passed, 10 warnings`).

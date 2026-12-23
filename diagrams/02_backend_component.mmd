@@ -2,6 +2,7 @@ flowchart TD
     subgraph API["API Layer (app/api/v1)"]
         Deps["deps.py (DB Session, Auth, RBAC, DI)"]
         Routers["Domain Routers (auth, projects, suites, cases, runs, defects, ai, analytics, reports)"]
+        Routers["Domain Routers (auth, projects, requirements, suites, cases, runs, defects, ai, analytics, reports)"]
     end
 
     subgraph Schemas["DTO Layer (app/schemas)"]
@@ -11,6 +12,7 @@ flowchart TD
     subgraph Services["Service Layer (app/services)"]
         AuthSvc["AuthService"]
         ProjSvc["ProjectService"]
+        ReqSvc["RequirementService (RTM)"]
         CaseSvc["TestCaseService"]
         RunSvc["TestRunService"]
         DefectSvc["DefectService"]
@@ -23,6 +25,7 @@ flowchart TD
         Exec["executors/ (TestExecutor, ApiExecutor, PlaywrightWebExecutor, URLGuard)"]
         AI["ai/ (AITestGenerator, GeminiTestGenerator)"]
         Rep["reports/ (ReportExporterFactory: JSON, CSV, HTML)"]
+        Rep["reports/ (report_exporter, rtm_exporter: PDF & CSV)"]
     end
 
     subgraph Data["Persistence Layer"]

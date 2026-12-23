@@ -81,7 +81,8 @@
 
 ## Cycle 2: Functional Audit & Environment Hardening
 - [x] `T-110` Independent live Playwright functional audit (`26/26` PASS), fixed `QA-FUNC-001`–`004`, `QA-A11Y-001`, `QA-UI-001`, installed `@vitest/coverage-v8@2.1.9` & `pip-audit 2.10.1`, measured backend `87.5%` & frontend `65.38%` coverage (`docs/FUNCTIONAL_AUDIT.md`).
-- [!] `T-111` Complete Phase 12 Docker image builds, PostgreSQL 16 `alembic upgrade head` (`0001→0008`), `EXPLAIN ANALYZE`, and Docker backup/restore. *(Blocked on elevated `wsl --install --no-distribution` + Windows reboot)*
+- [x] `T-112` Implement Requirements Management & Requirements Traceability Matrix (`FR-045`–`FR-050`, `0009_requirements_rtm`, 21 tables, strict verification metrics, CSV/PDF export, full UI/Analytics/Reports integration, `FormControls.tsx` `useId()` fix, `45/45` Pytest / `16/16` Vitest / `10/10` live RTM E2E).
+- [!] `T-111` Complete Phase 12 Docker image builds, PostgreSQL 16 `alembic upgrade head` (`0001→0009`), `EXPLAIN ANALYZE`, and Docker backup/restore. *(Blocked on elevated `wsl --install --no-distribution` + Windows reboot)*
 
 ## Optional Future Enhancements
 - [ ] `T-110` Add read-only `Viewer` role (`QA-BUG-006`) if required by supervisor.

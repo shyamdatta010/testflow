@@ -192,6 +192,19 @@ export function ReportsPage() {
           Generate PDF and CSV QA reports containing project info, execution summary, failed tests,
           defect summary, and UTC timestamp.
         </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-base font-semibold text-text">Reports</h1>
+          <p className="text-xs text-text-secondary">
+            Generate PDF and CSV QA reports containing project info, execution summary, requirements
+            traceability coverage, failed tests, defect summary, and UTC timestamp.
+          </p>
+        </div>
+        <Link to={projectId ? `/requirements?project_id=${projectId}` : "/requirements"}>
+          <Button variant="secondary" size="sm">
+            Traceability Matrix (RTM)
+          </Button>
+        </Link>
       </div>
 
       {error && <ErrorState message={error} onRetry={() => void loadReports()} />}

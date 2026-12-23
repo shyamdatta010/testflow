@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Archive, ArrowLeft, Globe, LogIn, UserPlus } from "lucide-react";
+import { Archive, ArrowLeft, GitBranch, Globe, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 import {
   Badge,
@@ -172,6 +173,11 @@ export function ProjectDetailsPage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <Link to={`/requirements?project_id=${project.id}`}>
+            <Button variant="secondary" leftIcon={<GitBranch className="h-3.5 w-3.5" />}>
+              Requirements & RTM
+            </Button>
+          </Link>
           <Button
             variant="secondary"
             leftIcon={<UserPlus className="h-3.5 w-3.5" />}
@@ -198,6 +204,7 @@ export function ProjectDetailsPage() {
       </div>
 
       <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <section className="grid grid-cols-1 gap-3 md:grid-cols-4">
         <KpiCard
           value={stats?.total_cases ?? 0}
           label={`Test Cases (${stats?.automated_cases ?? 0} Auto / ${stats?.manual_cases ?? 0} Manual)`}
@@ -207,6 +214,16 @@ export function ProjectDetailsPage() {
           value={`${stats?.pass_rate ?? 0}%`}
           label={`Pass Rate (${stats?.total_runs ?? 0} Runs · ${stats?.total_suites ?? 0} Suites)`}
           tone="warn"
+        />
+        <KpiCard
+          value={
+            stats?.requirement_verification_pct !== null &&
+            stats?.requirement_verification_pct !== undefined
+              ? `${stats.requirement_verification_pct}%`
+              : "N/A"
+          }
+          label={`Requirements Verified (${stats?.verified_requirements ?? 0}/${stats?.total_requirements ?? 0})`}
+          tone="pass"
         />
         <KpiCard
           value={stats?.open_defects ?? 0}

@@ -605,3 +605,15 @@ TestFlow demonstrates that a single student developer, following disciplined Sof
 | **Configuration Management** | Versioned Alembic migrations (`0001`–`0008`), lockfiles (`uv.lock`, `package-lock.json`), `.env.example`/`.env.production.example`, `.gitignore`, `.gitattributes`, `.editorconfig`, ADRs (`DECISIONS.md`). |
 | **Software Maintenance** | ADR rationale, structured JSON redacted logs, health probes (`/health/live`, `/health/ready`, `/healthz`), SHA-256 backup/restore scripts, `DEPLOYMENT.md` troubleshooting, and honest `HANDOFF.md`. |
 
+---
+
+## Appendix B: Cycle 2 Addendum — Requirements Management & RTM (`0009_requirements_rtm`, 2026-12-23)
+
+- **Scope Expansion:** Replaced the earlier honest `requirements_coverage.available = false` placeholder with a full database-backed **Requirements Management & Requirements Traceability Matrix (RTM)** module (`FR-045`–`FR-050`, Alembic `0009_requirements_rtm`, total **`21` ORM tables**).
+- **Schema & Integrity:** Added `requirements` (unique `(project_id, code)`, FR/NFR categories, acceptance criteria, priority, MoSCoW, status, version, owner) and `requirement_test_cases` (many-to-many join enforcing same-project links and cascading join rows without deleting test cases).
+- **Strict Verification Policy:** Pure function `classify_requirement_status()` guarantees a requirement is **never** marked `verified` merely because a test case exists; every linked test case must have a latest result of `passed` and `0` unresolved defects (`new`, `open`, `in_progress`, `retest`, `reopened`). Active denominators exclude `status = 'deprecated'`.
+- **Full Integrations:** Dedicated `/requirements` page (dark monochrome theme, Matrix & Manager tabs, Trace Chain modal, formula-safe CSV + landscape A4 PDF exports), `ProjectDetailsPage` KPI & shortcut, bidirectional linking on `TestCasesPage`, live RTM line on `DashboardPage`, live `Requirements Coverage (RTM)` card on `AnalyticsPage`, and `1b. Requirements Traceability Coverage` section in exported QA reports (`report_exporter.py`).
+- **Verification Results:**
+  - Backend: `ruff check` & `ruff format` `0` errors, `mypy app` `0` errors (`79` files), `alembic upgrade head --sql` `0001→0009_requirements_rtm` OK, `pytest --cov=app` **`45 passed, 12 warnings`** (**`87.7%` / `4,560 / 5,201` statements, displayed `88%`**).
+  - Frontend: `prettier`, `eslint .`, `tsc -b --noEmit` `0` errors, `vitest run --coverage` (**`16/16` passed**, **`66.48%` statements / `70.52%` branches**; `RequirementsPage.tsx` `78.52%`, `AnalyticsPage.tsx` `97.07%`), `vite build` (`313.00 kB` initial JS / `96.89 kB` gzip).
+

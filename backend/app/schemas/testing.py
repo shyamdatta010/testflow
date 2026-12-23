@@ -139,6 +139,7 @@ class TestCaseRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     steps: list[TestStepRead] = Field(default_factory=list)
+    linked_requirements: list[dict[str, str]] = Field(default_factory=list)
 
 
 class CsvImportError(BaseModel):

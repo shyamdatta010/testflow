@@ -73,6 +73,9 @@ class ProjectStatsRead(BaseModel):
     pass_rate: float
     open_defects: int
     member_count: int
+    total_requirements: int = 0
+    verified_requirements: int = 0
+    requirement_verification_pct: float | None = None
 
 
 class ProjectActivityRead(BaseModel):

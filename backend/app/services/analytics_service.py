@@ -60,8 +60,27 @@ METRIC_DEFINITIONS: tuple[MetricDefinition, ...] = (
     ),
     MetricDefinition(
         key="requirements_coverage",
-        label="Requirements Coverage",
-        formula="Not fabricated; requires an explicit requirements traceability table.",
+        label="Requirements Verification Coverage",
+        formula=(
+            "(active requirements where ALL linked test cases' latest result = 'passed' "
+            "AND 0 unresolved linked defects / total active requirements) * 100; "
+            "excludes deprecated; null if 0 active requirements."
+        ),
+    ),
+    MetricDefinition(
+        key="requirements_test_design_coverage_pct",
+        label="Requirements Test-Design Coverage",
+        formula=(
+            "(active requirements with >= 1 linked test case / total active requirements) * 100."
+        ),
+    ),
+    MetricDefinition(
+        key="requirements_execution_coverage_pct",
+        label="Requirements Execution Coverage",
+        formula=(
+            "(active requirements with >= 1 linked test case executed / "
+            "total active requirements) * 100."
+        ),
     ),
 )
 
@@ -332,6 +351,18 @@ async def build_analytics_summary(
     exec_cov = round((len(executed_case_ids) / total_cases) * 100.0, 1) if total_cases else None
     auto_cov = round((automated_cases / total_cases) * 100.0, 1) if total_cases else None
 
+    from app.services.requirement_service import compute_portfolio_rtm_summary
+
+    rtm_summary = await compute_portfolio_rtm_summary(session, project_ids)
+    rtm_available = rtm_summary.total_requirements > 0
+    rtm_note = (
+        f"Active denominator: {rtm_summary.total_requirements} requirement(s) "
+        f"(excl. {rtm_summary.deprecated_count} deprecated). Verified requires ALL linked "
+        "tests' latest result = passed and 0 unresolved defects."
+        if rtm_available
+        else "No active requirements defined yet for this scope; add requirements in /requirements."
+    )
+
     recent = [
         {
             "id": str(r[0]),
@@ -369,14 +400,22 @@ async def build_analytics_summary(
         execution_trends=trends,
         project_quality_trends=proj_trends,
         requirements_coverage=RequirementsCoverageInfo(
-            available=False,
-            percentage=None,
-            note=(
-                "No requirements traceability table is linked in this database; "
-                "no fabricated requirement or code coverage score is displayed."
-            ),
+            available=rtm_available,
+            percentage=rtm_summary.verification_coverage_pct,
+            note=rtm_note,
             execution_coverage_pct=exec_cov,
             automation_coverage_pct=auto_cov,
+            total_requirements=rtm_summary.total_requirements,
+            deprecated_requirements=rtm_summary.deprecated_count,
+            with_linked_tests_count=rtm_summary.with_linked_tests_count,
+            executed_requirements_count=rtm_summary.executed_requirements_count,
+            verified_requirements_count=rtm_summary.verified_requirements_count,
+            untested_requirements_count=rtm_summary.untested_requirements_count,
+            failing_requirements_count=rtm_summary.failing_requirements_count,
+            unresolved_defect_requirements_count=rtm_summary.unresolved_defect_requirements_count,
+            req_test_design_coverage_pct=rtm_summary.test_design_coverage_pct,
+            req_execution_coverage_pct=rtm_summary.execution_coverage_pct,
+            req_verification_coverage_pct=rtm_summary.verification_coverage_pct,
         ),
         recent_results=recent,
         metric_definitions=list(METRIC_DEFINITIONS),

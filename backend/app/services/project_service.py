@@ -138,6 +138,9 @@ class ProjectService:
     async def get_stats(self, *, user: User, project_id: uuid.UUID) -> ProjectStatsRead:
         project = await self.get_project_authorized(user=user, project_id=project_id)
         counts = await self._projects.get_stats(project.id)
+        from app.services.requirement_service import compute_portfolio_rtm_summary
+
+        rtm = await compute_portfolio_rtm_summary(self._session, [project.id])
         return ProjectStatsRead(
             project_id=project.id,
             total_suites=int(counts["total_suites"]),
@@ -148,6 +151,9 @@ class ProjectService:
             pass_rate=float(counts["pass_rate"]),
             open_defects=int(counts["open_defects"]),
             member_count=int(counts["member_count"]),
+            total_requirements=rtm.total_requirements,
+            verified_requirements=rtm.verified_requirements_count,
+            requirement_verification_pct=rtm.verification_coverage_pct,
         )
 
     async def get_activity(

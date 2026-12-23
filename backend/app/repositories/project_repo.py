@@ -189,8 +189,11 @@ class ProjectRepository:
         project_id: uuid.UUID,
         limit: int = 20,
     ) -> list[tuple[ActivityLog, str | None]]:
+        from app.models.requirement import Requirement
+
         suite_ids = select(TestSuite.id).where(TestSuite.project_id == project_id)
         case_ids = select(TestCase.id).where(TestCase.project_id == project_id)
+        req_ids = select(Requirement.id).where(Requirement.project_id == project_id)
         stmt = (
             select(ActivityLog, User.full_name)
             .outerjoin(User, ActivityLog.user_id == User.id)
@@ -199,6 +202,7 @@ class ProjectRepository:
                     ActivityLog.entity_id == project_id,
                     ActivityLog.entity_id.in_(suite_ids),
                     ActivityLog.entity_id.in_(case_ids),
+                    ActivityLog.entity_id.in_(req_ids),
                 )
             )
             .order_by(ActivityLog.created_at.desc())

@@ -75,6 +75,17 @@ export interface AnalyticsSummaryDTO {
     note: string;
     execution_coverage_pct: number | null;
     automation_coverage_pct: number | null;
+    total_requirements?: number;
+    deprecated_requirements?: number;
+    with_linked_tests_count?: number;
+    executed_requirements_count?: number;
+    verified_requirements_count?: number;
+    untested_requirements_count?: number;
+    failing_requirements_count?: number;
+    unresolved_defect_requirements_count?: number;
+    req_test_design_coverage_pct?: number | null;
+    req_execution_coverage_pct?: number | null;
+    req_verification_coverage_pct?: number | null;
   };
   recent_results: RecentExecutionResult[];
   metric_definitions: MetricDefinition[];

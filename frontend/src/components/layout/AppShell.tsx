@@ -10,6 +10,7 @@ import {
   FileBarChart2,
   FlaskConical,
   FolderKanban,
+  GitBranch,
   Home,
   Layers,
   ListChecks,
@@ -36,6 +37,7 @@ import { Button, Dropdown, Input, Modal, Tooltip, cn } from "../ui";
 const SIDEBAR_NAV = [
   { to: "/", label: "Dashboard", icon: Home, end: true },
   { to: "/projects", label: "Projects", icon: FolderKanban },
+  { to: "/requirements", label: "Requirements", icon: GitBranch },
   { to: "/reports", label: "Reports", icon: FileBarChart2 },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/activity-logs", label: "Activity Logs", icon: Activity },
@@ -44,6 +46,7 @@ const SIDEBAR_NAV = [
 
 const TOPBAR_TABS = [
   { to: "/", label: "Overview", end: true },
+  { to: "/requirements", label: "RTM" },
   { to: "/test-suites", label: "Suites" },
   { to: "/test-cases", label: "Tests" },
   { to: "/test-execution", label: "Runs" },
@@ -55,6 +58,7 @@ const TOPBAR_TABS = [
 const ROUTE_TITLES: Record<string, { section: string; title: string }> = {
   "/": { section: "Dashboard", title: "Overview" },
   "/projects": { section: "Workspace", title: "Projects" },
+  "/requirements": { section: "Quality", title: "Requirements & RTM" },
   "/test-suites": { section: "Testing", title: "Test Suites" },
   "/test-cases": { section: "Testing", title: "Test Cases" },
   "/test-execution": { section: "Automation", title: "Test Execution" },
@@ -71,6 +75,7 @@ const ROUTE_TITLES: Record<string, { section: string; title: string }> = {
 const QUICK_LINKS = [
   { to: "/", label: "Dashboard", icon: Home },
   { to: "/projects", label: "Projects", icon: FolderKanban },
+  { to: "/requirements", label: "Requirements & RTM", icon: GitBranch },
   { to: "/test-suites", label: "Test Suites", icon: Layers },
   { to: "/test-cases", label: "Test Cases", icon: ListChecks },
   { to: "/test-execution", label: "Test Execution", icon: PlayCircle },

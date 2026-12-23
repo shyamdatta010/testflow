@@ -2,8 +2,11 @@
 
 **Version:** 0.1.0 (Design Baseline — Endpoints Not Yet Implemented)  
 **Last Updated:** 2026-12-22  
+**Version:** 1.1.0 (Implemented — Alembic Head `0009_requirements_rtm`)  
+**Last Updated:** 2026-12-23  
 **Base URL (Local Dev):** `http://localhost:8000/api/v1`  
 **Interactive Docs (Phase 2+):** `http://localhost:8000/docs` (Swagger UI) & `/redoc`
+**Interactive Docs (Dev only; `404` in Prod):** `http://localhost:8000/docs` (Swagger UI) & `/redoc`
 
 ---
 
@@ -166,4 +169,20 @@ List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:
 | `GET` | `/reports` | Auth | List generated report snapshots for accessible projects. |
 | `GET` | `/reports/{report_id}/download?format=pdf\|csv` | Member | Stream ReportLab A4 **PDF** or formula-safe **CSV** report (`403` for non-members). |
 | `GET` | `/activity-logs` | Auth | Paginated, searchable, entity-filterable audit log (`admin` sees all; members see their own). |
+
+### 2.9 Requirements Management & Traceability Matrix (`RTM`) *(Implemented — Migration `0009`)*
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/projects/{project_id}/requirements` | Member | Paginated list of project requirements (`?category`, `moscow`, `status`, `priority`, `owner_id`, `search`). |
+| `POST` | `/projects/{project_id}/requirements` | Member | Create FR/NFR requirement (auto-generates `{KEY}-FR-{NNN}` / `{KEY}-NFR-{NNN}` when `code` omitted; `409` on duplicate code; optional `test_case_ids`). |
+| `GET` | `/requirements/{requirement_id}` | Member | Retrieve requirement detail with linked test cases. |
+| `PATCH` | `/requirements/{requirement_id}` | Member | Update requirement metadata (title, description, category, acceptance criteria, priority, MoSCoW, status, version, owner). |
+| `DELETE` | `/requirements/{requirement_id}` | Member | Delete requirement and its RTM join links (preserves linked test cases). |
+| `POST` | `/requirements/{requirement_id}/test-cases` | Member | Link one or more same-project test cases (`400` on cross-project attempt). |
+| `DELETE` | `/requirements/{requirement_id}/test-cases/{test_case_id}` | Member | Unlink a test case from a requirement. |
+| `GET` | `/test-cases/{case_id}/requirements` | Member | List requirements linked to a test case (bidirectional lookup). |
+| `PUT` | `/test-cases/{case_id}/requirements` | Member | Sync linked requirements for a test case (`400` on cross-project attempt). |
+| `GET` | `/projects/{project_id}/requirements/matrix` | Member | Full RTM trace chain (`Requirement → Test Case → Test Run → Test Result → Defect`), strict verification status, portfolio summary KPIs, and metric definitions. Active denominator excludes `status = 'deprecated'`. |
+| `GET` | `/projects/{project_id}/requirements/matrix/export.csv` | Member | Formula-safe CSV export of summary KPIs and filtered RTM rows. |
+| `GET` | `/projects/{project_id}/requirements/matrix/export.pdf` | Member | Landscape A4 ReportLab PDF export of KPIs, strict verification policy, and filtered RTM table. |
 
