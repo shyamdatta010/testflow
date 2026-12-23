@@ -20,13 +20,14 @@ interface AuthContextValue {
   user: AuthUser | null;
   accessToken: string | null;
   isAuthenticated: boolean;
+  isViewer: boolean;
   isInitializing: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
   register: (payload: {
     full_name: string;
     email: string;
     password: string;
-    role: "tester" | "developer";
+    role: "tester" | "developer" | "viewer";
   }) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refresh: () => Promise<boolean>;
@@ -54,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       full_name: string;
       email: string;
       password: string;
-      role: "tester" | "developer";
+      role: "tester" | "developer" | "viewer";
     }) => {
       return registerUser(payload);
     },
@@ -115,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         accessToken,
         isAuthenticated: Boolean(user && accessToken),
+        isViewer: user?.role === "viewer",
         isInitializing,
         login,
         register,

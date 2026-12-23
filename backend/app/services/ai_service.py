@@ -61,7 +61,7 @@ class AIGenerationService:
         project_id: uuid.UUID,
         payload: AIGenerateRequest,
     ) -> AIJobRead:
-        project = await self._projects.get_project_authorized(user=user, project_id=project_id)
+        project = await self._projects.ensure_project_write_access(user=user, project_id=project_id)
 
         allowed, retry_after = self._rate_limiter.check_and_record(str(user.id))
         if not allowed:
@@ -138,7 +138,7 @@ class AIGenerationService:
         project_id: uuid.UUID,
         limit: int = 20,
     ) -> list[AIJobRead]:
-        await self._projects.get_project_authorized(user=user, project_id=project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=project_id)
         stmt = (
             select(AIGenerationJob)
             .where(AIGenerationJob.project_id == project_id)
@@ -161,7 +161,7 @@ class AIGenerationService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="AI generation job not found.",
             )
-        project = await self._projects.get_project_authorized(
+        project = await self._projects.ensure_project_write_access(
             user=user,
             project_id=job.project_id,
         )

@@ -4,6 +4,17 @@ Chronological record of completed tasks, verification steps, and blockers.
 
 ---
 
+## 2026-12-23 — Read-Only Viewer Role & `QA-BUG-006` Closure (`v1.3.0`, `0011_viewer_role`)
+- Implemented the read-only **`viewer`** role at both global (`users.role`) and project-membership (`project_members.project_role`) levels via reversible Alembic migration `0011_viewer_role.py` (SQLite `batch_alter_table` + PostgreSQL check constraints).
+- Added centralized `ProjectService.ensure_project_write_access()` enforcing `403 Forbidden` for global `viewer` (even originally owned projects) and project-scoped `project_role='viewer'`, applied across all mutating, execution, AI, report-generation, and API Testing (credential-adjacent) endpoints.
+- **Bonus Security Fix:** Fixed `GET /api/v1/analytics/summary?project_id=<unassigned>` returning `200 OK` empty metrics instead of `403 Forbidden`.
+- Added reusable `ForbiddenState` (`States.tsx`), `isViewer` (`AuthContext.tsx`), `"viewer"` registration option (`RegisterPage.tsx`), `AppShell` navigation gating, read-only controls across permitted pages, and `ForbiddenState (403)` on `/api-testing`, `/web-automation`, and `/ai-generator`.
+- Added idempotent `[DEMO]` viewer `demo.viewer@demo.testflow.org` / `DemoViewer!2026` assigned **only to `DEMOSHOP`** (excluded from `DEMOAPI` for cross-project isolation demos).
+- **Verified:** Backend `ruff`/`mypy` `0` errors (`83` files), `alembic` `0001→0011_viewer_role` OK, `pytest --cov=app` **`51/51 passed` (`88.7%` / `5,150/5,808`, displayed `89%`)**; Frontend `prettier`/`eslint`/`tsc` **`0` errors, `0` warnings**, `vitest --coverage` **`5` files / `19/19 passed` (`66.78%` stmts · `72.17%` branches)**, `vite build` `314.75 kB`; live Playwright `qa_viewer_browser.py` **`10/10 PASS`**, `0` page errors, screenshots `10_viewer_forbidden.png` & `11_viewer_projects_readonly.png`.
+- Closed **`QA-BUG-006`** across `docs/SRS.md` (full 4-role matrix), `docs/API_SPECIFICATION.md`, `docs/SECURITY_AUDIT.md`, `docs/TEST_REPORT.md` (§13), `docs/TASKS.md`, `docs/HANDOFF.md`, and `diagrams/04_database_er.mmd`.
+
+---
+
 ## 2026-12-23 — Manual Test Execution Module & Mixed Suite Semantics (`v1.2.0`, `0010_manual_execution`)
 - Inspected existing manual test handling and confirmed `ManualSkipExecutor` only returned `skipped` (`duration_ms=0`) with mixed runs falsely reporting `completed`.
 - Implemented full **Manual Test Execution** (`FR-051`–`FR-056`, Alembic `0010_manual_execution`, total **`24` ORM tables**):

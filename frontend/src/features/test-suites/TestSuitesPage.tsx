@@ -25,7 +25,7 @@ import {
 } from "../../lib/workspaceApi";
 
 export function TestSuitesPage() {
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
 
   const [projects, setProjects] = useState<ApiProject[]>([]);
@@ -173,14 +173,16 @@ export function TestSuitesPage() {
           >
             <History className="h-3.5 w-3.5 text-text-secondary" />
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Delete ${s.name}`}
-            onClick={() => setDeleteTarget(s)}
-          >
-            <Trash2 className="h-3.5 w-3.5 text-text-muted hover:text-status-fail" />
-          </Button>
+          {!isViewer && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Delete ${s.name}`}
+              onClick={() => setDeleteTarget(s)}
+            >
+              <Trash2 className="h-3.5 w-3.5 text-text-muted hover:text-status-fail" />
+            </Button>
+          )}
         </div>
       ),
     },
@@ -195,14 +197,16 @@ export function TestSuitesPage() {
             Group related test cases and inspect suite execution history.
           </p>
         </div>
-        <Button
-          variant="primary"
-          disabled={!projectId}
-          leftIcon={<Plus className="h-3.5 w-3.5" />}
-          onClick={() => setModalOpen(true)}
-        >
-          New Suite
-        </Button>
+        {!isViewer && (
+          <Button
+            variant="primary"
+            disabled={!projectId}
+            leftIcon={<Plus className="h-3.5 w-3.5" />}
+            onClick={() => setModalOpen(true)}
+          >
+            New Suite
+          </Button>
+        )}
       </div>
 
       {error && <ErrorState message={error} onRetry={() => void loadSuites()} />}

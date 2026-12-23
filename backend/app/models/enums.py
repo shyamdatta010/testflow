@@ -11,6 +11,7 @@ class UserRole(StrEnum):
     ADMIN = "admin"
     TESTER = "tester"
     DEVELOPER = "developer"
+    VIEWER = "viewer"
 
 
 class ProjectStatus(StrEnum):

@@ -137,7 +137,7 @@ class TestSuiteService:
         project_id: uuid.UUID,
         payload: TestSuiteCreateRequest,
     ) -> TestSuiteRead:
-        await self._projects.get_project_authorized(user=user, project_id=project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=project_id)
         existing = await self._suites.get_by_name(project_id, payload.name)
         if existing is not None:
             raise HTTPException(
@@ -186,6 +186,7 @@ class TestSuiteService:
         payload: TestSuiteUpdateRequest,
     ) -> TestSuiteRead:
         suite = await self.get_suite_authorized(user=user, suite_id=suite_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=suite.project_id)
         if payload.name is not None and payload.name.strip().lower() != suite.name.lower():
             clash = await self._suites.get_by_name(suite.project_id, payload.name)
             if clash is not None:
@@ -217,6 +218,7 @@ class TestSuiteService:
 
     async def delete_suite(self, *, user: User, suite_id: uuid.UUID) -> None:
         suite = await self.get_suite_authorized(user=user, suite_id=suite_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=suite.project_id)
         await self._logs.record(
             user_id=user.id,
             action="suite.deleted",
@@ -295,7 +297,7 @@ class TestCaseService:
         project_id: uuid.UUID,
         payload: TestCaseCreateRequest,
     ) -> TestCaseRead:
-        project = await self._projects.get_project_authorized(user=user, project_id=project_id)
+        project = await self._projects.ensure_project_write_access(user=user, project_id=project_id)
         suite_name = await self._validate_suite(project.id, payload.suite_id)
         code = await self._cases.next_code(project_id=project.id, project_key=project.key)
         created = await self._cases.create(
@@ -356,7 +358,7 @@ class TestCaseService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Test case not found.",
             )
-        await self._projects.get_project_authorized(user=user, project_id=case.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=case.project_id)
 
         fields_set = payload.model_fields_set
         if "suite_id" in fields_set:
@@ -410,7 +412,7 @@ class TestCaseService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Test case not found.",
             )
-        project = await self._projects.get_project_authorized(
+        project = await self._projects.ensure_project_write_access(
             user=user,
             project_id=original.project_id,
         )
@@ -468,7 +470,7 @@ class TestCaseService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Test case not found.",
             )
-        await self._projects.get_project_authorized(user=user, project_id=case.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=case.project_id)
         await self._logs.record(
             user_id=user.id,
             action="test_case.deleted",
@@ -514,7 +516,7 @@ class TestCaseService:
         project_id: uuid.UUID,
         csv_text: str,
     ) -> CsvImportResult:
-        project = await self._projects.get_project_authorized(user=user, project_id=project_id)
+        project = await self._projects.ensure_project_write_access(user=user, project_id=project_id)
         reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff")))
         if not reader.fieldnames or "title" not in [f.strip().lower() for f in reader.fieldnames]:
             raise HTTPException(

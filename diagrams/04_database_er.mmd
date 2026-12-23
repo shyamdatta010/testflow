@@ -4,7 +4,7 @@ erDiagram
         varchar email UK
         varchar full_name
         varchar password_hash
-        varchar role "admin | tester | developer"
+        varchar role "admin | tester | developer | viewer"
         boolean is_active
         timestamptz created_at
         timestamptz updated_at
@@ -34,7 +34,7 @@ erDiagram
     PROJECT_MEMBERS {
         uuid project_id PK,FK
         uuid user_id PK,FK
-        varchar project_role "admin | tester | developer"
+        varchar project_role "admin | tester | developer | viewer"
         timestamptz joined_at
     }
 

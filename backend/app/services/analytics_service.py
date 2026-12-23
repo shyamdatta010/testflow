@@ -127,6 +127,10 @@ async def build_analytics_summary(
     date_from: date | None = None,
     date_to: date | None = None,
 ) -> AnalyticsSummaryRead:
+    if project_id is not None:
+        from app.services.project_service import ProjectService
+
+        await ProjectService(session).get_project_authorized(user=user, project_id=project_id)
     projects = await get_accessible_projects(session, user, project_id=project_id)
     project_ids = [p.id for p in projects]
     now = datetime.now(UTC)

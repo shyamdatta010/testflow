@@ -99,7 +99,7 @@ export interface AppShellProps {
 export function AppShell({ onRefreshHealth, children }: AppShellProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, accessToken, isAuthenticated, logout } = useAuth();
+  const { user, accessToken, isAuthenticated, isViewer, logout } = useAuth();
   const [recentProjects, setRecentProjects] = useState<ApiProject[]>([]);
   useEffect(() => {
     if (!accessToken) {
@@ -128,9 +128,19 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
       ? { section: "Projects", title: "Project Details" }
       : { section: "TestFlow", title: "Workspace" });
 
-  const filteredLinks = QUICK_LINKS.filter((item) =>
-    item.label.toLowerCase().includes(quickQuery.trim().toLowerCase()),
-  );
+  const visibleTopbarTabs = isViewer
+    ? TOPBAR_TABS.filter((tab) => tab.to !== "/api-testing" && tab.to !== "/web-automation")
+    : TOPBAR_TABS;
+
+  const filteredLinks = QUICK_LINKS.filter((item) => {
+    if (
+      isViewer &&
+      (item.to === "/api-testing" || item.to === "/web-automation" || item.to === "/ai-generator")
+    ) {
+      return false;
+    }
+    return item.label.toLowerCase().includes(quickQuery.trim().toLowerCase());
+  });
 
   return (
     <div className="flex h-full min-h-screen bg-bg text-text">
@@ -143,16 +153,26 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
             </NavLink>
           </div>
 
-          <div className="px-3 pb-3">
-            <Button
-              variant="secondary"
-              className="w-full justify-center"
-              leftIcon={<Sparkles className="h-3.5 w-3.5 text-text-secondary" aria-hidden="true" />}
-              onClick={() => navigate("/ai-generator")}
-            >
-              New AI Session
-            </Button>
-          </div>
+          {!isViewer ? (
+            <div className="px-3 pb-3">
+              <Button
+                variant="secondary"
+                className="w-full justify-center"
+                leftIcon={
+                  <Sparkles className="h-3.5 w-3.5 text-text-secondary" aria-hidden="true" />
+                }
+                onClick={() => navigate("/ai-generator")}
+              >
+                New AI Session
+              </Button>
+            </div>
+          ) : (
+            <div className="px-3 pb-3">
+              <div className="flex h-8 items-center justify-center rounded-md border border-border bg-bg text-[11px] font-medium text-text-secondary">
+                Read-Only Viewer Mode
+              </div>
+            </div>
+          )}
 
           <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-1" aria-label="Primary">
             <ul className="space-y-0.5">
@@ -228,16 +248,18 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
               </NavLink>
             </div>
 
-            <div>
-              <p className="px-2.5 pb-1 text-[11px] font-medium text-text-muted">AI Assistant</p>
-              <NavLink
-                to="/ai-generator"
-                className="flex h-7 w-full items-center justify-between rounded-md px-2.5 text-xs text-text-secondary transition-colors hover:bg-surface-active/45 hover:text-text"
-              >
-                <span>Open AI Generator</span>
-                <ChevronRight className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
-              </NavLink>
-            </div>
+            {!isViewer && (
+              <div>
+                <p className="px-2.5 pb-1 text-[11px] font-medium text-text-muted">AI Assistant</p>
+                <NavLink
+                  to="/ai-generator"
+                  className="flex h-7 w-full items-center justify-between rounded-md px-2.5 text-xs text-text-secondary transition-colors hover:bg-surface-active/45 hover:text-text"
+                >
+                  <span>Open AI Generator</span>
+                  <ChevronRight className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+                </NavLink>
+              </div>
+            )}
           </nav>
 
           <div className="border-t border-border p-2.5">
@@ -333,7 +355,7 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
           </div>
 
           <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Module views">
-            {TOPBAR_TABS.map((tab) => (
+            {visibleTopbarTabs.map((tab) => (
               <NavLink
                 key={tab.to}
                 to={tab.to}
@@ -353,14 +375,16 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
           </nav>
 
           <div className="flex items-center gap-1.5">
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
-              onClick={() => navigate("/test-execution")}
-            >
-              New Run
-            </Button>
+            {!isViewer && (
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                onClick={() => navigate("/test-execution")}
+              >
+                New Run
+              </Button>
+            )}
 
             <Dropdown
               trigger={
@@ -369,12 +393,16 @@ export function AppShell({ onRefreshHealth, children }: AppShellProps) {
                 </Button>
               }
               items={[
-                {
-                  id: "ai",
-                  label: "AI Test Generator",
-                  icon: <Sparkles className="h-3.5 w-3.5" />,
-                  onSelect: () => navigate("/ai-generator"),
-                },
+                ...(!isViewer
+                  ? [
+                      {
+                        id: "ai",
+                        label: "AI Test Generator",
+                        icon: <Sparkles className="h-3.5 w-3.5" />,
+                        onSelect: () => navigate("/ai-generator"),
+                      },
+                    ]
+                  : []),
                 {
                   id: "reports",
                   label: "Export Reports",

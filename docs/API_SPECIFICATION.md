@@ -1,20 +1,20 @@
 # API Specification — TestFlow (`/api/v1`)
 
-**Version:** 0.1.0 (Design Baseline — Endpoints Not Yet Implemented)  
-**Last Updated:** 2026-12-22  
-**Version:** 1.1.0 (Implemented — Alembic Head `0009_requirements_rtm`)  
+**Version:** 1.3.0 (Implemented — Alembic Head `0011_viewer_role`)  
 **Last Updated:** 2026-12-23  
 **Base URL (Local Dev):** `http://localhost:8000/api/v1`  
-**Interactive Docs (Phase 2+):** `http://localhost:8000/docs` (Swagger UI) & `/redoc`
 **Interactive Docs (Dev only; `404` in Prod):** `http://localhost:8000/docs` (Swagger UI) & `/redoc`
 
 ---
 
 ## 1. Conventions
 
-### 1.1 Authentication
+### 1.1 Authentication & RBAC (`0011_viewer_role`, `QA-BUG-006`)
 - Protected endpoints require `Authorization: Bearer <access_token>` (JWT).
 - Refresh flow exchanges an HttpOnly/SameSite refresh cookie (or explicit refresh payload) for a fresh access token.
+- Four roles enforced server-side (`users.role` & `project_members.project_role`): `admin`, `tester`, `developer`, and read-only `viewer`.
+- **`Member` (read):** `ProjectService.get_project_authorized` — allows `admin`, owner, and assigned members (incl. `viewer`). Returns `403` for unassigned projects (including `GET /analytics/summary?project_id=<foreign>`).
+- **`Write Member`:** `ProjectService.ensure_project_write_access` — blocks global `viewer` everywhere (even originally owned projects) and blocks `project_role='viewer'` on that project with `403 Forbidden`. All mutating, execution, AI, and API Testing (credential-adjacent) routes enforce `Write Member`.
 
 ### 1.2 Pagination Envelope
 List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:

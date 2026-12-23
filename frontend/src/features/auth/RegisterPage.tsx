@@ -11,7 +11,7 @@ export function RegisterPage() {
   const { notify } = useNotification();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"tester" | "developer">("tester");
+  const [role, setRole] = useState<"tester" | "developer" | "viewer">("tester");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -72,8 +72,8 @@ export function RegisterPage() {
             Create TestFlow account
           </h1>
           <p className="text-xs text-text-secondary">
-            Register as a Tester or Developer. Administrator roles are assigned by an existing
-            admin.
+            Register as a Tester, Developer, or read-only Viewer. Administrator roles are assigned
+            by an existing admin.
           </p>
         </div>
 
@@ -102,10 +102,11 @@ export function RegisterPage() {
               id="reg-role"
               label="Role"
               value={role}
-              onChange={(e) => setRole(e.target.value as "tester" | "developer")}
+              onChange={(e) => setRole(e.target.value as "tester" | "developer" | "viewer")}
               options={[
                 { value: "tester", label: "Tester" },
                 { value: "developer", label: "Developer" },
+                { value: "viewer", label: "Viewer (Read-Only)" },
               ]}
             />
 

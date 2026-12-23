@@ -18,6 +18,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ForbiddenState,
   Input,
   Modal,
   Select,
@@ -46,7 +47,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function ApiTestingPage() {
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
 
   const [projects, setProjects] = useState<ApiProject[]>([]);
@@ -92,7 +93,7 @@ export function ApiTestingPage() {
   }, [accessToken, projectId]);
 
   const loadWorkspace = useCallback(async () => {
-    if (!accessToken || !projectId) return;
+    if (!accessToken || !projectId || isViewer) return;
     const [cols, reqs, hist, st] = await Promise.all([
       apiTestingClient.listCollections(accessToken, projectId),
       apiTestingClient.listSavedRequests(accessToken, projectId),
@@ -103,7 +104,7 @@ export function ApiTestingPage() {
     setSavedRequests(reqs);
     setHistory(hist);
     setSuites(st.items);
-  }, [accessToken, projectId]);
+  }, [accessToken, projectId, isViewer]);
 
   useEffect(() => {
     void loadWorkspace();
@@ -222,6 +223,20 @@ export function ApiTestingPage() {
     setAssertions(req.assertions_json ?? []);
     setTimeoutSec(String(req.timeout_seconds));
     notify({ tone: "info", title: `Loaded ${req.name}` });
+  }
+
+  if (isViewer) {
+    return (
+      <ForbiddenState
+        title="API Testing Studio Restricted (403)"
+        description="Read-only Viewers cannot execute automated tests, access API request credentials, or generate AI drafts."
+        action={
+          <Link to="/">
+            <Button variant="secondary">Return to Dashboard</Button>
+          </Link>
+        }
+      />
+    );
   }
 
   if (!isAuthenticated) {

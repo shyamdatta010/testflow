@@ -81,7 +81,9 @@ async def create_and_queue_run(
     project_service: Annotated[ProjectService, Depends(get_project_service)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> TestRunRead:
-    project = await project_service.get_project_authorized(user=current_user, project_id=project_id)
+    project = await project_service.ensure_project_write_access(
+        user=current_user, project_id=project_id
+    )
 
     # Resolve target test case IDs (single case, batch list, or suite).
     if payload.test_case_ids:
@@ -246,7 +248,7 @@ async def cancel_run(
     run = await session.get(TestRun, run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test run not found.")
-    await project_service.get_project_authorized(user=current_user, project_id=run.project_id)
+    await project_service.ensure_project_write_access(user=current_user, project_id=run.project_id)
 
     if run.status in {"completed", "failed", "cancelled"}:
         raise HTTPException(
@@ -282,7 +284,9 @@ async def retry_failed_tests(
     original = await session.get(TestRun, run_id)
     if original is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test run not found.")
-    await project_service.get_project_authorized(user=current_user, project_id=original.project_id)
+    await project_service.ensure_project_write_access(
+        user=current_user, project_id=original.project_id
+    )
 
     stmt = select(TestResult.test_case_id).where(
         TestResult.test_run_id == original.id,

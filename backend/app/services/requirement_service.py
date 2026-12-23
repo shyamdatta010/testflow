@@ -446,7 +446,7 @@ class RequirementService:
         project_id: uuid.UUID,
         payload: RequirementCreateRequest,
     ) -> RequirementRead:
-        project = await self._projects.get_project_authorized(user=user, project_id=project_id)
+        project = await self._projects.ensure_project_write_access(user=user, project_id=project_id)
         await self._validate_owner(payload.owner_id)
         await self._validate_same_project_cases(project_id, payload.test_case_ids)
 
@@ -506,7 +506,7 @@ class RequirementService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Requirement not found."
             )
-        await self._projects.get_project_authorized(user=user, project_id=req.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=req.project_id)
 
         if payload.code is not None and payload.code != req.code:
             clash = await self._reqs.get_by_code(req.project_id, payload.code)
@@ -555,7 +555,7 @@ class RequirementService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Requirement not found."
             )
-        await self._projects.get_project_authorized(user=user, project_id=req.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=req.project_id)
         await self._logs.record(
             user_id=user.id,
             action="requirement.deleted",
@@ -578,7 +578,7 @@ class RequirementService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Requirement not found."
             )
-        await self._projects.get_project_authorized(user=user, project_id=req.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=req.project_id)
         await self._validate_same_project_cases(req.project_id, test_case_ids)
         added = await self._reqs.add_links(
             requirement_id=req.id,
@@ -607,7 +607,7 @@ class RequirementService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Requirement not found."
             )
-        await self._projects.get_project_authorized(user=user, project_id=req.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=req.project_id)
         removed = await self._reqs.remove_link(requirement_id, test_case_id)
         if not removed:
             raise HTTPException(
@@ -643,7 +643,7 @@ class RequirementService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Test case not found."
             )
-        await self._projects.get_project_authorized(user=user, project_id=tc.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=tc.project_id)
 
         unique_rids = list(dict.fromkeys(requirement_ids))
         if unique_rids:

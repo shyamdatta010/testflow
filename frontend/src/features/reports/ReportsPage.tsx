@@ -18,7 +18,7 @@ import { analyticsApi, type ReportDTO } from "../../lib/analyticsApi";
 import { workspaceApi, type ApiProject, type ApiTestSuite } from "../../lib/workspaceApi";
 
 export function ReportsPage() {
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
 
   const [projects, setProjects] = useState<ApiProject[]>([]);
@@ -203,99 +203,101 @@ export function ReportsPage() {
 
       {error && <ErrorState message={error} onRetry={() => void loadReports()} />}
 
-      <Card className="space-y-3 p-4">
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          <Select
-            label="Project"
-            value={projectId}
-            onChange={(e) => {
-              setProjectId(e.target.value);
-              setSuiteId("all");
-            }}
-            options={
-              projects.length > 0
-                ? projects.map((p) => ({ value: p.id, label: `${p.key} — ${p.name}` }))
-                : [{ value: "", label: "No projects yet" }]
-            }
-          />
-          <Select
-            label="Test Suite"
-            value={suiteId}
-            onChange={(e) => setSuiteId(e.target.value)}
-            options={[
-              { value: "all", label: "All Suites" },
-              ...suites.map((s) => ({ value: s.id, label: s.name })),
-            ]}
-          />
-          <Select
-            label="Category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            options={[
-              { value: "all", label: "All Categories" },
-              { value: "functional", label: "Functional" },
-              { value: "regression", label: "Regression" },
-              { value: "smoke", label: "Smoke" },
-              { value: "integration", label: "Integration" },
-            ]}
-          />
-          <Select
-            label="Execution Status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            options={[
-              { value: "all", label: "All Statuses" },
-              { value: "passed", label: "Passed" },
-              { value: "failed", label: "Failed" },
-              { value: "error", label: "Error" },
-              { value: "skipped", label: "Skipped" },
-            ]}
-          />
-        </div>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-          <Input
-            label="Report Title (optional)"
-            placeholder="Release 1.0 Regression Summary"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            containerClassName="sm:col-span-4"
-          />
-          <Input
-            label="From Date"
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            containerClassName="sm:col-span-2"
-          />
-          <Input
-            label="To Date"
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            containerClassName="sm:col-span-2"
-          />
-          <div className="flex items-end gap-2 sm:col-span-4">
-            <Button
-              variant="primary"
-              className="flex-1"
-              disabled={!projectId || generating}
-              leftIcon={<FileText className="h-3.5 w-3.5" />}
-              onClick={() => void handleGenerate("pdf")}
-            >
-              {generating ? "Generating…" : "Generate PDF"}
-            </Button>
-            <Button
-              variant="secondary"
-              className="flex-1"
-              disabled={!projectId || generating}
-              leftIcon={<FileSpreadsheet className="h-3.5 w-3.5" />}
-              onClick={() => void handleGenerate("csv")}
-            >
-              Generate CSV
-            </Button>
+      {!isViewer && (
+        <Card className="space-y-3 p-4">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <Select
+              label="Project"
+              value={projectId}
+              onChange={(e) => {
+                setProjectId(e.target.value);
+                setSuiteId("all");
+              }}
+              options={
+                projects.length > 0
+                  ? projects.map((p) => ({ value: p.id, label: `${p.key} — ${p.name}` }))
+                  : [{ value: "", label: "No projects yet" }]
+              }
+            />
+            <Select
+              label="Test Suite"
+              value={suiteId}
+              onChange={(e) => setSuiteId(e.target.value)}
+              options={[
+                { value: "all", label: "All Suites" },
+                ...suites.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+            />
+            <Select
+              label="Category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              options={[
+                { value: "all", label: "All Categories" },
+                { value: "functional", label: "Functional" },
+                { value: "regression", label: "Regression" },
+                { value: "smoke", label: "Smoke" },
+                { value: "integration", label: "Integration" },
+              ]}
+            />
+            <Select
+              label="Execution Status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              options={[
+                { value: "all", label: "All Statuses" },
+                { value: "passed", label: "Passed" },
+                { value: "failed", label: "Failed" },
+                { value: "error", label: "Error" },
+                { value: "skipped", label: "Skipped" },
+              ]}
+            />
           </div>
-        </div>
-      </Card>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+            <Input
+              label="Report Title (optional)"
+              placeholder="Release 1.0 Regression Summary"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              containerClassName="sm:col-span-4"
+            />
+            <Input
+              label="From Date"
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              containerClassName="sm:col-span-2"
+            />
+            <Input
+              label="To Date"
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              containerClassName="sm:col-span-2"
+            />
+            <div className="flex items-end gap-2 sm:col-span-4">
+              <Button
+                variant="primary"
+                className="flex-1"
+                disabled={!projectId || generating}
+                leftIcon={<FileText className="h-3.5 w-3.5" />}
+                onClick={() => void handleGenerate("pdf")}
+              >
+                {generating ? "Generating…" : "Generate PDF"}
+              </Button>
+              <Button
+                variant="secondary"
+                className="flex-1"
+                disabled={!projectId || generating}
+                leftIcon={<FileSpreadsheet className="h-3.5 w-3.5" />}
+                onClick={() => void handleGenerate("csv")}
+              >
+                Generate CSV
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
 
       <DataTable
         columns={columns}

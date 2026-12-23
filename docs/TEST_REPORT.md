@@ -141,7 +141,7 @@
 | `QA-BUG-003` | **Medium** | **P2** | Maintainability | `mypy` `[no-redef]` error on shadowed `pid` variable in `analytics_service.py:238`. | **FIXED** (`mypy` 0 errors / 73 files) |
 | `QA-BUG-004` | **Low** | **P3** | Code Quality | `15` Ruff warnings (`E501` line lengths + `SIM117` nested `with` in `http_runner.py`). | **FIXED** (`ruff` 0 errors across `app`, `tests`, `demo_target`) |
 | `QA-BUG-005` | **Low** | **P3** | Performance | Single JS production chunk (`940.99 kB` > `500 kB` Vite threshold). | **FIXED** (`React.lazy()` split → `310.65 kB`, `0` warnings; `PERF-003`) |
-| `QA-BUG-006` | **Medium** | **P2** | SRS Alignment (`RBAC`) | SRS §8 defines `Admin`, `QA Lead`, `Tester`, `Viewer` (read-only). Implementation uses `admin`, `tester`, `developer` and allows any project member to edit/delete project cases and defects. | **OPEN** (Documented architecture delta) |
+| `QA-BUG-006` | **Medium** | **P2** | SRS Alignment (`RBAC`) | Implemented read-only `viewer` role (`users.role` & `project_members.project_role`, Alembic `0011_viewer_role`), `ensure_project_write_access` backend guard, frontend `ForbiddenState`/read-only UI, demo viewer (`DEMOSHOP` only), and fixed `/analytics/summary?project_id=` `200 → 403` cross-project leak. | **CLOSED — Verified** (2026-12-23; see §13) |
 | `QA-BUG-007` | **Low** | **P3** | SRS Alignment (`FR-016`) | CSV import/export implemented instead of JSON import/export. | **OPEN** (Documented alternate format) |
 | `QA-BUG-008` | **Low** | **P4** | Environment | Local host lacks `git`, `docker`, `psql`, Firefox/WebKit binaries, and `@vitest/coverage-v8`. | **OPEN** (External prerequisite) |
 | `QA-BUG-009` | **Medium** | **P3** | Usability / Mobile | Mobile viewport (`390×844`) exhibited `+9px` horizontal overflow with sidebar expanded by default. | **FIXED** (Default collapsed below `768px`; `0` overflows across all 15 routes × 3 viewports; `PERF-004`) |
@@ -159,7 +159,7 @@
 2. *(Completed)* Sidebar now collapses automatically below `768px` (`QA-BUG-009` / `PERF-004`).
 3. *(Completed)* All 16 routes use `React.lazy()` code splitting (`QA-BUG-005` / `PERF-003`).
 4. **Enable `concurrency = ["greenlet", "thread"]`** in `coverage` config and install `@vitest/coverage-v8` for complete async Python + JS coverage reporting.
-5. **Either add read-only `Viewer` role checks** or update SRS §8 to reflect the final 3-role (`admin`, `tester`, `developer`) model before supervisor sign-off (`QA-BUG-006`).
+5. *(Completed 2026-12-23)* Read-only `Viewer` role implemented and verified across backend, frontend, migration `0011_viewer_role`, demo seed, and E2E (`QA-BUG-006` **CLOSED**).
 
 ---
 
@@ -220,3 +220,17 @@ Full defect register, screenshot evidence, and live matrix: [FUNCTIONAL_AUDIT.md
   - `vitest run --coverage`: **`4` files, `17 / 17` passed** · **`67.34%` stmts/lines · `70.94%` branches · `28.25%` funcs**. New `ManualExecution.test.tsx` (`1/1` PASS) verifies mixed-run `Pending Manual` → `Awaiting Manual` → `Execute Manually` → mark step `passed` → `Complete Session`.
 - **Live Browser E2E (`qa_manual_browser.py` — Playwright Chromium):** **`10 / 10` PASS**, `0` failures, `0` page errors (`1` expected `401` on `/login` refresh probe): Manual Execution tab load, session modal with preconditions & rules, Pause/Resume state toggle, marking step `failed`, raw-body PNG evidence upload (`manual_evidence_demo.png`), Complete Session (`failed` + `Retest`), Create Defect from failed step, reload history persistence, and SQLite shutdown persistence (`sessions=1, evidence=1, defects_created=2`).
 - **Screenshot Evidence:** [09_manual_execution_modal.png](assets/audit/09_manual_execution_modal.png).
+
+---
+
+## 13. Read-Only Viewer Role Verification — `QA-BUG-006` Closed (2026-12-23)
+
+- **Bonus Security Fix Caught by New RBAC Test:** `GET /api/v1/analytics/summary?project_id=<unassigned>` previously returned `200 OK` with empty metrics instead of `403 Forbidden`; fixed by calling `ProjectService.get_project_authorized` whenever `project_id` is supplied.
+- **Backend (`0011_viewer_role`, 24 ORM tables, 83 `.py` files):**
+  - `ruff format --check .` (`0` diffs), `ruff check .` (`0` errors), `mypy app` (`0` errors / `83` files), `alembic upgrade head --sql` (`0001 → 0011_viewer_role` OK).
+  - `pytest --cov=app`: **`51 passed, 17 warnings`** · **`88.7%` (`5,150 / 5,808` statements, displayed `89%`)**. New `test_viewer_role.py` (`2/2` PASS) verifies positive reads across assigned Project A (`19` endpoints), cross-project `403` isolation on unassigned Project B (`7` endpoints incl. `/analytics/summary?project_id=`), negative `403` across `35` write/execute/credential/user-mgmt routes, `422` blocking self-registered `admin`, project-level `project_role='viewer'` blocking a global `tester`, and global `viewer` demotion blocking originally owned projects.
+- **Frontend (`17` lazy-loaded pages):**
+  - `prettier`, `eslint .` (**`0` errors, `0` warnings**), `tsc -b --noEmit` (`0` errors), `vite build` (**`314.75 kB` initial JS / `97.27 kB` gzip**, `0` warnings).
+  - `vitest run --coverage`: **`5` files, `19 / 19` passed** · **`66.78%` stmts/lines · `72.17%` branches · `28.32%` funcs**. New `ViewerRole.test.tsx` (`2/2` PASS) checks `AppShell` hidden CTAs/tabs and `ForbiddenState (403)` on `/api-testing`, `/web-automation`, and `/ai-generator`.
+- **Live Browser E2E (`qa_viewer_browser.py` — Playwright Chromium):** **`10 / 10` PASS**, `0` failures, `0` page errors with seeded `demo.viewer@demo.testflow.org` (assigned `DEMOSHOP` only, excluded from `DEMOAPI`).
+- **Screenshot Evidence:** [10_viewer_forbidden.png](assets/audit/10_viewer_forbidden.png), [11_viewer_projects_readonly.png](assets/audit/11_viewer_projects_readonly.png).

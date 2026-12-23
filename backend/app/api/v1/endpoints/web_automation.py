@@ -63,7 +63,9 @@ async def validate_web_automation_steps(
     project_service: Annotated[ProjectService, Depends(get_project_service)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> WebValidateResponse:
-    project = await project_service.get_project_authorized(user=current_user, project_id=project_id)
+    project = await project_service.ensure_project_write_access(
+        user=current_user, project_id=project_id
+    )
     base_url = (payload.environment_url or project.base_url).strip()
     guard = URLGuard(allow_local_targets=settings.allow_local_targets)
     issues = validate_web_steps(
@@ -92,7 +94,9 @@ async def execute_web_automation_case(
     project_service: Annotated[ProjectService, Depends(get_project_service)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> TestRunRead:
-    project = await project_service.get_project_authorized(user=current_user, project_id=project_id)
+    project = await project_service.ensure_project_write_access(
+        user=current_user, project_id=project_id
+    )
     stmt = (
         select(TestCase)
         .where(TestCase.id == payload.test_case_id, TestCase.project_id == project.id)

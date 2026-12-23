@@ -249,6 +249,26 @@ class ProjectService:
         )
         await self._session.commit()
 
+    async def ensure_project_write_access(self, *, user: User, project_id: uuid.UUID) -> Project:
+        """Verify project membership AND block global or project-level read-only viewers."""
+        project = await self.get_project_authorized(user=user, project_id=project_id)
+        if user.role == UserRole.ADMIN.value:
+            return project
+        if user.role == UserRole.VIEWER.value:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Read-only viewer role cannot modify or execute project resources.",
+            )
+        if project.created_by == user.id:
+            return project
+        member = await self._projects.get_membership(project.id, user.id)
+        if member is not None and member.project_role == UserRole.VIEWER.value:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Read-only viewer membership cannot modify or execute project resources.",
+            )
+        return project
+
     async def _ensure_read_access(self, *, user: User, project: Project) -> None:
         if user.role == UserRole.ADMIN.value or project.created_by == user.id:
             return
@@ -260,7 +280,9 @@ class ProjectService:
             )
 
     def _ensure_manage_access(self, *, user: User, project: Project) -> None:
-        if user.role == UserRole.ADMIN.value or project.created_by == user.id:
+        if user.role == UserRole.ADMIN.value:
+            return
+        if user.role != UserRole.VIEWER.value and project.created_by == user.id:
             return
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

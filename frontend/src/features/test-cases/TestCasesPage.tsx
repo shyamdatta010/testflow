@@ -66,7 +66,7 @@ const EMPTY_FORM: CaseFormState = {
 };
 
 export function TestCasesPage() {
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -365,36 +365,40 @@ export function TestCasesPage() {
       className: "w-28 text-right",
       render: (c) => (
         <div className="flex items-center justify-end gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Edit ${c.code}`}
-            onClick={() => openEdit(c)}
-          >
-            <Pencil className="h-3.5 w-3.5 text-text-secondary" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Duplicate ${c.code}`}
-            onClick={() => {
-              if (!accessToken) return;
-              void workspaceApi.duplicateTestCase(accessToken, c.id).then((copy) => {
-                notify({ tone: "pass", title: `Duplicated as ${copy.code}` });
-                return loadData();
-              });
-            }}
-          >
-            <Copy className="h-3.5 w-3.5 text-text-secondary" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Delete ${c.code}`}
-            onClick={() => setDeleteTarget(c)}
-          >
-            <Trash2 className="h-3.5 w-3.5 text-text-muted hover:text-status-fail" />
-          </Button>
+          {!isViewer && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Edit ${c.code}`}
+                onClick={() => openEdit(c)}
+              >
+                <Pencil className="h-3.5 w-3.5 text-text-secondary" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Duplicate ${c.code}`}
+                onClick={() => {
+                  if (!accessToken) return;
+                  void workspaceApi.duplicateTestCase(accessToken, c.id).then((copy) => {
+                    notify({ tone: "pass", title: `Duplicated as ${copy.code}` });
+                    return loadData();
+                  });
+                }}
+              >
+                <Copy className="h-3.5 w-3.5 text-text-secondary" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Delete ${c.code}`}
+                onClick={() => setDeleteTarget(c)}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-text-muted hover:text-status-fail" />
+              </Button>
+            </>
+          )}
         </div>
       ),
     },
@@ -420,14 +424,16 @@ export function TestCasesPage() {
               e.target.value = "";
             }}
           />
-          <Button
-            variant="secondary"
-            disabled={!projectId}
-            leftIcon={<Download className="h-3.5 w-3.5" />}
-            onClick={() => fileRef.current?.click()}
-          >
-            Import CSV
-          </Button>
+          {!isViewer && (
+            <Button
+              variant="secondary"
+              disabled={!projectId}
+              leftIcon={<Download className="h-3.5 w-3.5" />}
+              onClick={() => fileRef.current?.click()}
+            >
+              Import CSV
+            </Button>
+          )}
           <Button
             variant="secondary"
             disabled={!projectId}
@@ -436,14 +442,16 @@ export function TestCasesPage() {
           >
             Export CSV
           </Button>
-          <Button
-            variant="primary"
-            disabled={!projectId}
-            leftIcon={<Plus className="h-3.5 w-3.5" />}
-            onClick={openCreate}
-          >
-            New Case
-          </Button>
+          {!isViewer && (
+            <Button
+              variant="primary"
+              disabled={!projectId}
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
+              onClick={openCreate}
+            >
+              New Case
+            </Button>
+          )}
         </div>
       </div>
 

@@ -183,7 +183,7 @@ async def generate_report(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     project_service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> ReportRead:
-    project = await project_service.get_project_authorized(
+    project = await project_service.ensure_project_write_access(
         user=current_user,
         project_id=payload.project_id,
     )

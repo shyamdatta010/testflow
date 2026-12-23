@@ -27,7 +27,7 @@ import {
 
 export function ProjectDetailsPage() {
   const { projectId } = useParams();
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
 
   const [project, setProject] = useState<ApiProject | null>(null);
@@ -177,14 +177,16 @@ export function ProjectDetailsPage() {
               Requirements & RTM
             </Button>
           </Link>
-          <Button
-            variant="secondary"
-            leftIcon={<UserPlus className="h-3.5 w-3.5" />}
-            onClick={() => setInviteOpen(true)}
-          >
-            Assign Member
-          </Button>
-          {project.status !== "archived" && (
+          {!isViewer && (
+            <Button
+              variant="secondary"
+              leftIcon={<UserPlus className="h-3.5 w-3.5" />}
+              onClick={() => setInviteOpen(true)}
+            >
+              Assign Member
+            </Button>
+          )}
+          {!isViewer && project.status !== "archived" && (
             <Button
               variant="danger"
               leftIcon={<Archive className="h-3.5 w-3.5" />}

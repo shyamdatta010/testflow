@@ -1,6 +1,6 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "/api/v1";
 
-export type AuthRole = "admin" | "tester" | "developer";
+export type AuthRole = "admin" | "tester" | "developer" | "viewer";
 
 export interface AuthUser {
   id: string;
@@ -47,7 +47,7 @@ export async function registerUser(payload: {
   full_name: string;
   email: string;
   password: string;
-  role: "tester" | "developer";
+  role: "tester" | "developer" | "viewer";
 }): Promise<AuthUser> {
   const res = await fetch(`${API_BASE_URL}/auth/register`, {
     method: "POST",

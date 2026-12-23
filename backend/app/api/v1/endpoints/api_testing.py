@@ -63,7 +63,7 @@ async def list_collections(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     project_service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> list[ApiCollectionRead]:
-    await project_service.get_project_authorized(user=current_user, project_id=project_id)
+    await project_service.ensure_project_write_access(user=current_user, project_id=project_id)
     stmt = (
         select(ApiCollection)
         .where(ApiCollection.project_id == project_id)
@@ -85,7 +85,7 @@ async def create_collection(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     project_service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> ApiCollectionRead:
-    await project_service.get_project_authorized(user=current_user, project_id=project_id)
+    await project_service.ensure_project_write_access(user=current_user, project_id=project_id)
     existing = (
         await session.execute(
             select(ApiCollection).where(
@@ -121,7 +121,7 @@ async def delete_collection(
     col = await session.get(ApiCollection, collection_id)
     if col is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Collection not found.")
-    await project_service.get_project_authorized(user=current_user, project_id=col.project_id)
+    await project_service.ensure_project_write_access(user=current_user, project_id=col.project_id)
     await session.delete(col)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -134,7 +134,7 @@ async def list_saved_requests(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     project_service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> list[ApiSavedRequestRead]:
-    await project_service.get_project_authorized(user=current_user, project_id=project_id)
+    await project_service.ensure_project_write_access(user=current_user, project_id=project_id)
     stmt = (
         select(ApiSavedRequest)
         .where(ApiSavedRequest.project_id == project_id)
@@ -156,7 +156,7 @@ async def save_api_request(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     project_service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> ApiSavedRequestRead:
-    await project_service.get_project_authorized(user=current_user, project_id=project_id)
+    await project_service.ensure_project_write_access(user=current_user, project_id=project_id)
     if payload.collection_id is not None:
         col = await session.get(ApiCollection, payload.collection_id)
         if col is None or col.project_id != project_id:
@@ -196,7 +196,7 @@ async def delete_saved_request(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Saved request not found."
         )
-    await project_service.get_project_authorized(user=current_user, project_id=req.project_id)
+    await project_service.ensure_project_write_access(user=current_user, project_id=req.project_id)
     await session.delete(req)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -219,7 +219,9 @@ async def execute_api_request(
             detail=f"API execution rate limit reached. Retry in {retry_after}s.",
             headers={"Retry-After": str(retry_after)},
         )
-    project = await project_service.get_project_authorized(user=current_user, project_id=project_id)
+    project = await project_service.ensure_project_write_access(
+        user=current_user, project_id=project_id
+    )
     guard = URLGuard(allow_local_targets=settings.allow_local_targets)
 
     result = await execute_safe_http_request(
@@ -299,7 +301,7 @@ async def list_api_history(
     project_service: Annotated[ProjectService, Depends(get_project_service)],
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
 ) -> list[ApiHistoryRead]:
-    await project_service.get_project_authorized(user=current_user, project_id=project_id)
+    await project_service.ensure_project_write_access(user=current_user, project_id=project_id)
     stmt = (
         select(ApiRequestHistory)
         .where(ApiRequestHistory.project_id == project_id)

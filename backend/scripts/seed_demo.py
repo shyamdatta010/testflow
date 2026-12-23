@@ -71,6 +71,12 @@ DEMO_USERS = [
         UserRole.TESTER,
     ),
     ("demo.dev@demo.testflow.org", "Kabir Nair (Demo Dev)", "DemoDev!2026", UserRole.DEVELOPER),
+    (
+        "demo.viewer@demo.testflow.org",
+        "Meera Patel (Demo Viewer)",
+        "DemoViewer!2026",
+        UserRole.VIEWER,
+    ),
 ]
 
 
@@ -222,6 +228,33 @@ async def _ensure_sqlite_schema() -> None:
 
         async with get_engine().begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+
+
+async def _seed_demo_viewer(session: AsyncSession) -> None:
+    """Idempotently add the [DEMO] read-only Viewer user to DEMOSHOP only (not DEMOAPI)."""
+    viewer = await _get_or_create_user(session, *DEMO_USERS[3])
+    shop = (
+        await session.execute(select(Project).where(Project.key == "DEMOSHOP"))
+    ).scalar_one_or_none()
+    if shop is None:
+        return
+    existing_mem = (
+        await session.execute(
+            select(ProjectMember).where(
+                ProjectMember.project_id == shop.id,
+                ProjectMember.user_id == viewer.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing_mem is None:
+        session.add(
+            ProjectMember(
+                project_id=shop.id,
+                user_id=viewer.id,
+                project_role=UserRole.VIEWER.value,
+            )
+        )
+        await session.flush()
 
 
 async def _seed_demo_requirements(session: AsyncSession) -> None:
@@ -464,6 +497,7 @@ async def seed_demo_data() -> None:
             await session.execute(select(Project).where(Project.key == "DEMOSHOP"))
         ).scalar_one_or_none()
         if already_seeded is not None:
+            await _seed_demo_viewer(session)
             await _seed_demo_requirements(session)
             await session.commit()
             print(
@@ -1294,6 +1328,7 @@ async def seed_demo_data() -> None:
                 )
             )
 
+        await _seed_demo_viewer(session)
         await _seed_demo_requirements(session)
         await session.commit()
         print("[seed_demo] Successfully seeded [DEMO] users, 2 projects, 4 suites, 12 cases,")

@@ -106,7 +106,7 @@ function fmtPct(v: number | null): string {
 }
 
 export function RequirementsPage() {
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -512,6 +512,7 @@ export function RequirementsPage() {
             variant="ghost"
             size="sm"
             aria-label={`Delete ${r.code}`}
+            disabled={isViewer}
             onClick={() => setDeleteTarget(r)}
           >
             <Trash2 className="h-3.5 w-3.5 text-text-muted hover:text-status-fail" />
@@ -547,14 +548,16 @@ export function RequirementsPage() {
           >
             Export PDF
           </Button>
-          <Button
-            variant="primary"
-            disabled={!projectId}
-            leftIcon={<Plus className="h-3.5 w-3.5" />}
-            onClick={openCreate}
-          >
-            New Requirement
-          </Button>
+          {!isViewer && (
+            <Button
+              variant="primary"
+              disabled={!projectId}
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
+              onClick={openCreate}
+            >
+              New Requirement
+            </Button>
+          )}
         </div>
       </div>
 

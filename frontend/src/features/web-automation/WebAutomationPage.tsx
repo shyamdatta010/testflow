@@ -24,6 +24,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ForbiddenState,
   ErrorState,
   Input,
   Modal,
@@ -97,7 +98,7 @@ function parseStepResults(result: ApiTestResult | null): StepExecutionResult[] {
 }
 
 export function WebAutomationPage() {
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
 
   const [projects, setProjects] = useState<ApiProject[]>([]);
@@ -162,7 +163,7 @@ export function WebAutomationPage() {
   }, [accessToken, projectId]);
 
   const loadProjectWebData = useCallback(async () => {
-    if (!accessToken || !projectId) return;
+    if (!accessToken || !projectId || isViewer) return;
     setLoadingList(true);
     setError(null);
     try {
@@ -183,7 +184,7 @@ export function WebAutomationPage() {
     } finally {
       setLoadingList(false);
     }
-  }, [accessToken, projectId]);
+  }, [accessToken, projectId, isViewer]);
 
   useEffect(() => {
     void loadProjectWebData();
@@ -398,6 +399,20 @@ export function WebAutomationPage() {
         description: err instanceof Error ? err.message : "Artifact unavailable.",
       });
     }
+  }
+
+  if (isViewer) {
+    return (
+      <ForbiddenState
+        title="Web Automation Builder Restricted (403)"
+        description="Read-only Viewers cannot execute automated tests, access API request credentials, or generate AI drafts."
+        action={
+          <Link to="/">
+            <Button variant="secondary">Return to Dashboard</Button>
+          </Link>
+        }
+      />
+    );
   }
 
   if (!isAuthenticated) {

@@ -69,7 +69,7 @@ function outcomeTone(val: string | null | undefined): BadgeTone {
 }
 
 export function TestExecutionPage() {
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
 
   const [tab, setTab] = useState<"runs" | "manual">("runs");
@@ -398,7 +398,7 @@ export function TestExecutionPage() {
           >
             <Eye className="h-3.5 w-3.5" />
           </Button>
-          {(r.status === "queued" || r.status === "running") && (
+          {!isViewer && (r.status === "queued" || r.status === "running") && (
             <Button
               variant="danger"
               size="sm"
@@ -414,7 +414,7 @@ export function TestExecutionPage() {
               <Square className="h-3 w-3" />
             </Button>
           )}
-          {r.failed_count > 0 && (
+          {!isViewer && r.failed_count > 0 && (
             <Button
               variant="secondary"
               size="sm"
@@ -488,7 +488,7 @@ export function TestExecutionPage() {
           <Button variant="secondary" size="sm" onClick={() => void openSession(s.id)}>
             {s.status === "paused" || s.status === "in_progress" ? "Resume" : "Inspect"}
           </Button>
-          {(s.status === "completed" || s.status === "cancelled") && (
+          {!isViewer && (s.status === "completed" || s.status === "cancelled") && (
             <Button
               variant="ghost"
               size="sm"
@@ -511,7 +511,7 @@ export function TestExecutionPage() {
   ];
 
   const isSessionEditable =
-    activeSession?.status === "in_progress" || activeSession?.status === "paused";
+    !isViewer && (activeSession?.status === "in_progress" || activeSession?.status === "paused");
 
   return (
     <div className="space-y-4">
@@ -606,12 +606,12 @@ export function TestExecutionPage() {
             <div className="flex items-end lg:col-span-2">
               <Button
                 variant="primary"
-                disabled={!projectId}
+                disabled={!projectId || isViewer}
                 className="w-full"
                 leftIcon={<Play className="h-3.5 w-3.5" />}
                 onClick={() => void handleTrigger()}
               >
-                Run Now
+                {isViewer ? "Read-Only" : "Run Now"}
               </Button>
             </div>
           </Card>
@@ -684,12 +684,12 @@ export function TestExecutionPage() {
             <div className="flex items-end lg:col-span-3">
               <Button
                 variant="primary"
-                disabled={!projectId || !selectedManualCaseId}
+                disabled={!projectId || !selectedManualCaseId || isViewer}
                 className="w-full"
                 leftIcon={<ClipboardCheck className="h-3.5 w-3.5" />}
                 onClick={() => void startManual(selectedManualCaseId)}
               >
-                Start Manual Session
+                {isViewer ? "Read-Only Mode" : "Start Manual Session"}
               </Button>
             </div>
           </Card>
@@ -770,7 +770,7 @@ export function TestExecutionPage() {
                     </pre>
                   )}
                   <div className="flex flex-wrap gap-1.5">
-                    {isManualPending && res.test_case_id && selectedRun && (
+                    {!isViewer && isManualPending && res.test_case_id && selectedRun && (
                       <Button
                         variant="primary"
                         size="sm"
@@ -811,34 +811,35 @@ export function TestExecutionPage() {
                         View {art.type}
                       </Button>
                     ))}
-                    {(res.status === "failed" ||
-                      res.status === "error" ||
-                      res.status === "blocked") && (
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        leftIcon={<Bug className="h-3 w-3" />}
-                        onClick={() => {
-                          if (!accessToken) return;
-                          void defectApi
-                            .getDraftFromResult(accessToken, res.id)
-                            .then((draft) => {
-                              setDefectDraft(draft);
-                              setAttachShots(draft.screenshot_artifact_ids.length > 0);
-                            })
-                            .catch((err: unknown) =>
-                              notify({
-                                tone: "fail",
-                                title: "Could not draft defect",
-                                description:
-                                  err instanceof Error ? err.message : "Failed to load result.",
-                              }),
-                            );
-                        }}
-                      >
-                        Create Defect
-                      </Button>
-                    )}
+                    {!isViewer &&
+                      (res.status === "failed" ||
+                        res.status === "error" ||
+                        res.status === "blocked") && (
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          leftIcon={<Bug className="h-3 w-3" />}
+                          onClick={() => {
+                            if (!accessToken) return;
+                            void defectApi
+                              .getDraftFromResult(accessToken, res.id)
+                              .then((draft) => {
+                                setDefectDraft(draft);
+                                setAttachShots(draft.screenshot_artifact_ids.length > 0);
+                              })
+                              .catch((err: unknown) =>
+                                notify({
+                                  tone: "fail",
+                                  title: "Could not draft defect",
+                                  description:
+                                    err instanceof Error ? err.message : "Failed to load result.",
+                                }),
+                              );
+                          }}
+                        >
+                          Create Defect
+                        </Button>
+                      )}
                   </div>
                 </div>
               );

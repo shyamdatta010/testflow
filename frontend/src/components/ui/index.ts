@@ -21,6 +21,6 @@ export {
 } from "./Notification";
 export { Pagination, type PaginationProps } from "./Pagination";
 export { RunsBarChart, type RunsBarChartProps, type RunsBarDatum } from "./RunsBarChart";
-export { EmptyState, ErrorState, LoadingState, PreviewDataBanner } from "./States";
+export { EmptyState, ErrorState, ForbiddenState, LoadingState, PreviewDataBanner } from "./States";
 export { Tooltip, type TooltipProps } from "./Tooltip";
 export { cn } from "./cn";

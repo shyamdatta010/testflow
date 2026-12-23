@@ -139,7 +139,7 @@ class ManualExecutionService:
         self._defects = DefectRepository(session)
 
     async def _load_session_authorized(
-        self, *, user: User, session_id: uuid.UUID
+        self, *, user: User, session_id: uuid.UUID, require_write: bool = False
     ) -> ManualExecutionSession:
         stmt = (
             select(ManualExecutionSession)
@@ -155,7 +155,10 @@ class ManualExecutionService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Manual execution session not found.",
             )
-        await self._projects.get_project_authorized(user=user, project_id=sess.project_id)
+        if require_write:
+            await self._projects.ensure_project_write_access(user=user, project_id=sess.project_id)
+        else:
+            await self._projects.get_project_authorized(user=user, project_id=sess.project_id)
         return sess
 
     async def _to_detail(self, sess: ManualExecutionSession) -> ManualSessionDetailRead:
@@ -203,7 +206,7 @@ class ManualExecutionService:
         project_id: uuid.UUID,
         payload: ManualSessionCreateRequest,
     ) -> ManualSessionDetailRead:
-        await self._projects.get_project_authorized(user=user, project_id=project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=project_id)
         stmt = (
             select(TestCase)
             .where(TestCase.id == payload.test_case_id, TestCase.project_id == project_id)
@@ -363,7 +366,9 @@ class ManualExecutionService:
         return items, total
 
     async def get_session(self, *, user: User, session_id: uuid.UUID) -> ManualSessionDetailRead:
-        sess = await self._load_session_authorized(user=user, session_id=session_id)
+        sess = await self._load_session_authorized(
+            user=user, session_id=session_id, require_write=False
+        )
         return await self._to_detail(sess)
 
     async def update_step(
@@ -374,7 +379,9 @@ class ManualExecutionService:
         step_id: uuid.UUID,
         payload: ManualStepUpdateRequest,
     ) -> ManualSessionDetailRead:
-        sess = await self._load_session_authorized(user=user, session_id=session_id)
+        sess = await self._load_session_authorized(
+            user=user, session_id=session_id, require_write=True
+        )
         if sess.status not in {
             ManualSessionStatus.IN_PROGRESS.value,
             ManualSessionStatus.PAUSED.value,
@@ -403,13 +410,17 @@ class ManualExecutionService:
     async def update_notes(
         self, *, user: User, session_id: uuid.UUID, notes: str
     ) -> ManualSessionDetailRead:
-        sess = await self._load_session_authorized(user=user, session_id=session_id)
+        sess = await self._load_session_authorized(
+            user=user, session_id=session_id, require_write=True
+        )
         sess.notes = notes.strip()
         await self._session.commit()
         return await self._to_detail(sess)
 
     async def pause_session(self, *, user: User, session_id: uuid.UUID) -> ManualSessionDetailRead:
-        sess = await self._load_session_authorized(user=user, session_id=session_id)
+        sess = await self._load_session_authorized(
+            user=user, session_id=session_id, require_write=True
+        )
         if sess.status != ManualSessionStatus.IN_PROGRESS.value:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -430,7 +441,9 @@ class ManualExecutionService:
         return await self._to_detail(sess)
 
     async def resume_session(self, *, user: User, session_id: uuid.UUID) -> ManualSessionDetailRead:
-        sess = await self._load_session_authorized(user=user, session_id=session_id)
+        sess = await self._load_session_authorized(
+            user=user, session_id=session_id, require_write=True
+        )
         if sess.status != ManualSessionStatus.PAUSED.value:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -449,7 +462,9 @@ class ManualExecutionService:
         return await self._to_detail(sess)
 
     async def cancel_session(self, *, user: User, session_id: uuid.UUID) -> ManualSessionDetailRead:
-        sess = await self._load_session_authorized(user=user, session_id=session_id)
+        sess = await self._load_session_authorized(
+            user=user, session_id=session_id, require_write=True
+        )
         if sess.status not in {
             ManualSessionStatus.IN_PROGRESS.value,
             ManualSessionStatus.PAUSED.value,
@@ -478,7 +493,9 @@ class ManualExecutionService:
         session_id: uuid.UUID,
         payload: ManualSessionCompleteRequest,
     ) -> ManualSessionDetailRead:
-        sess = await self._load_session_authorized(user=user, session_id=session_id)
+        sess = await self._load_session_authorized(
+            user=user, session_id=session_id, require_write=True
+        )
         if sess.status not in {
             ManualSessionStatus.IN_PROGRESS.value,
             ManualSessionStatus.PAUSED.value,
@@ -630,7 +647,9 @@ class ManualExecutionService:
         return await self._to_detail(sess)
 
     async def retest_session(self, *, user: User, session_id: uuid.UUID) -> ManualSessionDetailRead:
-        orig = await self._load_session_authorized(user=user, session_id=session_id)
+        orig = await self._load_session_authorized(
+            user=user, session_id=session_id, require_write=True
+        )
         return await self.start_session(
             user=user,
             project_id=orig.project_id,
@@ -651,7 +670,9 @@ class ManualExecutionService:
         mime_type: str,
         content: bytes,
     ) -> ManualEvidenceRead:
-        sess = await self._load_session_authorized(user=user, session_id=session_id)
+        sess = await self._load_session_authorized(
+            user=user, session_id=session_id, require_write=True
+        )
         if not content:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="Evidence file is empty."
@@ -731,7 +752,7 @@ class ManualExecutionService:
         sess = await self._session.get(ManualExecutionSession, ev.session_id)
         if sess is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found.")
-        await self._projects.get_project_authorized(user=user, project_id=sess.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=sess.project_id)
         storage_root = Path(self._settings.artifact_storage_dir).resolve()
         target = (storage_root / ev.storage_path).resolve()
         await self._session.delete(ev)
@@ -748,7 +769,9 @@ class ManualExecutionService:
         step_id: uuid.UUID,
         payload: ManualDefectFromStepRequest,
     ) -> dict[str, Any]:
-        sess = await self._load_session_authorized(user=user, session_id=session_id)
+        sess = await self._load_session_authorized(
+            user=user, session_id=session_id, require_write=True
+        )
         step = next((s for s in sess.step_results if s.id == step_id), None)
         if step is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Step not found.")

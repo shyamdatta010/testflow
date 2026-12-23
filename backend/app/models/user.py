@@ -18,7 +18,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint(
-            "role IN ('admin', 'tester', 'developer')",
+            "role IN ('admin', 'tester', 'developer', 'viewer')",
             name="ck_users_role_valid",
         ),
     )

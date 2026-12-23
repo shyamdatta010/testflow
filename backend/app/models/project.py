@@ -60,7 +60,7 @@ class ProjectMember(Base):
     __table_args__ = (
         UniqueConstraint("project_id", "user_id", name="uq_project_member_pair"),
         CheckConstraint(
-            "project_role IN ('admin', 'tester', 'developer')",
+            "project_role IN ('admin', 'tester', 'developer', 'viewer')",
             name="ck_project_members_role_valid",
         ),
     )

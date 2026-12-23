@@ -139,7 +139,7 @@ class DefectService:
         project_id: uuid.UUID,
         payload: DefectCreateRequest,
     ) -> DefectDetailRead:
-        project = await self._projects.get_project_authorized(user=user, project_id=project_id)
+        project = await self._projects.ensure_project_write_access(user=user, project_id=project_id)
         await self._validate_links(
             project_id=project.id,
             assigned_to=payload.assigned_to,
@@ -182,7 +182,9 @@ class DefectService:
         user: User,
         result_id: uuid.UUID,
     ) -> DefectDraftFromResultRead:
-        result, run, project, case = await self._load_result_context(user=user, result_id=result_id)
+        result, run, project, case = await self._load_result_context(
+            user=user, result_id=result_id, require_write=True
+        )
         if result.status not in {"failed", "error"}:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -229,7 +231,9 @@ class DefectService:
         result_id: uuid.UUID,
         payload: DefectFromResultConfirmRequest,
     ) -> DefectDetailRead:
-        result, run, project, case = await self._load_result_context(user=user, result_id=result_id)
+        result, run, project, case = await self._load_result_context(
+            user=user, result_id=result_id, require_write=True
+        )
         if result.status not in {"failed", "error"}:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -354,7 +358,7 @@ class DefectService:
         defect = await self._defects.get_by_id(defect_id)
         if defect is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found.")
-        await self._projects.get_project_authorized(user=user, project_id=defect.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=defect.project_id)
 
         fields_set = payload.model_fields_set
         await self._validate_links(
@@ -417,7 +421,7 @@ class DefectService:
         defect = await self._defects.get_by_id(defect_id)
         if defect is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found.")
-        await self._projects.get_project_authorized(user=user, project_id=defect.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=defect.project_id)
 
         old_status = defect.status
         try:
@@ -450,7 +454,7 @@ class DefectService:
         defect = await self._defects.get_by_id(defect_id)
         if defect is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found.")
-        await self._projects.get_project_authorized(user=user, project_id=defect.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=defect.project_id)
 
         storage_root = Path(self._settings.artifact_storage_dir).resolve()
         paths = [a.storage_path for a in defect.attachments]
@@ -480,7 +484,7 @@ class DefectService:
         defect = await self._defects.get_by_id(defect_id)
         if defect is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found.")
-        await self._projects.get_project_authorized(user=user, project_id=defect.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=defect.project_id)
 
         comment = await self._defects.add_comment(
             defect_id=defect.id,
@@ -516,7 +520,7 @@ class DefectService:
         defect = await self._defects.get_by_id(defect_id)
         if defect is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found.")
-        await self._projects.get_project_authorized(user=user, project_id=defect.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=defect.project_id)
 
         if not content:
             raise HTTPException(
@@ -596,7 +600,7 @@ class DefectService:
         defect = await self._session.get(Defect, att.defect_id)
         if defect is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Defect not found.")
-        await self._projects.get_project_authorized(user=user, project_id=defect.project_id)
+        await self._projects.ensure_project_write_access(user=user, project_id=defect.project_id)
 
         storage_root = Path(self._settings.artifact_storage_dir).resolve()
         fp = (storage_root / att.storage_path).resolve()
@@ -618,6 +622,7 @@ class DefectService:
         *,
         user: User,
         result_id: uuid.UUID,
+        require_write: bool = False,
     ) -> tuple[TestResult, TestRun, Project, TestCase | None]:
         stmt = (
             select(TestResult)
@@ -633,10 +638,16 @@ class DefectService:
         run = await self._session.get(TestRun, result.test_run_id)
         if run is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test run not found.")
-        project = await self._projects.get_project_authorized(
-            user=user,
-            project_id=run.project_id,
-        )
+        if require_write:
+            project = await self._projects.ensure_project_write_access(
+                user=user,
+                project_id=run.project_id,
+            )
+        else:
+            project = await self._projects.get_project_authorized(
+                user=user,
+                project_id=run.project_id,
+            )
         case: TestCase | None = None
         if result.test_case_id is not None:
             c_stmt = (

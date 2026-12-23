@@ -15,6 +15,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ForbiddenState,
   Input,
   Modal,
   Select,
@@ -59,7 +60,7 @@ const TECHNIQUE_OPTIONS: Array<{ id: AITechnique; label: string }> = [
 ];
 
 export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }) {
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
 
   const [projects, setProjects] = useState<ApiProject[]>([]);
@@ -106,7 +107,7 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
   }, [accessToken, projectId]);
 
   const loadJobsAndSuites = useCallback(async () => {
-    if (!accessToken || !projectId) return;
+    if (!accessToken || !projectId || isViewer) return;
     try {
       const [sRes, jRes] = await Promise.all([
         workspaceApi.listSuites(accessToken, projectId, "", 1, 100),
@@ -117,7 +118,7 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
     } catch {
       // Keep UI functional even if optional refresh fails
     }
-  }, [accessToken, projectId]);
+  }, [accessToken, projectId, isViewer]);
 
   useEffect(() => {
     void loadJobsAndSuites();
@@ -213,6 +214,20 @@ export function AiTestGeneratorPage({ health }: { health: SystemHealthSnapshot }
     } finally {
       setAccepting(false);
     }
+  }
+
+  if (isViewer) {
+    return (
+      <ForbiddenState
+        title="AI Test Case Generator Restricted (403)"
+        description="Read-only Viewers cannot execute automated tests, access API request credentials, or generate AI drafts."
+        action={
+          <Link to="/">
+            <Button variant="secondary">Return to Dashboard</Button>
+          </Link>
+        }
+      />
+    );
   }
 
   if (!isAuthenticated) {

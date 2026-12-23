@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertCircle, Database, Inbox, RefreshCw } from "lucide-react";
+import { AlertCircle, Database, Inbox, RefreshCw, ShieldOff } from "lucide-react";
 import { Button } from "./Button";
 import { cn } from "./cn";
 
@@ -53,6 +53,35 @@ export function EmptyState({
       </div>
       <p className="text-sm font-medium text-text">{title}</p>
       <p className="mt-1 max-w-md text-xs text-text-muted">{description}</p>
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+export function ForbiddenState({
+  title = "Access restricted (403)",
+  description = "Your read-only Viewer role cannot perform this action or access restricted execution credentials.",
+  action,
+  className,
+}: {
+  title?: string;
+  description?: string;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "flex flex-col items-center justify-center rounded-lg border border-border bg-bg px-6 py-12 text-center",
+        className,
+      )}
+    >
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-status-warn/40 bg-status-warn/10 text-status-warn">
+        <ShieldOff className="h-5 w-5" aria-hidden="true" />
+      </div>
+      <p className="text-sm font-medium text-text">{title}</p>
+      <p className="mt-1 max-w-md text-xs text-text-secondary">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

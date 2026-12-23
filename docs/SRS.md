@@ -301,24 +301,35 @@ TestFlow replaces scattered workflows with one modular, PostgreSQL-backed platfo
 
 Permissions are checked server-side on every API request using both global role and project membership.
 
-| Capability | Admin | QA Lead | Tester | Viewer |
+**Implemented 4-Role Model (`v1.3.0`, Alembic `0011_viewer_role`, `QA-BUG-006` CLOSED):** Both global `users.role` and project-level `project_members.project_role` enforce `admin`, `tester`, `developer`, and read-only `viewer`. A globally demoted `viewer` is read-only everywhere (even on previously owned projects); a `tester`/`developer` assigned as `project_role = 'viewer'` is read-only on that project.
+
+| Module / Capability | Admin | Tester | Developer | Viewer (Read-Only) |
 | :--- | :---: | :---: | :---: | :---: |
-| Register / Login / Logout / View own profile | Yes | Yes | Yes | Yes |
-| List all platform users & manage global roles (`FR-005`) | Yes | No | No | No |
-| Create software project (`FR-007`) | Yes | Yes | No | No |
-| Edit project settings & `base_url` (`FR-008`) | Yes | Yes (own/assigned) | No | No |
-| Delete / archive project (`FR-008`) | Yes | Owner only | No | No |
-| Add / update / remove project members (`FR-009`) | Yes | Yes (own/assigned) | No | No |
-| View projects, suites, test cases, runs & artifacts | Yes | Member | Member | Member |
-| Create / edit / delete test suites (`FR-010`) | Yes | Yes | Create/Edit | No |
-| Create / edit test cases & steps (`FR-011`–`FR-013`) | Yes | Yes | Yes | No |
-| Delete test cases (`FR-011`) | Yes | Yes | No | No |
-| Import / export test cases JSON (`FR-016`) | Yes | Yes | Yes | Export only |
-| Trigger & cancel test runs (`FR-018`, `FR-024`) | Yes | Yes | Yes | No |
-| Create / edit / transition defects & comment (`FR-028`–`FR-032`) | Yes | Yes | Yes | No |
-| Delete defects (`FR-028`) | Yes | Yes | No | No |
-| Generate & accept AI draft test cases (`FR-033`–`FR-035`) | Yes | Yes | Yes | No |
-| View analytics dashboards & export reports (`FR-038`–`FR-041`) | Yes | Member | Member | Member |
+| Auth: Register (excl. `admin`), login, refresh, logout, own profile & password | Yes | Yes | Yes | Yes |
+| Users: List users & manage global roles / active status (`FR-005`) | Yes | No (`403`) | No (`403`) | No (`403`) |
+| Projects: View accessible projects, stats, activity & members | All | Member / Owner | Member / Owner | Assigned only (`403` others) |
+| Projects: Create new project (`FR-007`) | Yes | Yes | Yes | No (`403`) |
+| Projects: Edit, archive, delete, add/remove members (`FR-008`–`FR-009`) | Yes | Owner only | Owner only | No (`403`) |
+| Test Suites: View suites & suite run history | All | Member | Member | Assigned only |
+| Test Suites: Create, edit, delete (`FR-010`) | All | Write member | Write member | No (`403`) |
+| Test Cases: View cases & export CSV (`FR-014`–`FR-016`) | All | Member | Member | Assigned only (Export OK) |
+| Test Cases: Create, edit, duplicate, delete, import CSV | All | Write member | Write member | No (`403`) |
+| Requirements & RTM: View matrix, trace chain, export CSV/PDF (`FR-045`–`FR-050`) | All | Member | Member | Assigned only (Export OK) |
+| Requirements & RTM: Create, edit, delete, link/unlink/sync | All | Write member | Write member | No (`403`) |
+| Automated Runs: View runs, results & artifacts (`FR-023`, `FR-025`) | All | Member | Member | Assigned only |
+| Automated Runs: Trigger, cancel & retry-failed (`FR-018`, `FR-024`) | All | Write member | Write member | No (`403`) |
+| Manual Execution: View session history & evidence (`FR-051`–`FR-054`) | All | Member | Member | Assigned only |
+| Manual Execution: Start, update step/notes, pause/resume/cancel/complete, retest, upload/delete evidence, create defect | All | Write member | Write member | No (`403`) |
+| API Testing Studio & Request Credentials: List, save, delete, execute, history, save-as-case | All | Write member | Write member | **Blocked (`403`, zero cred access)** |
+| Web Automation Builder: Validate & execute Playwright runs | All | Write member | Write member | No (`403`) |
+| Defects: View table, Kanban, detail & screenshot attachments | All | Member | Member | Assigned only |
+| Defects: Create, auto-draft, edit, transition, comment, upload/delete attachments, delete (`FR-028`–`FR-032`) | All | Write member | Write member | No (`403`) |
+| AI Test Generator: `GET /ai/status` (boolean only, zero key) | Yes | Yes | Yes | Yes |
+| AI Test Generator: List jobs, generate drafts, accept drafts (`FR-033`–`FR-035`) | All | Write member | Write member | No (`403`) |
+| Analytics: View live summary scoped to authorized projects (`FR-038`–`FR-039`) | All | Member | Member | Assigned only (`403` foreign `project_id`) |
+| Reports: List & download existing PDF/CSV snapshots (`FR-040`–`FR-041`) | All | Member | Member | Assigned only |
+| Reports: Generate new persisted report snapshot (`POST /reports/generate`) | All | Write member | Write member | No (`403`) |
+| Activity Logs: View own audit log (`GET /activity-logs`) | All users | Own only | Own only | Own only |
 
 ---
 

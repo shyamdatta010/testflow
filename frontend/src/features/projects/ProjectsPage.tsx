@@ -31,7 +31,7 @@ import { workspaceApi, type ApiProject } from "../../lib/workspaceApi";
 
 export function ProjectsPage() {
   const navigate = useNavigate();
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
 
   const [projects, setProjects] = useState<ApiProject[]>([]);
@@ -205,34 +205,45 @@ export function ProjectsPage() {
               <MoreHorizontal className="h-4 w-4" />
             </button>
           }
-          items={[
-            {
-              id: "open",
-              label: "View Details & Stats",
-              icon: <ExternalLink className="h-3.5 w-3.5" />,
-              onSelect: () => navigate(`/projects/${row.id}`),
-            },
-            {
-              id: "edit",
-              label: "Edit Project",
-              icon: <Pencil className="h-3.5 w-3.5" />,
-              onSelect: () => openEdit(row),
-            },
-            {
-              id: "archive",
-              label: "Archive Project",
-              icon: <Archive className="h-3.5 w-3.5" />,
-              disabled: row.status === "archived",
-              onSelect: () => void handleArchive(row),
-            },
-            {
-              id: "delete",
-              label: "Delete Project",
-              danger: true,
-              icon: <Trash2 className="h-3.5 w-3.5" />,
-              onSelect: () => setDeleteTarget(row),
-            },
-          ]}
+          items={
+            isViewer
+              ? [
+                  {
+                    id: "open",
+                    label: "View Details & Stats",
+                    icon: <ExternalLink className="h-3.5 w-3.5" />,
+                    onSelect: () => navigate(`/projects/${row.id}`),
+                  },
+                ]
+              : [
+                  {
+                    id: "open",
+                    label: "View Details & Stats",
+                    icon: <ExternalLink className="h-3.5 w-3.5" />,
+                    onSelect: () => navigate(`/projects/${row.id}`),
+                  },
+                  {
+                    id: "edit",
+                    label: "Edit Project",
+                    icon: <Pencil className="h-3.5 w-3.5" />,
+                    onSelect: () => openEdit(row),
+                  },
+                  {
+                    id: "archive",
+                    label: "Archive Project",
+                    icon: <Archive className="h-3.5 w-3.5" />,
+                    disabled: row.status === "archived",
+                    onSelect: () => void handleArchive(row),
+                  },
+                  {
+                    id: "delete",
+                    label: "Delete Project",
+                    danger: true,
+                    icon: <Trash2 className="h-3.5 w-3.5" />,
+                    onSelect: () => setDeleteTarget(row),
+                  },
+                ]
+          }
         />
       ),
     },
@@ -247,9 +258,15 @@ export function ProjectsPage() {
             Live database-backed software projects scoped to your account and memberships.
           </p>
         </div>
-        <Button variant="primary" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={openCreate}>
-          New Project
-        </Button>
+        {!isViewer && (
+          <Button
+            variant="primary"
+            leftIcon={<Plus className="h-3.5 w-3.5" />}
+            onClick={openCreate}
+          >
+            New Project
+          </Button>
+        )}
       </div>
 
       {error && <ErrorState message={error} onRetry={() => void loadProjects()} />}

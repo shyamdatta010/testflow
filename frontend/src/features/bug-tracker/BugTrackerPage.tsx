@@ -63,7 +63,7 @@ function severityTone(severity: DefectSeverity): "fail" | "warn" | "neutral" {
 }
 
 export function BugTrackerPage() {
-  const { accessToken, isAuthenticated } = useAuth();
+  const { accessToken, isAuthenticated, isViewer } = useAuth();
   const { notify } = useNotification();
 
   const [projects, setProjects] = useState<ApiProject[]>([]);
@@ -377,14 +377,16 @@ export function BugTrackerPage() {
               <Columns3 className="h-3.5 w-3.5" /> Kanban
             </button>
           </div>
-          <Button
-            variant="primary"
-            disabled={!projectId}
-            leftIcon={<Plus className="h-3.5 w-3.5" />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Report Bug
-          </Button>
+          {!isViewer && (
+            <Button
+              variant="primary"
+              disabled={!projectId}
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Report Bug
+            </Button>
+          )}
         </div>
       </div>
 
@@ -531,18 +533,20 @@ export function BugTrackerPage() {
                           <p className="truncate text-[10px] text-text-muted">
                             {d.assignee_name ?? "Unassigned"} · {d.priority.toUpperCase()}
                           </p>
-                          <div className="flex flex-wrap gap-1 pt-0.5">
-                            {d.allowed_transitions.map((next) => (
-                              <button
-                                key={next}
-                                type="button"
-                                onClick={() => void handleTransition(d.id, d.code, next)}
-                                className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] text-text-secondary transition hover:border-border-strong hover:text-text"
-                              >
-                                → {DEFECT_STATUS_LABEL[next]}
-                              </button>
-                            ))}
-                          </div>
+                          {!isViewer && (
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                              {d.allowed_transitions.map((next) => (
+                                <button
+                                  key={next}
+                                  type="button"
+                                  onClick={() => void handleTransition(d.id, d.code, next)}
+                                  className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] text-text-secondary transition hover:border-border-strong hover:text-text"
+                                >
+                                  → {DEFECT_STATUS_LABEL[next]}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       ))
                     )}
@@ -772,29 +776,33 @@ export function BugTrackerPage() {
               />
             </div>
 
-            <div className="space-y-2 rounded-md border border-border bg-surface/50 p-3">
-              <div className="flex items-center gap-2">
-                <Bug className="h-3.5 w-3.5 text-text-muted" />
-                <span className="text-xs font-medium text-text">Lifecycle Transitions</span>
+            {!isViewer && (
+              <div className="space-y-2 rounded-md border border-border bg-surface/50 p-3">
+                <div className="flex items-center gap-2">
+                  <Bug className="h-3.5 w-3.5 text-text-muted" />
+                  <span className="text-xs font-medium text-text">Lifecycle Transitions</span>
+                </div>
+                <Input
+                  placeholder="Optional transition note (e.g. retest failed on Chrome 131)"
+                  value={transitionNote}
+                  onChange={(e) => setTransitionNote(e.target.value)}
+                />
+                <div className="flex flex-wrap gap-2">
+                  {activeDefect.allowed_transitions.map((next) => (
+                    <Button
+                      key={next}
+                      size="sm"
+                      variant={next === "reopened" ? "danger" : "secondary"}
+                      onClick={() =>
+                        void handleTransition(activeDefect.id, activeDefect.code, next)
+                      }
+                    >
+                      → {DEFECT_STATUS_LABEL[next]}
+                    </Button>
+                  ))}
+                </div>
               </div>
-              <Input
-                placeholder="Optional transition note (e.g. retest failed on Chrome 131)"
-                value={transitionNote}
-                onChange={(e) => setTransitionNote(e.target.value)}
-              />
-              <div className="flex flex-wrap gap-2">
-                {activeDefect.allowed_transitions.map((next) => (
-                  <Button
-                    key={next}
-                    size="sm"
-                    variant={next === "reopened" ? "danger" : "secondary"}
-                    onClick={() => void handleTransition(activeDefect.id, activeDefect.code, next)}
-                  >
-                    → {DEFECT_STATUS_LABEL[next]}
-                  </Button>
-                ))}
-              </div>
-            </div>
+            )}
 
             {/* Attachments */}
             <div className="space-y-2">
@@ -802,23 +810,25 @@ export function BugTrackerPage() {
                 <p className="text-xs font-medium text-text">
                   Screenshot Attachments ({activeDefect.attachments.length})
                 </p>
-                <label className="cursor-pointer">
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="hidden"
-                    disabled={uploading}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void handleUpload(file);
-                      e.target.value = "";
-                    }}
-                  />
-                  <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-[11px] font-medium text-text hover:bg-surface-hover">
-                    <ImagePlus className="h-3.5 w-3.5" />
-                    {uploading ? "Uploading..." : "Attach Screenshot"}
-                  </span>
-                </label>
+                {!isViewer && (
+                  <label className="cursor-pointer">
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      disabled={uploading}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleUpload(file);
+                        e.target.value = "";
+                      }}
+                    />
+                    <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-[11px] font-medium text-text hover:bg-surface-hover">
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      {uploading ? "Uploading..." : "Attach Screenshot"}
+                    </span>
+                  </label>
+                )}
               </div>
               {activeDefect.attachments.length > 0 && (
                 <div className="flex flex-wrap gap-2">
@@ -839,22 +849,24 @@ export function BugTrackerPage() {
                       >
                         {att.original_filename}
                       </button>
-                      <button
-                        type="button"
-                        aria-label={`Delete ${att.original_filename}`}
-                        className="text-text-muted hover:text-status-fail"
-                        onClick={() => {
-                          if (!accessToken) return;
-                          void defectApi.deleteAttachment(accessToken, att.id).then(async () => {
-                            setActiveDefect(
-                              await defectApi.getDefect(accessToken, activeDefect.id),
-                            );
-                            await loadDefects();
-                          });
-                        }}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
+                      {!isViewer && (
+                        <button
+                          type="button"
+                          aria-label={`Delete ${att.original_filename}`}
+                          className="text-text-muted hover:text-status-fail"
+                          onClick={() => {
+                            if (!accessToken) return;
+                            void defectApi.deleteAttachment(accessToken, att.id).then(async () => {
+                              setActiveDefect(
+                                await defectApi.getDefect(accessToken, activeDefect.id),
+                              );
+                              await loadDefects();
+                            });
+                          }}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -880,29 +892,31 @@ export function BugTrackerPage() {
                   <p className="mt-1 text-text-secondary">{c.body}</p>
                 </div>
               ))}
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Add comment…"
-                  value={commentBody}
-                  onChange={(e) => setCommentBody(e.target.value)}
-                  containerClassName="flex-1"
-                />
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    if (!accessToken || !commentBody.trim()) return;
-                    void defectApi
-                      .addComment(accessToken, activeDefect.id, commentBody)
-                      .then(async () => {
-                        setCommentBody("");
-                        setActiveDefect(await defectApi.getDefect(accessToken, activeDefect.id));
-                        await loadDefects();
-                      });
-                  }}
-                >
-                  Post
-                </Button>
-              </div>
+              {!isViewer && (
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Add comment…"
+                    value={commentBody}
+                    onChange={(e) => setCommentBody(e.target.value)}
+                    containerClassName="flex-1"
+                  />
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      if (!accessToken || !commentBody.trim()) return;
+                      void defectApi
+                        .addComment(accessToken, activeDefect.id, commentBody)
+                        .then(async () => {
+                          setCommentBody("");
+                          setActiveDefect(await defectApi.getDefect(accessToken, activeDefect.id));
+                          await loadDefects();
+                        });
+                    }}
+                  >
+                    Post
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Activity History */}
