@@ -62,7 +62,10 @@ export function LiveRunMonitor({ token, run, onRunUpdated }: LiveRunMonitorProps
       if (typeof ev.failed_count === "number") setFailed(ev.failed_count);
       if (typeof ev.skipped_count === "number") setSkipped(ev.skipped_count);
       if (typeof ev.elapsed_ms === "number") setElapsedMs(ev.elapsed_ms);
-      if (ev.status && (ev.type === "run.started" || ev.type === "run.completed" || ev.type === "run.cancelled")) {
+      if (
+        ev.status &&
+        (ev.type === "run.started" || ev.type === "run.completed" || ev.type === "run.cancelled")
+      ) {
         setStatus(ev.status);
       }
 
@@ -70,9 +73,7 @@ export function LiveRunMonitor({ token, run, onRunUpdated }: LiveRunMonitorProps
         setCurrentCase(`${ev.test_case_code ?? ""} ${ev.test_case_title ?? ""}`.trim() || "—");
         setCurrentStep("Starting…");
       } else if (ev.type === "step.progress") {
-        setCurrentStep(
-          `Step ${ev.step ?? "?"}: ${ev.action ?? "action"} (${ev.status ?? "done"})`,
-        );
+        setCurrentStep(`Step ${ev.step ?? "?"}: ${ev.action ?? "action"} (${ev.status ?? "done"})`);
       } else if (ev.type === "run.failure") {
         const msg = `${ev.test_case_code ?? "Test"}: ${ev.message ?? "Failed"}`;
         setFailureAlerts((prev) => [...prev.slice(-4), msg]);
@@ -106,7 +107,17 @@ export function LiveRunMonitor({ token, run, onRunUpdated }: LiveRunMonitorProps
     });
 
     return () => controller.abort();
-  }, [token, run.id, run.status, run.total_count, run.passed_count, run.failed_count, run.skipped_count, run.duration_ms, onRunUpdated]);
+  }, [
+    token,
+    run.id,
+    run.status,
+    run.total_count,
+    run.passed_count,
+    run.failed_count,
+    run.skipped_count,
+    run.duration_ms,
+    onRunUpdated,
+  ]);
 
   // Automatic polling fallback if SSE fails or is unavailable behind a restrictive proxy.
   useEffect(() => {
@@ -247,4 +258,3 @@ export function LiveRunMonitor({ token, run, onRunUpdated }: LiveRunMonitorProps
     </div>
   );
 }
-
