@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Annotated, Any
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 
@@ -56,12 +57,24 @@ def _enforce_auth_rate_limit(request: Request, limiter: SlidingWindowRateLimiter
 
 
 def _verify_cookie_csrf_origin(request: Request, settings: Settings) -> None:
+    allowed = {o.rstrip("/") for o in settings.cors_origin_list}
     origin = request.headers.get("origin")
-    if origin and origin.rstrip("/") not in {o.rstrip("/") for o in settings.cors_origin_list}:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Cross-origin cookie request rejected (CSRF protection).",
-        )
+    if origin:
+        if origin.rstrip("/") not in allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Cross-origin cookie request rejected (CSRF protection).",
+            )
+        return
+    referer = request.headers.get("referer")
+    if referer:
+        parsed = urlparse(referer)
+        ref_origin = f"{parsed.scheme}://{parsed.netloc}".rstrip("/")
+        if ref_origin not in allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Cross-origin cookie referer rejected (CSRF protection).",
+            )
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)

@@ -58,3 +58,40 @@
 - **Demo Account Email Standard:** Updated `seed_demo.py` from RFC 6762 `.local` to `@demo.testflow.org` so Pydantic `EmailStr` validation stays strict without bypassing RFC rules.
 - **Public GitHub Secret Scan:** Repository `shyamdatta010/testflow` (`main`, public) verified clean prior to upload and publication — **`0` secret hits** across all `244` tracked files, `.env`/`.env.production`/`backups/`/`backend/logs/`/`*.db` excluded via `.gitignore`.
 - **GitHub Actions CI:** Run [`51119600079`](https://github.com/shyamdatta010/testflow/actions/runs/51119600079) (`74f7add`) passed both Backend and Frontend checks on `ubuntu-latest`.
+
+---
+
+## 5. Second Independent Security Audit — Post Cycle 2 (`2026-12-23`)
+
+**Scope:** Re-audit after adding Requirements/RTM (`0009`), Manual Execution (`0010`), Read-Only `Viewer` RBAC (`0011`), JSON/CSV Exchange (`FR-016`), Gemini AI `v1.5.0`, Cross-Browser Playwright (`Chromium`/`Firefox`/`WebKit`), Scheduled Runs (`0012`), SSE Monitoring (`FR-043`), and Execution Reliability (`0013`).  
+**Important Caveat:** *Passing automated tests, static checks, and dependency audits does **not** guarantee the application is production-secure. Public deployment requires TLS termination, egress firewalling, externalized secrets, Redis-backed rate limiting, and independent penetration testing.*
+
+### 5.1 New Findings — Confirmed vs. Theoretical / Residual
+
+| ID | Severity | Type | Finding | Status |
+| :--- | :---: | :---: | :--- | :---: |
+| `SEC-201` | **High** | Confirmed | `URLGuard` only checked `BLOCKED_METADATA_HOSTS` by exact hostname, allowing IPv4-mapped IPv6 (`[::ffff:169.254.169.254]`), `169.254.170.2`, `fd00:ec2::254`, or DNS resolving to metadata IPs when `ALLOW_LOCAL_TARGETS=true`. DNS resolution errors also failed open instead of failing closed. | **FIXED** (`url_guard.py`: `_unwrap_ip`, `_METADATA_NETWORKS` always blocked even locally, `is_multicast`/`is_unspecified`/`is_reserved`, fail-closed DNS) |
+| `SEC-202` | **High** | Confirmed | `_verify_cookie_csrf_origin()` only checked `Origin` (bypassable when `Origin` was stripped and only cross-origin `Referer` was sent), and `main.py` did not warn on `COOKIE_SECURE=false` or `ALLOW_LOCAL_TARGETS=true` in `production`. | **FIXED** (`auth.py`: added `Referer` origin check; `main.py`: explicit production startup warnings) |
+| `SEC-203` | **Medium–High** | Confirmed | `docker-compose.yml` set `FORWARDED_ALLOW_IPS: "*"`, letting direct callers spoof `X-Forwarded-For` to bypass per-IP auth rate limits; `docker-compose.prod.yml` lacked `no-new-privileges:true` / `cap_drop: ["ALL"]`. | **FIXED** (`FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}`, `no-new-privileges:true` on all services, `cap_drop: ["ALL"]` on `backend`) |
+| `SEC-204` | **Medium** | Confirmed | `http_runner.py` interpolated raw `httpx.HTTPError` / timeout URL strings into `error_message` without credential scrubbing. | **FIXED** (`scrub_sensitive_text()` applied to error & timeout messages) |
+| `SEC-205` | **Low–Med** | Theoretical / Residual | DNS-rebinding TOCTOU window between `URLGuard.validate()` and `httpx`/`Playwright` socket connect cannot be eliminated purely in Python without breaking SNI/browser stacks. | **MITIGATED / DOCUMENTED** (requires container/VPC egress firewalling in prod) |
+| `SEC-206` | **Info / Low** | Dependency | `pip-audit 2.10.1`: `pillow 13.0.0` (`CVE-2026-137940`, no PyPI fix yet) — ImageMath `INT32_MIN / -1` on crafted TIFF. Unreachable: `ImageMath` unused and uploads reject TIFF via PNG/JPEG/WebP magic bytes. | **ACCEPTED / WATCHING** |
+| `SEC-207` | **Medium (Dev-Only)** | Dependency | `npm audit --json`: **`0` prod vulnerabilities** (`47` prod deps), **`12` devDependency-only vulnerabilities** (`4` crit, `2` high, `6` mod) inside `vitest 2.1.9` / nested `vite <= 6.4.5` (requires semver-major upgrade to `vitest@5.x`). Not shipped in `frontend/dist/`. | **OPEN (Dev-Only)** — upgrade `vitest` major in dedicated PR; never expose dev server publicly |
+
+### 5.2 Public GitHub Commit History Secret Scan (`2026-12-23`)
+- Scanned reachable Git commits (`git log --all -p`, up to `200` commits) and `git ls-files` for tracked `.env`, `.pem`, `.key`, `.db`, `.sqlite`, and credential patterns (`AIza...`, `sk-...`, `ghp_...`, `github_pat_...`, `AKIA...`, PEM keys, JWT literals).
+- **Tracked risky files:** `[]` (`0` files).
+- **Pattern hits (secret values never printed):** `3` intentional fake unit-test fixtures only:
+  - `backend/tests/test_sse_monitoring.py` (`342edb8d3d`) — synthetic redaction-test strings
+  - `backend/tests/test_ai_generator.py` (`c9205671e4`) — synthetic key-scrubbing test string
+- **Real secrets discovered:** **`0`** — no rotation required.
+
+### 5.3 Dependency Audit Evidence (`2026-12-23`, Live Online Scans)
+- **Python (`pip-audit 2.10.1`):** `1` advisory (`pillow 13.0.0`, `CVE-2026-137940`, `fix_versions: []`, unreachable).
+- **JavaScript (`npm audit --omit=dev`):** **`0` vulnerabilities** across `47` production packages.
+- **JavaScript (`npm audit` incl. devDeps):** `12` dev-only advisories nested in `vitest 2.1.9` (see `SEC-207`).
+
+### 5.4 Static Sink & Controls Re-Verification
+- Re-verified across `backend/app/` and `frontend/src/`: `0` `eval`/`exec`/`subprocess`/`os.system`/`pickle`/`yaml.load`/`dangerouslySetInnerHTML`/`innerHTML`/`md5`/`sha1` sinks.
+- Confirmed CSV exports neutralize formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`); JSON imports enforce `2 MiB` / `500` cases / `100` steps caps and recursive secret scrubbing; AI drafts always persist as `manual` `draft`; SSE streams use `Authorization` header (never query-string tokens) and scrub sensitive log patterns; `Viewer` RBAC returns `403` across all write/AI/API-testing endpoints.
+- **Regression Suite:** [test_security_audit_v2.py](file:///C:/Users/shyam/.gemini/antigravity/scratch/testflow/backend/tests/test_security_audit_v2.py) added covering `SEC-201`, `SEC-202`, and `SEC-204`.

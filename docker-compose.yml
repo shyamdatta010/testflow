@@ -48,7 +48,7 @@ services:
       ARTIFACT_STORAGE_DIR: /app/storage
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
       UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
-      FORWARDED_ALLOW_IPS: "*"
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
     ports:
       - "8000:8000"
     volumes:

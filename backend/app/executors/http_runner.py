@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from app.executors.base import ALLOWED_HTTP_METHODS
+from app.executors.event_stream import scrub_sensitive_text
 from app.executors.url_guard import UnsafeTargetURLError, URLGuard
 
 MAX_RESPONSE_BYTES = 1024 * 1024  # 1 MiB response size cap
@@ -284,7 +285,9 @@ async def execute_safe_http_request(
             response_headers={},
             body_text="",
             formatted_json=None,
-            error_message=f"Request to {target_url} timed out after {timeout_seconds}s.",
+            error_message=(
+                f"Request to {scrub_sensitive_text(target_url)} timed out after {timeout_seconds}s."
+            ),
             target_url=target_url,
         )
     except httpx.HTTPError as exc:
@@ -299,6 +302,6 @@ async def execute_safe_http_request(
             response_headers={},
             body_text="",
             formatted_json=None,
-            error_message=f"HTTP client error: {exc}",
+            error_message=f"HTTP client error: {scrub_sensitive_text(str(exc))}",
             target_url=target_url,
         )

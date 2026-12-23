@@ -37,6 +37,16 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logging.getLogger(__name__).warning(
             "Using development SECRET_KEY; set a 32+ char secret before production."
         )
+    if settings.app_env.lower() == "production":
+        sec_log = logging.getLogger(__name__)
+        if not settings.cookie_secure:
+            sec_log.warning(
+                "COOKIE_SECURE is false in production; enable HTTPS/TLS and COOKIE_SECURE=true."
+            )
+        if settings.allow_local_targets:
+            sec_log.warning(
+                "ALLOW_LOCAL_TARGETS is true in production; set false on public deployments."
+            )
     # Mark any runs left in 'queued'/'running' from a prior crash/restart as 'interrupted'.
     with suppress(Exception):
         recovered = await recover_interrupted_runs(get_session_factory())

@@ -10,6 +10,8 @@ services:
     ports:
       # Bind PostgreSQL strictly to localhost inside production-like local deployments
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    security_opt:
+      - no-new-privileges:true
     logging:
       driver: "json-file"
       options:
@@ -24,6 +26,11 @@ services:
       RUN_MIGRATIONS: "true"
       # Keep UVICORN_WORKERS=1 for in-process async runner & rate limiters (ADR-011)
       UVICORN_WORKERS: "1"
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 1536m
     logging:
       driver: "json-file"
@@ -32,6 +39,8 @@ services:
         max-file: "5"
 
   frontend:
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 256m
     logging:
       driver: "json-file"
