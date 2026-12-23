@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
-from app.core.database import dispose_engine
+from app.core.database import dispose_engine, get_session_factory
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
+from app.services.schedule_service import run_scheduler_loop
 
 
 @asynccontextmanager
@@ -34,7 +36,22 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logging.getLogger(__name__).warning(
             "Using development SECRET_KEY; set a 32+ char secret before production."
         )
+    stop_event = asyncio.Event()
+    scheduler_task: asyncio.Task[None] | None = None
+    if settings.scheduler_enabled:
+        scheduler_task = asyncio.create_task(
+            run_scheduler_loop(
+                session_factory=get_session_factory(),
+                settings=settings,
+                stop_event=stop_event,
+            )
+        )
     yield
+    stop_event.set()
+    if scheduler_task is not None:
+        scheduler_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await scheduler_task
     await dispose_engine()
 
 

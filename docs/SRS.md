@@ -23,6 +23,7 @@
 | `0.1.0` | `2026-12-22` | TestFlow Team | Initial baseline SRS outline created during Phase 1 scaffolding. |
 | `1.0.0` | `2026-12-22` | TestFlow Team | Full IEEE 29148-inspired SRS with uniquely numbered FR/NFR catalog, MoSCoW prioritization, RBAC matrix, use cases, Given/When/Then acceptance criteria, RTM, feasibility analysis, and risk register. |
 | `1.1.0` | `2026-12-23` | TestFlow Team | Updated status to implemented baseline and added `FR-045`–`FR-050` for Requirements Management & live database-backed Requirements Traceability Matrix (`0009_requirements_rtm`). |
+| `1.6.0` | `2026-12-23` | TestFlow Team | Implemented `FR-026` Scheduled Test Execution (`0012_scheduled_runs`): one-time, daily, weekly, interval, and 5-field cron schedules, timezone validation, overlap prevention, missed-run recovery (`skip` / `run_once`), manual run-now, history, and activity log integration. |
 
 ---
 

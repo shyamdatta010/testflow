@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     artifact_storage_dir: str = "./storage"
     playwright_headless: bool = True
 
+    scheduler_enabled: bool = True
+    scheduler_poll_seconds: int = 30
+    max_schedules_per_project: int = 50
+
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-helium"
     ai_rate_limit_requests: int = 10

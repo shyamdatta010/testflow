@@ -138,3 +138,35 @@ class RequirementStatus(StrEnum):
     IN_PROGRESS = "in_progress"
     IMPLEMENTED = "implemented"
     DEPRECATED = "deprecated"
+
+
+class ScheduleTargetType(StrEnum):
+    TEST_CASE = "test_case"
+    SUITE = "suite"
+
+
+class ScheduleType(StrEnum):
+    ONCE = "once"
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    INTERVAL = "interval"
+    CRON = "cron"
+
+
+class MissedRunPolicy(StrEnum):
+    SKIP = "skip"
+    RUN_ONCE = "run_once"
+
+
+class ScheduleTriggerSource(StrEnum):
+    SCHEDULED = "scheduled"
+    MANUAL = "manual"
+    CATCHUP = "catchup"
+
+
+class ScheduleOutcome(StrEnum):
+    TRIGGERED = "triggered"
+    SKIPPED_OVERLAP = "skipped_overlap"
+    MISSED_SKIPPED = "missed_skipped"
+    DISABLED_AFTER_ONCE = "disabled_after_once"
+    FAILED_TO_TRIGGER = "failed_to_trigger"

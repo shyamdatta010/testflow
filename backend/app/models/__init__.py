@@ -13,6 +13,7 @@ from app.models.manual_execution import (
 from app.models.project import Project, ProjectMember
 from app.models.report import ActivityLog, Report
 from app.models.requirement import Requirement, RequirementTestCaseLink
+from app.models.schedule import ScheduleExecutionLog, TestSchedule
 from app.models.testing import TestCase, TestStep, TestSuite
 from app.models.user import RefreshToken, User
 
@@ -36,9 +37,11 @@ __all__ = [
     "Report",
     "Requirement",
     "RequirementTestCaseLink",
+    "ScheduleExecutionLog",
     "TestCase",
     "TestResult",
     "TestRun",
+    "TestSchedule",
     "TestStep",
     "TestSuite",
     "User",

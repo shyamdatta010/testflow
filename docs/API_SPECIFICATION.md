@@ -211,6 +211,19 @@ List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:
 | `DELETE` | `/manual-evidence/{evidence_id}` | Member | Delete manual evidence record and underlying file safely. |
 | `POST` | `/manual-sessions/{session_id}/steps/{step_id}/create-defect` | Member | Create a linked defect directly from a `failed` or `blocked` manual step, auto-copying step evidence to `defect_attachments`. |
 
+### 2.11 Scheduled Test Execution (`FR-026`, Migration `0012_scheduled_runs`)
+| Method | Path | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/schedules/timezones` | Public | Return curated IANA timezones supported across Windows and Linux (`zoneinfo` + fixed-offset fallback). |
+| `GET` | `/projects/{project_id}/schedules` | Member | List project schedules (supports `?enabled=true\|false`; `viewer` read-only allowed). |
+| `POST` | `/projects/{project_id}/schedules` | Write Member | Create schedule for an automated `test_case` or `suite` (`once`, `daily`, `weekly`, `interval`, `cron`; rejects manual-only targets `400`, invalid cron/tz/past `run_at` `422`). |
+| `GET` | `/schedules/{schedule_id}` | Member | Retrieve schedule configuration, `next_run_at`, `last_run_at`, `missed_run_count`, and `last_status`. |
+| `PATCH` | `/schedules/{schedule_id}` | Write Member | Update schedule rule, timezone, policies, timeouts, or target; recomputes `next_run_at`. |
+| `POST` | `/schedules/{schedule_id}/toggle` | Write Member | Enable or disable a schedule (`enabled=false` clears `next_run_at`; `enabled=true` recomputes it). |
+| `POST` | `/schedules/{schedule_id}/run-now` | Write Member | Manually trigger an immediate run (`trigger_source="manual"`) without shifting `next_run_at`. |
+| `GET` | `/schedules/{schedule_id}/history` | Member | Retrieve `schedule_execution_logs` (triggers, overlap skips, missed-run skips, catch-ups). |
+| `DELETE` | `/schedules/{schedule_id}` | Write Member | Delete schedule and its execution logs (preserves historical `test_runs`). |
+
 ## Cross-browser run options
 
 POST /api/v1/projects/{project_id}/runs accepts the following example with a real suite UUID substituted. POST /api/v1/projects/{project_id}/web-automation/execute accepts the same browsers array with test_case_id and optional run_name instead of suite_id and name.

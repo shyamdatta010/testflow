@@ -14,6 +14,7 @@ from app.api.v1.endpoints.manual_execution import router as manual_execution_rou
 from app.api.v1.endpoints.projects import router as projects_router
 from app.api.v1.endpoints.requirements import router as requirements_router
 from app.api.v1.endpoints.runs import router as runs_router
+from app.api.v1.endpoints.schedules import router as schedules_router
 from app.api.v1.endpoints.suites import router as suites_router
 from app.api.v1.endpoints.test_cases import router as test_cases_router
 from app.api.v1.endpoints.users import router as users_router
@@ -28,6 +29,7 @@ api_router.include_router(requirements_router)
 api_router.include_router(suites_router)
 api_router.include_router(test_cases_router)
 api_router.include_router(runs_router)
+api_router.include_router(schedules_router)
 api_router.include_router(manual_execution_router)
 api_router.include_router(api_testing_router)
 api_router.include_router(web_automation_router)

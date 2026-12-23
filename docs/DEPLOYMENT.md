@@ -70,7 +70,12 @@
 
 3. **What runs automatically:**
    - `db`: PostgreSQL 16 (`127.0.0.1:5432` only in prod override) with `pg_isready` health check.
-   - `backend`: Non-root `testflow` user, Python 3.12 + Playwright browsers, `docker-entrypoint.sh` executes `alembic upgrade head` automatically, starts Uvicorn with `--workers 1`, JSON logging, and `/docs` disabled in `production`.
+   - `backend`: Non-root `testflow` user, Python 3.12 + Playwright browsers, `docker-entrypoint.sh` executes `alembic upgrade head` automatically, starts Uvicorn with `--workers 1` (required for the single-worker `FR-026` scheduler loop), JSON logging, and `/docs` disabled in `production`.
+
+   **Scheduler Environment Variables (`FR-026`):**
+   - `SCHEDULER_ENABLED=true` (enables the in-process `asyncio` scheduler loop with startup missed-run recovery)
+   - `SCHEDULER_POLL_SECONDS=30` (minimum `5s` poll interval)
+   - `MAX_SCHEDULES_PER_PROJECT=50` (per-project schedule resource cap)
    - `frontend`: Multi-stage Nginx 1.27 serving gzipped static `dist/` with immutable asset caching, OWASP headers, `6m` upload cap, `/healthz` probe, and `/api/` reverse proxy to `backend:8000`.
 
 4. **Verify status & logs:**

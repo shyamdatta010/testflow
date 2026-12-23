@@ -42,6 +42,11 @@ const ProjectsPage = lazy(() =>
 const ReportsPage = lazy(() =>
   import("./features/reports/ReportsPage").then((m) => ({ default: m.ReportsPage })),
 );
+const ScheduledTestsPage = lazy(() =>
+  import("./features/schedules/ScheduledTestsPage").then((m) => ({
+    default: m.ScheduledTestsPage,
+  })),
+);
 const RequirementsPage = lazy(() =>
   import("./features/requirements/RequirementsPage").then((m) => ({ default: m.RequirementsPage })),
 );
@@ -118,6 +123,7 @@ function WorkspaceRoutes() {
                   <Route path="/test-suites" element={<TestSuitesPage />} />
                   <Route path="/test-cases" element={<TestCasesPage />} />
                   <Route path="/test-execution" element={<TestExecutionPage />} />
+                  <Route path="/schedules" element={<ScheduledTestsPage />} />
                   <Route path="/api-testing" element={<ApiTestingPage />} />
                   <Route path="/web-automation" element={<WebAutomationPage />} />
                   <Route path="/bug-tracker" element={<BugTrackerPage />} />

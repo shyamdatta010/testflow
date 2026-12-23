@@ -92,7 +92,8 @@
 ## Optional Future Enhancements
 - [x] `T-110` *(Resolved via `T-114`)* Read-only `Viewer` role (`QA-BUG-006` **CLOSED**).
 - [x] `T-111` *(Resolved via `T-115`, 2026-12-23)* Versioned JSON `1.0` + CSV import/export, preview, secret scrubbing, duplicate detection, atomic rollback, templates & guide (`QA-BUG-007` / `FR-016` **CLOSED**).
-- [ ] `T-112` Add scheduled cron runs (`FR-026`) and SSE log streaming (`FR-043`).
+- [x] `T-112` Implement scheduled test execution (`FR-026`, `0012_scheduled_runs`, 26 ORM tables, single-worker `asyncio` scheduler with restart recovery, overlap prevention, `once`/`daily`/`weekly`/`interval`/`cron`, timezone support, `ScheduledTestsPage.tsx`, deterministic controlled-clock tests).
+- [ ] `T-112b` Add SSE log streaming (`FR-043`).
 - [ ] `T-113` Replace in-process async runner & rate limiters with Redis + Celery / PostgreSQL `SKIP LOCKED`.
 - [ ] `T-114` Install `pip-audit` & `@vitest/coverage-v8` in CI.
 
