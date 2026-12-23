@@ -1,0 +1,90 @@
+name: Bug Report
+description: Report a defect, regression, UI issue, or unexpected behavior in TestFlow.
+title: "[BUG] "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! **Never include passwords, API keys (`GEMINI_API_KEY`), JWTs, cookies, or private credentials.**
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Module
+      options:
+        - Auth & RBAC (Login / Register / Viewer)
+        - Dashboard / Analytics / Reports
+        - Projects / Test Suites / Test Cases / CSV & JSON I/O
+        - Requirements & RTM
+        - Test Execution (Automated / SSE Live Monitor / Manual)
+        - Scheduled Tests
+        - API Testing Studio
+        - Web Automation (Playwright)
+        - Bug Tracker
+        - AI Test Generator
+        - Docker / Database / Migrations / CI
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Critical (crash, data loss, security flaw, broken auth)
+        - High (major feature unusable with no workaround)
+        - Medium (feature partially broken with workaround)
+        - Low (minor UI/copy/usability issue)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Runtime Environment
+      options:
+        - Zero-Docker SQLite demo (Windows 11)
+        - Docker Compose + PostgreSQL 16 (Windows 11 / WSL 2)
+        - Linux / GitHub Actions CI
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Summary & Expected vs. Actual Behavior
+      description: Clearly describe what happened and what you expected.
+      placeholder: |
+        Expected: ...
+        Actual: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Sign in as ...
+        2. Navigate to ...
+        3. Click ...
+        4. Observe error ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs, Screenshots, or Error Messages (Sanitized)
+      description: Paste redacted console output, API status codes, or attach screenshots.
+      render: shell
+
+  - type: input
+    id: commit
+    attributes:
+      label: Commit Hash / Tag / Browser
+      placeholder: e.g. 9fe5856 · Chrome 131 · Python 3.12
+

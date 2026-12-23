@@ -1,0 +1,146 @@
+name: Prepare Draft Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing Git tag to prepare a draft release for (e.g. v1.6.0-rc1)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare-draft-release:
+    name: Build Artifacts & Prepare Draft Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Validate release tag format
+        id: meta
+        shell: bash
+        env:
+          INPUT_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          if [[ ! "$INPUT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid SemVer tag '$INPUT_TAG'. Expected vMAJOR.MINOR.PATCH[-prerelease]."
+            exit 1
+          fi
+          echo "tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${INPUT_TAG#v}" >> "$GITHUB_OUTPUT"
+          if [[ "$INPUT_TAG" == *"-"* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up uv & Python 3.12
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Verify backend lockfile & single Alembic head
+        working-directory: backend
+        run: |
+          uv sync --frozen --dev
+          uv run ruff check .
+          uv run mypy app
+          HEAD_COUNT=$(uv run alembic heads | wc -l)
+          if [ "$HEAD_COUNT" -ne 1 ]; then
+            echo "::error::Expected exactly 1 Alembic head, found $HEAD_COUNT."
+            exit 1
+          fi
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build production frontend bundle
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package release archive and SHA-256 checksums
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          mkdir -p release-assets
+          tar -czf "release-assets/testflow-frontend-dist-${RELEASE_TAG}.tar.gz" -C frontend dist
+          (cd release-assets && sha256sum "testflow-frontend-dist-${RELEASE_TAG}.tar.gz" > SHA256SUMS.txt)
+          cat release-assets/SHA256SUMS.txt
+
+      - name: Extract matching CHANGELOG.md notes
+        id: notes
+        shell: bash
+        env:
+          RELEASE_VER: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re
+          ver = os.environ["RELEASE_VER"]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          pattern = re.compile(rf"^## \[{re.escape(ver)}\].*?(?=^## \[|\Z)", re.M | re.S)
+          m = pattern.search(text)
+          out = pathlib.Path("release-assets/RELEASE_NOTES.md")
+          if m:
+              out.write_text(m.group(0).strip() + "\n", encoding="utf-8")
+              print("has_notes=true", file=open(os.environ["GITHUB_OUTPUT"], "a"))
+          else:
+              print("has_notes=false", file=open(os.environ["GITHUB_OUTPUT"], "a"))
+          PY
+
+      - name: Create draft GitHub Release (requires manual approval to publish)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          IS_PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+          HAS_NOTES: ${{ steps.notes.outputs.has_notes }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::notice::Release $RELEASE_TAG already exists; uploading refreshed draft assets."
+            gh release upload "$RELEASE_TAG" \
+              "release-assets/testflow-frontend-dist-${RELEASE_TAG}.tar.gz" \
+              "release-assets/SHA256SUMS.txt" \
+              --clobber
+            exit 0
+          fi
+
+          ARGS=(--draft --verify-tag --title "TestFlow ${RELEASE_TAG}")
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            ARGS+=(--prerelease)
+          fi
+          if [ "$HAS_NOTES" = "true" ]; then
+            ARGS+=(--notes-file "release-assets/RELEASE_NOTES.md")
+          else
+            ARGS+=(--generate-notes)
+          fi
+
+          gh release create "$RELEASE_TAG" \
+            "release-assets/testflow-frontend-dist-${RELEASE_TAG}.tar.gz" \
+            "release-assets/SHA256SUMS.txt" \
+            "${ARGS[@]}"
+          echo "::notice::Draft release ${RELEASE_TAG} created. Review and publish manually in GitHub Releases after approval."
+

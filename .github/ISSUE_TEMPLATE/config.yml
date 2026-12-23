@@ -1,0 +1,9 @@
+blank_issues_enabled: false
+contact_links:
+  - name: TestFlow Documentation & Architecture
+    url: https://github.com/shyamdatta010/testflow/blob/main/README.md
+    about: Setup instructions, architecture overview, and troubleshooting guide.
+  - name: Security Audit & Known Risks
+    url: https://github.com/shyamdatta010/testflow/blob/main/docs/SECURITY_AUDIT.md
+    about: Review documented risks and avoid posting secrets or exploit payloads publicly.
+
