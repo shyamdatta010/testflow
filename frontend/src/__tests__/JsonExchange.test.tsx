@@ -92,11 +92,14 @@ describe("TestCaseExchangeModal (JSON I/O & Templates)", () => {
     expect(screen.getByRole("button", { name: "CSV Template" })).toBeInTheDocument();
 
     const fileInput = document.querySelector("input[type='file']") as HTMLInputElement;
-    const validFile = new File(
-      [JSON.stringify({ schema_version: "1.0", test_cases: [{ title: "Health API check" }] })],
-      "cases.json",
-      { type: "application/json" },
-    );
+    const jsonPayload = JSON.stringify({
+      schema_version: "1.0",
+      test_cases: [{ title: "Health API check" }],
+    });
+    const validFile = new File([jsonPayload], "cases.json", { type: "application/json" });
+    Object.defineProperty(validFile, "text", {
+      value: vi.fn().mockResolvedValue(jsonPayload),
+    });
     fireEvent.change(fileInput, { target: { files: [validFile] } });
 
     expect(await screen.findByText("Health API check")).toBeInTheDocument();
