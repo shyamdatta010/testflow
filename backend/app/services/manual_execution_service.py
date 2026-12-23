@@ -829,4 +829,3 @@ class ManualExecutionService:
         )
         await self._session.commit()
         return {"id": str(defect.id), "code": defect.code, "copied_attachments": copied}
-

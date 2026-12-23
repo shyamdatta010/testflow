@@ -221,9 +221,7 @@ def downgrade() -> None:
         "ix_manual_sessions_project_case_status",
         table_name="manual_execution_sessions",
     )
-    op.drop_index(
-        "ix_manual_execution_sessions_tester_id", table_name="manual_execution_sessions"
-    )
+    op.drop_index("ix_manual_execution_sessions_tester_id", table_name="manual_execution_sessions")
     op.drop_index(
         "ix_manual_execution_sessions_test_result_id", table_name="manual_execution_sessions"
     )
@@ -233,9 +231,7 @@ def downgrade() -> None:
     op.drop_index(
         "ix_manual_execution_sessions_test_case_id", table_name="manual_execution_sessions"
     )
-    op.drop_index(
-        "ix_manual_execution_sessions_project_id", table_name="manual_execution_sessions"
-    )
+    op.drop_index("ix_manual_execution_sessions_project_id", table_name="manual_execution_sessions")
     op.drop_table("manual_execution_sessions")
 
     bind = op.get_bind()
@@ -265,4 +261,3 @@ def downgrade() -> None:
             "test_runs",
             "status IN ('queued', 'running', 'completed', 'failed', 'cancelled')",
         )
-

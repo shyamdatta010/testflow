@@ -226,9 +226,7 @@ describe("Manual Test Execution UI", () => {
     expect(await screen.findByText("Manual Session — SHOP-TC-006")).toBeInTheDocument();
     expect(screen.getByText("User is logged in.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "passed" }));
-    await waitFor(() =>
-      expect(screen.getAllByText(/^passed$/i).length).toBeGreaterThanOrEqual(2),
-    );
+    await waitFor(() => expect(screen.getAllByText(/^passed$/i).length).toBeGreaterThanOrEqual(2));
     fireEvent.click(screen.getByRole("button", { name: "Complete Session" }));
     expect(await screen.findByText("Manual session completed: PASSED")).toBeInTheDocument();
   });

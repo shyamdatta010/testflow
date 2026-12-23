@@ -72,7 +72,12 @@ async function call<T>(path: string, token: string, init: RequestInit = {}): Pro
     Authorization: `Bearer ${token}`,
     ...(init.headers as Record<string, string> | undefined),
   };
-  if (init.body && !(init.body instanceof Blob) && !(init.body instanceof ArrayBuffer) && !headers["Content-Type"]) {
+  if (
+    init.body &&
+    !(init.body instanceof Blob) &&
+    !(init.body instanceof ArrayBuffer) &&
+    !headers["Content-Type"]
+  ) {
     headers["Content-Type"] = "application/json";
   }
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -170,12 +175,7 @@ export const manualExecutionApi = {
     call<ManualSessionDetailDTO>(`/manual-sessions/${sessionId}/retest`, token, {
       method: "POST",
     }),
-  uploadEvidence: (
-    token: string,
-    sessionId: string,
-    file: File,
-    stepResultId?: string | null,
-  ) => {
+  uploadEvidence: (token: string, sessionId: string, file: File, stepResultId?: string | null) => {
     const qs = stepResultId ? `?step_result_id=${encodeURIComponent(stepResultId)}` : "";
     return call<ManualEvidenceDTO>(`/manual-sessions/${sessionId}/evidence${qs}`, token, {
       method: "POST",

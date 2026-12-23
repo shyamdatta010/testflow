@@ -187,4 +187,3 @@ class ManualEvidenceAttachment(UUIDPrimaryKeyMixin, Base):
     )
 
     session: Mapped[ManualExecutionSession] = relationship(back_populates="evidence_attachments")
-

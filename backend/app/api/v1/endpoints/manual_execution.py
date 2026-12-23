@@ -101,9 +101,7 @@ async def update_manual_notes(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ManualExecutionService, Depends(get_manual_execution_service)],
 ) -> ManualSessionDetailRead:
-    return await service.update_notes(
-        user=current_user, session_id=session_id, notes=payload.notes
-    )
+    return await service.update_notes(user=current_user, session_id=session_id, notes=payload.notes)
 
 
 @router.post("/manual-sessions/{session_id}/pause", response_model=ManualSessionDetailRead)
@@ -140,9 +138,7 @@ async def complete_manual_session(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ManualExecutionService, Depends(get_manual_execution_service)],
 ) -> ManualSessionDetailRead:
-    return await service.complete_session(
-        user=current_user, session_id=session_id, payload=payload
-    )
+    return await service.complete_session(user=current_user, session_id=session_id, payload=payload)
 
 
 @router.post(

@@ -105,4 +105,3 @@ class ManualSessionDetailRead(ManualSessionSummaryRead):
     step_results: list[ManualStepResultRead] = Field(default_factory=list)
     evidence_attachments: list[ManualEvidenceRead] = Field(default_factory=list)
     final_result_rule: str
-
