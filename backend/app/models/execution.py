@@ -23,13 +23,11 @@ from app.models.enums import ResultStatus, RunStatus
 
 
 class TestRun(UUIDPrimaryKeyMixin, Base):
-    """A single asynchronous execution batch of one or more test cases."""
     """A single execution batch of one or more automated or manual test cases."""
 
     __tablename__ = "test_runs"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('queued', 'running', 'completed', 'failed', 'cancelled')",
             "status IN ('queued', 'running', 'pending_manual', 'completed', 'failed', 'cancelled')",
             name="ck_test_runs_status_valid",
         ),
@@ -83,7 +81,6 @@ class TestResult(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "test_results"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('passed', 'flaky', 'failed', 'skipped', 'error')",
             "status IN ('passed', 'flaky', 'failed', 'blocked', 'skipped', 'error')",
             name="ck_test_results_status_valid",
         ),

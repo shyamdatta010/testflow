@@ -82,7 +82,6 @@
 ## Cycle 2: Functional Audit & Environment Hardening
 - [x] `T-110` Independent live Playwright functional audit (`26/26` PASS), fixed `QA-FUNC-001`–`004`, `QA-A11Y-001`, `QA-UI-001`, installed `@vitest/coverage-v8@2.1.9` & `pip-audit 2.10.1`, measured backend `87.5%` & frontend `65.38%` coverage (`docs/FUNCTIONAL_AUDIT.md`).
 - [x] `T-112` Implement Requirements Management & Requirements Traceability Matrix (`FR-045`–`FR-050`, `0009_requirements_rtm`, 21 tables, strict verification metrics, CSV/PDF export, full UI/Analytics/Reports integration, `FormControls.tsx` `useId()` fix, `45/45` Pytest / `16/16` Vitest / `10/10` live RTM E2E).
-- [!] `T-111` Complete Phase 12 Docker image builds, PostgreSQL 16 `alembic upgrade head` (`0001→0009`), `EXPLAIN ANALYZE`, and Docker backup/restore. *(Blocked on elevated `wsl --install --no-distribution` + Windows reboot)*
 - [x] `T-113` Implement Manual Test Execution module & fix mixed-suite semantics (`FR-051`–`FR-056`, `0010_manual_execution`, 24 tables, 14 REST endpoints, raw-body evidence upload, pause/resume timer, deterministic final result, defect filing with copied evidence, retest lineage, `pending_manual` mixed runs, `49/49` Pytest / `17/17` Vitest / `10/10` live browser E2E).
 - [!] `T-111` Complete Phase 12 Docker image builds, PostgreSQL 16 `alembic upgrade head` (`0001→0010`), `EXPLAIN ANALYZE`, and Docker backup/restore. *(Blocked on elevated `wsl --install --no-distribution` + Windows reboot)*
 

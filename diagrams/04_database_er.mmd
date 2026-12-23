@@ -86,7 +86,6 @@ erDiagram
         varchar name
         varchar trigger_type
         varchar environment_url
-        varchar status "queued | running | completed | failed | cancelled"
         varchar status "queued | running | pending_manual | completed | failed | cancelled"
         integer total_count
         integer passed_count
@@ -104,7 +103,6 @@ erDiagram
         uuid id PK
         uuid test_run_id FK
         uuid test_case_id FK
-        varchar status "passed | flaky | failed | skipped | error"
         varchar status "passed | flaky | failed | blocked | skipped | error"
         integer duration_ms
         text error_message
@@ -168,7 +166,6 @@ erDiagram
         uuid test_run_id FK
         varchar code UK
         varchar title
-        varchar format "json | csv | html"
         varchar format "json | csv | html | pdf"
         integer total_cases
         integer passed_count

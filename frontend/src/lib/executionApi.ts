@@ -10,7 +10,6 @@ export interface ApiTestRun {
   name: string;
   trigger_type: string;
   environment_url: string;
-  status: "queued" | "running" | "completed" | "failed" | "cancelled";
   status: "queued" | "running" | "completed" | "failed" | "cancelled" | "pending_manual";
   total_count: number;
   passed_count: number;
@@ -38,7 +37,6 @@ export interface ApiTestResult {
   test_case_id: string | null;
   test_case_code: string | null;
   test_case_title: string | null;
-  status: "passed" | "flaky" | "failed" | "skipped" | "error";
   status: "passed" | "flaky" | "failed" | "skipped" | "error" | "blocked";
   duration_ms: number;
   error_message: string | null;

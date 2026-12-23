@@ -265,15 +265,10 @@ TestFlow replaces scattered workflows with one modular, PostgreSQL-backed platfo
 ### 6.8 Requirement Count Summary
 | MoSCoW Category | Functional (`FR`) | Non-Functional (`NFR`) | Total |
 | :--- | :---: | :---: | :---: |
-| **Must Have (M)** | 30 | 12 | 42 |
-| **Should Have (S)** | 8 | 4 | 12 |
-| **Must Have (M)** | 35 | 12 | 47 |
 | **Must Have (M)** | 41 | 12 | 53 |
 | **Should Have (S)** | 9 | 4 | 13 |
 | **Could Have (C)** | 3 | 0 | 3 |
 | **Won't Have (W)** | 3 | 1 | 4 |
-| **Total** | **44** | **17** | **61** |
-| **Total** | **50** | **17** | **67** |
 | **Total** | **56** | **17** | **73** |
 
 ---

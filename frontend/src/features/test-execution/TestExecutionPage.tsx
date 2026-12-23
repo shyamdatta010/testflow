@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bug, CheckCircle2, Eye, LogIn, Play, RotateCcw, Square, XCircle } from "lucide-react";
 import {
   Bug,
   CheckCircle2,
@@ -41,7 +40,6 @@ import {
   type DefectSeverity,
 } from "../../lib/defectApi";
 import { executionApi, type ApiTestResult, type ApiTestRun } from "../../lib/executionApi";
-import { workspaceApi, type ApiProject, type ApiTestSuite } from "../../lib/workspaceApi";
 import {
   manualExecutionApi,
   type ManualSessionDetailDTO,
@@ -127,7 +125,6 @@ export function TestExecutionPage() {
     setLoading(true);
     setError(null);
     try {
-      const [suitesRes, runsRes] = await Promise.all([
       const [suitesRes, runsRes, casesRes, manualRes] = await Promise.all([
         workspaceApi.listSuites(accessToken, projectId, "", 1, 100),
         executionApi.listRuns(accessToken, projectId, page, pageSize),
@@ -158,14 +155,12 @@ export function TestExecutionPage() {
     } finally {
       setLoading(false);
     }
-  }, [accessToken, projectId, page]);
   }, [accessToken, projectId, page, sessionsPage, selectedManualCaseId]);
 
   useEffect(() => {
     void loadRunsAndSuites();
   }, [loadRunsAndSuites]);
 
-  // Poll automatically while any run is queued or running.
   // Poll automatically while any automated run is queued or running.
   const hasActiveRun = runs.some((r) => r.status === "queued" || r.status === "running");
   useEffect(() => {
@@ -320,8 +315,6 @@ export function TestExecutionPage() {
   if (!isAuthenticated) {
     return (
       <EmptyState
-        title="Sign in to execute automated tests"
-        description="Trigger HTTPX API and Playwright Chromium runs against your authorized projects."
         title="Sign in to execute tests"
         description="Trigger automated API/Web runs or execute interactive step-by-step manual test sessions."
         action={
@@ -335,7 +328,6 @@ export function TestExecutionPage() {
     );
   }
 
-  const columns: TableColumn<ApiTestRun>[] = [
   const runColumns: TableColumn<ApiTestRun>[] = [
     {
       key: "name",
@@ -365,21 +357,8 @@ export function TestExecutionPage() {
     {
       key: "status",
       header: "Status",
-      className: "w-28",
       className: "w-32",
       render: (r) => (
-        <Badge
-          tone={
-            r.status === "completed"
-              ? "pass"
-              : r.status === "failed"
-                ? "fail"
-                : r.status === "cancelled"
-                  ? "warn"
-                  : "info"
-          }
-        >
-          {r.status}
         <Badge tone={outcomeTone(r.status)}>
           {r.status === "pending_manual" ? "Pending Manual" : r.status}
         </Badge>
@@ -536,11 +515,6 @@ export function TestExecutionPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-base font-semibold text-text">Test Execution</h1>
-        <p className="text-xs text-text-secondary">
-          Live background runner using HTTPX (API) and isolated Playwright Chromium contexts (Web).
-        </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-base font-semibold text-text">Test Execution</h1>
@@ -575,68 +549,6 @@ export function TestExecutionPage() {
 
       {error && <ErrorState message={error} onRetry={() => void loadRunsAndSuites()} />}
 
-      <Card className="grid grid-cols-1 gap-3 p-4 lg:grid-cols-12">
-        <Select
-          label="Project"
-          value={projectId}
-          onChange={(e) => {
-            setProjectId(e.target.value);
-            setSuiteId("");
-            setPage(1);
-          }}
-          containerClassName="lg:col-span-3"
-          options={
-            projects.length > 0
-              ? projects.map((p) => ({ value: p.id, label: `${p.key} — ${p.name}` }))
-              : [{ value: "", label: "No projects yet" }]
-          }
-        />
-        <Select
-          label="Suite / Target"
-          value={suiteId}
-          onChange={(e) => setSuiteId(e.target.value)}
-          containerClassName="lg:col-span-3"
-          options={[
-            { value: "", label: "All Project Cases (Batch)" },
-            ...suites.map((s) => ({ value: s.id, label: `${s.name} (${s.case_count})` })),
-          ]}
-        />
-        <Input
-          label="Run Name"
-          value={runName}
-          onChange={(e) => setRunName(e.target.value)}
-          containerClassName="lg:col-span-2"
-        />
-        <Input
-          label="Step (s)"
-          type="number"
-          min={1}
-          max={30}
-          value={stepTimeout}
-          onChange={(e) => setStepTimeout(e.target.value)}
-          containerClassName="lg:col-span-1"
-        />
-        <Input
-          label="Run (s)"
-          type="number"
-          min={5}
-          max={120}
-          value={runTimeout}
-          onChange={(e) => setRunTimeout(e.target.value)}
-          containerClassName="lg:col-span-1"
-        />
-        <div className="flex items-end lg:col-span-2">
-          <Button
-            variant="primary"
-            disabled={!projectId}
-            className="w-full"
-            leftIcon={<Play className="h-3.5 w-3.5" />}
-            onClick={() => void handleTrigger()}
-          >
-            Run Now
-          </Button>
-        </div>
-      </Card>
       {tab === "runs" ? (
         <>
           <Card className="grid grid-cols-1 gap-3 p-4 lg:grid-cols-12">
@@ -704,23 +616,6 @@ export function TestExecutionPage() {
             </div>
           </Card>
 
-      <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <KpiCard
-          value={runs.filter((r) => r.status === "completed").length}
-          label="Completed"
-          tone="pass"
-        />
-        <KpiCard
-          value={runs.filter((r) => r.status === "queued" || r.status === "running").length}
-          label="Active (Queued / Running)"
-          tone="warn"
-        />
-        <KpiCard
-          value={runs.filter((r) => r.status === "failed").length}
-          label="Failed"
-          tone="fail"
-        />
-      </section>
           <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <KpiCard
               value={runs.filter((r) => r.status === "completed").length}
@@ -746,14 +641,6 @@ export function TestExecutionPage() {
             />
           </section>
 
-      <DataTable
-        columns={columns}
-        rows={runs}
-        rowKey={(r) => r.id}
-        loading={loading && runs.length === 0}
-        emptyTitle="No test runs yet"
-        emptyDescription="Trigger a suite or batch run above to record real execution results."
-      />
           <DataTable
             columns={runColumns}
             rows={runs}
@@ -763,7 +650,6 @@ export function TestExecutionPage() {
             emptyDescription="Trigger a suite or batch run above to record real execution results."
           />
 
-      <Pagination page={page} pageSize={pageSize} totalItems={total} onPageChange={setPage} />
           <Pagination page={page} pageSize={pageSize} totalItems={total} onPageChange={setPage} />
         </>
       ) : (
@@ -842,39 +728,6 @@ export function TestExecutionPage() {
           {results.length === 0 ? (
             <p className="py-4 text-center text-xs text-text-muted">No result records yet.</p>
           ) : (
-            results.map((res) => (
-              <div
-                key={res.id}
-                className="space-y-2 rounded-md border border-border bg-surface/40 p-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      tone={
-                        res.status === "passed"
-                          ? "pass"
-                          : res.status === "skipped"
-                            ? "warn"
-                            : "fail"
-                      }
-                    >
-                      {res.status}
-                    </Badge>
-                    <span className="font-mono text-[11px] text-text-muted">
-                      {res.test_case_code}
-                    </span>
-                    <span className="text-xs font-medium text-text">{res.test_case_title}</span>
-                  </div>
-                  <span className="font-mono text-[11px] tabular-nums text-text-muted">
-                    {res.duration_ms} ms
-                  </span>
-                </div>
-                {res.actual_output && (
-                  <div className="grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-2">
-                    <div>
-                      <span className="text-text-muted">Expected: </span>
-                      <span className="text-text-secondary">
-                        {String(res.actual_output.expected ?? "—")}
             results.map((res) => {
               const isManualPending = res.actual_output?.manual_pending === true;
               return (
@@ -891,38 +744,10 @@ export function TestExecutionPage() {
                       </span>
                       <span className="text-xs font-medium text-text">{res.test_case_title}</span>
                     </div>
-                    <div>
-                      <span className="text-text-muted">Actual: </span>
-                      <span className="text-text-secondary">
-                        {String(res.actual_output.actual ?? "—")}
-                      </span>
-                    </div>
                     <span className="font-mono text-[11px] tabular-nums text-text-muted">
                       {res.duration_ms} ms
                     </span>
                   </div>
-                )}
-                {res.error_message && (
-                  <pre className="overflow-x-auto rounded border border-status-fail/30 bg-bg p-2 font-mono text-[11px] text-status-fail">
-                    {res.error_message}
-                  </pre>
-                )}
-                {Array.isArray(res.actual_output?.steps) && res.actual_output.steps.length > 0 && (
-                  <div className="space-y-1 rounded border border-border bg-bg/60 p-2">
-                    {(res.actual_output.steps as Array<Record<string, unknown>>).map((st, idx) => (
-                      <div
-                        key={`${res.id}-st-${idx}`}
-                        className="flex flex-wrap items-center justify-between gap-2 text-[11px]"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-text-muted">
-                            #{String(st.step ?? idx + 1)}
-                          </span>
-                          <span className="font-mono text-text">{String(st.action ?? "")}</span>
-                          <span className="text-text-secondary">{String(st.actual ?? "")}</span>
-                        </div>
-                        <span className="font-mono tabular-nums text-text-muted">
-                          {st.duration_ms !== undefined ? `${String(st.duration_ms)} ms` : ""}
                   {res.actual_output && (
                     <div className="grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-2">
                       <div>
@@ -931,12 +756,6 @@ export function TestExecutionPage() {
                           {String(res.actual_output.expected ?? "—")}
                         </span>
                       </div>
-                    ))}
-                  </div>
-                )}
-                {(res.artifacts.length > 0 ||
-                  res.status === "failed" ||
-                  res.status === "error") && (
                       <div>
                         <span className="text-text-muted">Actual: </span>
                         <span className="text-text-secondary">
@@ -992,7 +811,6 @@ export function TestExecutionPage() {
                         View {art.type}
                       </Button>
                     ))}
-                    {(res.status === "failed" || res.status === "error") && (
                     {(res.status === "failed" ||
                       res.status === "error" ||
                       res.status === "blocked") && (
@@ -1022,9 +840,6 @@ export function TestExecutionPage() {
                       </Button>
                     )}
                   </div>
-                )}
-              </div>
-            ))
                 </div>
               );
             })
