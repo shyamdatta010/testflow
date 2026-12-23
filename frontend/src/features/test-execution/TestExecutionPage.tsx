@@ -1,6 +1,7 @@
 import { defaultProfiles, validProfiles } from "../../lib/webAutomationApi";
 import { BrowserComparison } from "../web-automation/BrowserComparison";
 import { BrowserSettings } from "../web-automation/BrowserSettings";
+import { LiveRunMonitor } from "./LiveRunMonitor";
 import { webAutomationApi, type BrowserOption } from "../../lib/webAutomationApi";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -741,6 +742,20 @@ export function TestExecutionPage() {
         className="max-w-3xl"
       >
         <div className="max-h-96 space-y-2 overflow-y-auto">
+          {selectedRun && accessToken && (
+            <LiveRunMonitor
+              token={accessToken}
+              run={selectedRun}
+              onRunUpdated={(updated) => {
+                setSelectedRun(updated);
+                void executionApi
+                  .getResults(accessToken, updated.id)
+                  .then(setResults)
+                  .catch(() => undefined);
+                void loadRunsAndSuites();
+              }}
+            />
+          )}
           <BrowserComparison results={results} />
           {results.length === 0 ? (
             <p className="py-4 text-center text-xs text-text-muted">No result records yet.</p>

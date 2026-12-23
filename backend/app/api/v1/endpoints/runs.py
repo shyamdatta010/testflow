@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import Engine, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import selectinload
@@ -19,6 +20,12 @@ from app.api.deps import (
     get_db_session,
     get_project_service,
     get_settings,
+)
+from app.executors.event_stream import (
+    TERMINAL_EVENT_TYPES,
+    RunStreamEvent,
+    format_heartbeat,
+    get_run_event_broker,
 )
 from app.executors.runner import execute_run_job, request_run_cancellation
 from app.models.execution import Artifact, TestResult, TestRun
@@ -39,6 +46,7 @@ router = APIRouter(tags=["Test Execution"])
 
 # Track background tasks weakly so Python garbage collection cannot cancel them early.
 _BACKGROUND_TASKS: set[asyncio.Task[None]] = set()
+HEARTBEAT_SECONDS: float = 15.0
 
 
 def _spawn_run_task(
@@ -264,7 +272,7 @@ async def cancel_run(
             detail=f"Cannot cancel a run already in '{run.status}' state.",
         )
 
-    request_run_cancellation(run.id)
+    active = request_run_cancellation(run.id)
     run.status = "cancelled"
     await ActivityLogRepository(session).record(
         user_id=current_user.id,
@@ -274,7 +282,129 @@ async def cancel_run(
     )
     await session.commit()
     await session.refresh(run)
+    if not active:
+        get_run_event_broker().publish(
+            run.id,
+            "run.cancelled",
+            {
+                "run_id": str(run.id),
+                "status": "cancelled",
+                "total_count": run.total_count,
+                "completed": run.passed_count + run.failed_count + run.skipped_count,
+                "remaining": max(
+                    0,
+                    run.total_count - (run.passed_count + run.failed_count + run.skipped_count),
+                ),
+                "passed_count": run.passed_count,
+                "failed_count": run.failed_count,
+                "skipped_count": run.skipped_count,
+                "elapsed_ms": run.duration_ms,
+                "duration_ms": run.duration_ms,
+                "message": "Run cancelled before execution started.",
+            },
+        )
     return TestRunRead.model_validate(run)
+
+
+@router.get("/runs/{run_id}/events")
+async def stream_run_events(
+    run_id: uuid.UUID,
+    request: Request,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    project_service: Annotated[ProjectService, Depends(get_project_service)],
+    last_event_id: Annotated[str | None, Header(alias="Last-Event-ID")] = None,
+) -> StreamingResponse:
+    """Stream live test execution telemetry via Server-Sent Events (FR-043).
+
+    Authenticated via Authorization header (never query params) and strictly
+    authorized to project members. Execution continues uninterrupted if clients disconnect.
+    """
+    run = await session.get(TestRun, run_id)
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Test run not found.")
+    await project_service.get_project_authorized(user=current_user, project_id=run.project_id)
+
+    try:
+        parsed_last_id = max(0, int(last_event_id)) if last_event_id else 0
+    except ValueError:
+        parsed_last_id = 0
+
+    snapshot_status = run.status
+    snapshot_payload: dict[str, Any] = {
+        "run_id": str(run.id),
+        "status": run.status,
+        "total_count": run.total_count,
+        "completed": run.passed_count + run.failed_count + run.skipped_count,
+        "remaining": max(
+            0, run.total_count - (run.passed_count + run.failed_count + run.skipped_count)
+        ),
+        "passed_count": run.passed_count,
+        "failed_count": run.failed_count,
+        "skipped_count": run.skipped_count,
+        "elapsed_ms": run.duration_ms,
+        "duration_ms": run.duration_ms,
+        "message": (
+            f"Run {run.status}: {run.passed_count} passed, {run.failed_count} failed, "
+            f"{run.skipped_count} skipped ({run.duration_ms} ms)."
+        ),
+    }
+
+    broker = get_run_event_broker()
+    queue, replay, is_finished = broker.subscribe(run_id, last_event_id=parsed_last_id)
+
+    async def event_generator() -> AsyncIterator[str]:
+        try:
+            saw_terminal = False
+            for ev in replay:
+                if ev.event_type in TERMINAL_EVENT_TYPES:
+                    saw_terminal = True
+                yield ev.to_sse()
+
+            # Already-finished run (e.g. post-restart or evicted buffer): emit DB snapshot.
+            if (
+                is_finished
+                or snapshot_status in {"completed", "failed", "cancelled", "pending_manual"}
+            ) and not saw_terminal:
+                ev_type = "run.cancelled" if snapshot_status == "cancelled" else "run.completed"
+                yield RunStreamEvent(
+                    seq=parsed_last_id + 1,
+                    event_type=ev_type,
+                    timestamp=run.finished_at.isoformat()
+                    if run.finished_at
+                    else run.created_at.isoformat(),
+                    data=snapshot_payload,
+                ).to_sse()
+                return
+
+            if saw_terminal:
+                return
+
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    event = await asyncio.wait_for(queue.get(), timeout=HEARTBEAT_SECONDS)
+                except TimeoutError:
+                    yield format_heartbeat()
+                    continue
+                yield event.to_sse()
+                if event.event_type in TERMINAL_EVENT_TYPES:
+                    break
+        except asyncio.CancelledError:
+            raise
+        finally:
+            broker.unsubscribe(run_id, queue)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.post(

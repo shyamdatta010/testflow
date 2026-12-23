@@ -119,3 +119,130 @@ export const executionApi = {
     return res.text();
   },
 };
+
+export interface RunStreamEventDTO {
+  seq?: number;
+  type: string;
+  timestamp?: string;
+  run_id?: string;
+  status?: string;
+  total_count?: number;
+  completed?: number;
+  remaining?: number;
+  passed_count?: number;
+  failed_count?: number;
+  skipped_count?: number;
+  elapsed_ms?: number;
+  duration_ms?: number;
+  test_case_code?: string;
+  test_case_title?: string;
+  step?: number;
+  action?: string;
+  error_message?: string | null;
+  message?: string;
+}
+
+export interface RunStreamOptions {
+  signal: AbortSignal;
+  lastEventId?: number;
+  onEvent: (event: RunStreamEventDTO) => void;
+  onStateChange?: (state: "connecting" | "live" | "reconnecting" | "polling" | "closed") => void;
+}
+
+/**
+ * Subscribe to GET /api/v1/runs/{runId}/events using fetch ReadableStream
+ * so Authorization Bearer token stays in HTTP headers (never in URL query params).
+ * Reconnects with Last-Event-ID and exponential backoff, then signals polling fallback.
+ */
+export async function streamRunEvents(
+  token: string,
+  runId: string,
+  options: RunStreamOptions,
+): Promise<void> {
+  const maxRetries = 3;
+  let lastId = options.lastEventId ?? 0;
+  let attempt = 0;
+
+  while (!options.signal.aborted && attempt <= maxRetries) {
+    options.onStateChange?.(attempt === 0 ? "connecting" : "reconnecting");
+    try {
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${token}`,
+        Accept: "text/event-stream",
+      };
+      if (lastId > 0) headers["Last-Event-ID"] = String(lastId);
+
+      const res = await fetch(`${API_BASE_URL}/runs/${runId}/events`, {
+        headers,
+        credentials: "include",
+        signal: options.signal,
+      });
+
+      if (!res.ok || !res.body) {
+        if (res.status === 401 || res.status === 403 || res.status === 404) {
+          options.onStateChange?.("polling");
+          return;
+        }
+        throw new Error(`SSE HTTP ${res.status}`);
+      }
+
+      options.onStateChange?.("live");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (!options.signal.aborted) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let boundary = buffer.indexOf("\n\n");
+        while (boundary !== -1) {
+          const rawBlock = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          boundary = buffer.indexOf("\n\n");
+
+          let eventType = "message";
+          let dataText = "";
+          for (const line of rawBlock.split("\n")) {
+            if (line.startsWith(":")) continue; // heartbeat comment
+            if (line.startsWith("id:")) {
+              const parsed = Number(line.slice(3).trim());
+              if (Number.isFinite(parsed) && parsed > lastId) lastId = parsed;
+            } else if (line.startsWith("event:")) {
+              eventType = line.slice(6).trim();
+            } else if (line.startsWith("data:")) {
+              dataText += line.slice(5).trim();
+            }
+          }
+          if (!dataText) continue;
+          try {
+            const parsed = JSON.parse(dataText) as RunStreamEventDTO;
+            options.onEvent({ ...parsed, type: parsed.type || eventType });
+            if (eventType === "run.completed" || eventType === "run.cancelled") {
+              options.onStateChange?.("closed");
+              return;
+            }
+          } catch {
+            // ignore malformed frame cleanly
+          }
+        }
+      }
+
+      if (options.signal.aborted) return;
+      attempt += 1;
+    } catch {
+      if (options.signal.aborted) return;
+      attempt += 1;
+    }
+
+    if (attempt <= maxRetries && !options.signal.aborted) {
+      const delayMs = Math.min(4000, 500 * 2 ** (attempt - 1));
+      await new Promise((resolve) => window.setTimeout(resolve, delayMs));
+    }
+  }
+
+  if (!options.signal.aborted) {
+    options.onStateChange?.("polling");
+  }
+}

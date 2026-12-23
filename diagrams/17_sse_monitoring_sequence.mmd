@@ -1,0 +1,34 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as LiveRunMonitor (React)
+    participant API as FastAPI /runs/{id}/events
+    participant Broker as RunEventBroker (Bounded Buffer)
+    participant Runner as execute_run_job (Background)
+    participant DB as PostgreSQL / SQLite
+
+    User->>UI: Open Run Details Modal
+    UI->>API: GET /api/v1/runs/{id}/events (Authorization: Bearer, Last-Event-ID)
+    API->>DB: Verify JWT + Project Authorization
+    alt Unauthorized / Foreign Project
+        API-->>UI: 401 Unauthorized / 403 Forbidden
+    else Authorized
+        API->>Broker: subscribe(run_id, last_event_id)
+        Broker-->>API: (queue, missed_replay_events, finished)
+        API-->>UI: 200 text/event-stream (X-Accel-Buffering: no)
+        loop While Run Executes
+            Runner->>DB: Persist TestResult & Run Counters
+            Runner->>Broker: publish(sanitized event, non-blocking)
+            Broker->>API: Enqueue (drop oldest if slow subscriber)
+            API-->>UI: id: seq / event: ... / data: {...}
+            Note over API,UI: : heartbeat comment every 15s when idle
+        end
+        Note over UI,Runner: If browser tab closes, Runner continues uninterrupted
+        Runner->>Broker: publish(run.completed / run.cancelled)
+        API-->>UI: Final summary event & close stream
+        API->>Broker: unsubscribe(run_id, queue)
+    end
+    opt Stream Unavailable / Max Retries Exceeded
+        UI->>API: Polling fallback GET /api/v1/runs/{id}
+    end
+

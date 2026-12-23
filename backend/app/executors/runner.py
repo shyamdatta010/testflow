@@ -1,4 +1,4 @@
-"""Background async runner orchestrator, artifacts, and manual fallback executor."""
+"""Background async runner orchestrator, live SSE telemetry, artifacts & manual fallback."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from sqlalchemy.orm import selectinload
 from app.core.config import Settings
 from app.executors.api_executor import ApiTestExecutor
 from app.executors.base import ExecutionContext, ExecutionOutcome, TestExecutor
+from app.executors.event_stream import get_run_event_broker
 from app.executors.url_guard import URLGuard
 from app.executors.web_executor import PlaywrightWebExecutor
 from app.models.execution import Artifact, TestResult, TestRun
@@ -55,6 +56,11 @@ def request_run_cancellation(run_id: uuid.UUID) -> bool:
     event = _CANCEL_EVENTS.get(run_id)
     if event is not None:
         event.set()
+        get_run_event_broker().publish(
+            run_id,
+            "run.log",
+            {"level": "warn", "message": "Cancellation requested; stopping after active step."},
+        )
         return True
     return False
 
@@ -84,10 +90,11 @@ async def execute_run_job(
     headless: bool = True,
     profiles: list[BrowserProfile | None] | None = None,
 ) -> None:
-    """Execute queued test cases in background without blocking API handlers."""
+    """Execute queued test cases in background without blocking API handlers or SSE clients."""
     cancel_event = asyncio.Event()
     _CANCEL_EVENTS[run_id] = cancel_event
     executors = _build_executors()
+    broker = get_run_event_broker()
     guard = URLGuard(allow_local_targets=settings.allow_local_targets)
     storage_root = Path(settings.artifact_storage_dir).resolve()
     run_started = time.perf_counter()
@@ -98,12 +105,31 @@ async def execute_run_job(
             if run is None or run.status == "cancelled":
                 return
 
+            total_count = len(test_case_ids)
             run.status = "running"
             run.started_at = datetime.now(UTC)
-            run.total_count = len(test_case_ids)
+            run.total_count = total_count
             await session.commit()
 
+            broker.publish(
+                run_id,
+                "run.started",
+                {
+                    "run_id": str(run_id),
+                    "status": "running",
+                    "total_count": total_count,
+                    "completed": 0,
+                    "remaining": total_count,
+                    "passed_count": 0,
+                    "failed_count": 0,
+                    "skipped_count": 0,
+                    "elapsed_ms": 0,
+                    "message": f"Started execution of {total_count} test case(s).",
+                },
+            )
+
             passed = failed = skipped = errors = manual_pending = 0
+            completed = 0
             cancelled = False
 
             run_timeout_seconds = min(run_timeout_seconds, settings.max_run_timeout_seconds)
@@ -116,7 +142,9 @@ async def execute_run_job(
                     break
                 if elapsed_run >= run_timeout_seconds:
                     errors += 1
+                    completed += 1
                     run.failed_count = failed + errors
+                    err_msg = f"Run timeout cap ({run_timeout_seconds}s) reached."
                     session.add(
                         TestResult(
                             test_run_id=run_id,
@@ -129,10 +157,20 @@ async def execute_run_job(
                             }
                             if profile
                             else None,
-                            error_message=f"Run timeout cap ({run_timeout_seconds}s) reached.",
+                            error_message=err_msg,
                         )
                     )
                     await session.commit()
+                    broker.publish(
+                        run_id,
+                        "run.failure",
+                        {
+                            "test_case_id": str(case_id),
+                            "status": "error",
+                            "message": err_msg,
+                            "elapsed_ms": int((time.perf_counter() - run_started) * 1000),
+                        },
+                    )
                     continue
 
                 stmt = (
@@ -143,7 +181,27 @@ async def execute_run_job(
                 case = (await session.execute(stmt)).scalar_one_or_none()
                 if case is None:
                     skipped += 1
+                    completed += 1
                     continue
+
+                broker.publish(
+                    run_id,
+                    "case.started",
+                    {
+                        "test_case_id": str(case.id),
+                        "test_case_code": case.code,
+                        "test_case_title": case.title,
+                        "case_type": case.type,
+                        "completed": completed,
+                        "remaining": max(0, total_count - completed),
+                        "total_count": total_count,
+                        "passed_count": passed,
+                        "failed_count": failed + errors,
+                        "skipped_count": skipped,
+                        "elapsed_ms": int((time.perf_counter() - run_started) * 1000),
+                        "message": f"Running {case.code}: {case.title}",
+                    },
+                )
 
                 result = TestResult(
                     test_run_id=run_id,
@@ -235,6 +293,27 @@ async def execute_run_job(
 
                 result.actual_output = actual_payload
 
+                if isinstance(steps_list, list):
+                    for step_entry in steps_list:
+                        if isinstance(step_entry, dict):
+                            step_label = str(
+                                step_entry.get("action") or step_entry.get("name") or "step"
+                            )
+                            step_status = str(step_entry.get("status") or "done")
+                            broker.publish(
+                                run_id,
+                                "step.progress",
+                                {
+                                    "test_case_code": case.code,
+                                    "step": step_entry.get("step"),
+                                    "action": step_label,
+                                    "status": step_status,
+                                    "elapsed_ms": int((time.perf_counter() - run_started) * 1000),
+                                    "message": f"[{case.code}] Step {step_entry.get('step')}: "
+                                    f"{step_label} -> {step_status}",
+                                },
+                            )
+
                 if outcome.status == "passed":
                     passed += 1
                 elif outcome.status == "failed":
@@ -243,11 +322,48 @@ async def execute_run_job(
                     skipped += 1
                 else:
                     errors += 1
+                completed += 1
 
                 run.passed_count = passed
                 run.failed_count = failed + errors
                 run.skipped_count = skipped
                 await session.commit()
+
+                elapsed_ms = int((time.perf_counter() - run_started) * 1000)
+                broker.publish(
+                    run_id,
+                    "case.completed",
+                    {
+                        "test_case_id": str(case.id),
+                        "test_case_code": case.code,
+                        "test_case_title": case.title,
+                        "status": outcome.status,
+                        "duration_ms": outcome.duration_ms,
+                        "error_message": outcome.error_message,
+                        "completed": completed,
+                        "remaining": max(0, total_count - completed),
+                        "total_count": total_count,
+                        "passed_count": passed,
+                        "failed_count": failed + errors,
+                        "skipped_count": skipped,
+                        "elapsed_ms": elapsed_ms,
+                        "message": f"{case.code} finished: {outcome.status.upper()} "
+                        f"({outcome.duration_ms} ms)",
+                    },
+                )
+                if outcome.status in {"failed", "error"}:
+                    broker.publish(
+                        run_id,
+                        "run.failure",
+                        {
+                            "test_case_id": str(case.id),
+                            "test_case_code": case.code,
+                            "test_case_title": case.title,
+                            "status": outcome.status,
+                            "message": outcome.error_message or outcome.actual_summary,
+                            "elapsed_ms": elapsed_ms,
+                        },
+                    )
 
             run.duration_ms = int((time.perf_counter() - run_started) * 1000)
             run.finished_at = datetime.now(UTC)
@@ -260,5 +376,27 @@ async def execute_run_job(
             else:
                 run.status = "completed"
             await session.commit()
+
+            terminal_event = "run.cancelled" if run.status == "cancelled" else "run.completed"
+            broker.publish(
+                run_id,
+                terminal_event,
+                {
+                    "run_id": str(run_id),
+                    "status": run.status,
+                    "total_count": total_count,
+                    "completed": completed,
+                    "remaining": max(0, total_count - completed),
+                    "passed_count": passed,
+                    "failed_count": failed + errors,
+                    "skipped_count": skipped,
+                    "elapsed_ms": run.duration_ms,
+                    "duration_ms": run.duration_ms,
+                    "message": (
+                        f"Run {run.status}: {passed} passed, {failed + errors} failed/error, "
+                        f"{skipped} skipped ({run.duration_ms} ms)."
+                    ),
+                },
+            )
     finally:
         _CANCEL_EVENTS.pop(run_id, None)

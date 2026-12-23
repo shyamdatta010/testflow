@@ -123,6 +123,7 @@ List endpoints accept `?page=1&page_size=20` (max `page_size=100`) and return:
 | `GET` | `/runs/{run_id}/results` | Member | List per-test results with expected vs. actual output, error messages, and artifact IDs. |
 | `POST` | `/runs/{run_id}/cancel` | Member | Request cooperative cancellation of a `queued` or `running` execution. |
 | `POST` | `/runs/{run_id}/retry-failed` | Member | Queue a new run (`202 Accepted`) containing only `failed`/`error` cases from a prior run. |
+| `GET` | `/runs/{run_id}/events` | Member | **Server-Sent Events (`text/event-stream`, `FR-043`)** live monitoring stream (Bearer header auth, never URL query secrets). Emits `run.started`, `case.started`, `step.progress`, `case.completed`, `run.failure`, `run.log`, `run.cancelled`, `run.completed`, plus `: heartbeat` comments every `15s`. Supports `Last-Event-ID` replay from a bounded ring buffer (`256` events), redacts sensitive strings, sends DB snapshot for post-restart completed runs, and never interrupts execution when clients disconnect. |
 | `GET` | `/artifacts/{artifact_id}` | Member | Authorized, path-traversal-protected download/inline view of PNG screenshot or log artifacts (`403` for non-members). |
 
 ### 2.5b API Testing Module — Postman-Inspired *(Implemented)*
