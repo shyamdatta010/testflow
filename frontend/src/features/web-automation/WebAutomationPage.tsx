@@ -29,9 +29,10 @@ import {
   ForbiddenState,
   ErrorState,
   Input,
-  Modal,
+  ScreenshotPreviewModal,
   Select,
   useNotification,
+  useObjectUrlPreview,
 } from "../../components/ui";
 import { executionApi, type ApiTestResult, type ApiTestRun } from "../../lib/executionApi";
 import {
@@ -129,11 +130,7 @@ export function WebAutomationPage() {
   const [runResults, setRunResults] = useState<ApiTestResult[]>([]);
   const [selectedResult, setSelectedResult] = useState("");
   const runResult = runResults.find((r) => r.id === selectedResult) ?? runResults[0] ?? null;
-  const [artifactPreview, setArtifactPreview] = useState<{
-    kind: "image" | "text";
-    title: string;
-    content: string;
-  } | null>(null);
+  const artifactPreview = useObjectUrlPreview();
 
   const actionMap = useMemo(() => {
     const map = new Map<string, WebActionSpec>();
@@ -401,10 +398,10 @@ export function WebAutomationPage() {
     try {
       if (kind === "image") {
         const url = await executionApi.fetchArtifactBlobUrl(accessToken, artifactId);
-        setArtifactPreview({ kind: "image", title: label, content: url });
+        artifactPreview.showImage(label, url);
       } else {
         const text = await executionApi.fetchArtifactText(accessToken, artifactId);
-        setArtifactPreview({ kind: "text", title: label, content: text });
+        artifactPreview.showText(label, text);
       }
     } catch (err) {
       notify({
@@ -956,27 +953,7 @@ export function WebAutomationPage() {
         </div>
       </div>
 
-      <Modal
-        open={Boolean(artifactPreview)}
-        onClose={() => {
-          if (artifactPreview?.kind === "image") URL.revokeObjectURL(artifactPreview.content);
-          setArtifactPreview(null);
-        }}
-        title={artifactPreview?.title ?? "Artifact"}
-        className="max-w-4xl"
-      >
-        {artifactPreview?.kind === "image" ? (
-          <img
-            src={artifactPreview.content}
-            alt={artifactPreview.title}
-            className="max-h-[70vh] w-full rounded-md border border-border object-contain"
-          />
-        ) : (
-          <pre className="max-h-[60vh] overflow-auto rounded-md border border-border bg-surface p-3 font-mono text-[11px] text-text">
-            {artifactPreview?.content}
-          </pre>
-        )}
-      </Modal>
+      <ScreenshotPreviewModal preview={artifactPreview.preview} onClose={artifactPreview.close} />
     </div>
   );
 }

@@ -34,7 +34,7 @@ function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
 export function RunsBarChart({
   data,
   caption = "Runs per day",
-  emptyMessage = "No test runs recorded yet. Live chart bars populate once PostgreSQL runs exist.",
+  emptyMessage = "No test runs recorded yet. Live chart bars populate once test runs are executed.",
   height = 196,
 }: RunsBarChartProps) {
   const hasData = data.length > 0 && data.some((d) => d.runs > 0);

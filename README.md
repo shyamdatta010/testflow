@@ -19,7 +19,25 @@ TestFlow unifies software project management, test case authoring, automated Pla
 
 | Live Analytics (`AnalyticsPage`) | AI Test Generator — Offline Safe (`AiTestGeneratorPage`) |
 | :---: | :---: |
-| ![TestFlow Analytics](docs/assets/analytics-preview.png) | ![TestFlow AI Generator](docs/assets/ai-generator-preview.png) |
+| ![TestFlow Analytics](docs/assets/analytics-preview.png) | ![TestFlow AI Generator](docs/assets/ux/after/ai_generator_desktop.png) |
+
+### Cycle 2 UX & Responsive Screenshots (`docs/assets/ux/after/`)
+
+| Dashboard — Desktop (`1440×900`) | Dashboard — Laptop (`1280×720`) |
+| :---: | :---: |
+| ![Dashboard Desktop](docs/assets/ux/after/dashboard_desktop.png) | ![Dashboard Laptop](docs/assets/ux/after/dashboard_laptop.png) |
+
+| Dashboard — Tablet (`768×1024`) | Dashboard — Mobile (`390×844`) |
+| :---: | :---: |
+| ![Dashboard Tablet](docs/assets/ux/after/dashboard_tablet.png) | ![Dashboard Mobile](docs/assets/ux/after/dashboard_mobile.png) |
+
+| Test Execution (`1440×900`) | Scheduled Tests (`1440×900`) |
+| :---: | :---: |
+| ![Test Execution](docs/assets/ux/after/test_execution_desktop.png) | ![Scheduled Tests](docs/assets/ux/after/schedules_desktop.png) |
+
+| Bug Tracker (`1440×900`) | Before/After Audit |
+| :---: | :---: |
+| ![Bug Tracker](docs/assets/ux/after/bug_tracker_desktop.png) | See [docs/GUI_GUIDELINES.md §8](docs/GUI_GUIDELINES.md#8-cycle-2-visual-accessibility--blob-cleanup-hardening-2026-12-23) |
 
 ---
 

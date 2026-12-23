@@ -25,9 +25,11 @@ import {
   KpiCard,
   Modal,
   Pagination,
+  ScreenshotPreviewModal,
   Select,
   Textarea,
   useNotification,
+  useObjectUrlPreview,
   type TableColumn,
 } from "../../components/ui";
 import {
@@ -90,7 +92,7 @@ export function BugTrackerPage() {
   const [commentBody, setCommentBody] = useState("");
   const [transitionNote, setTransitionNote] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [imagePreview, setImagePreview] = useState<{ title: string; url: string } | null>(null);
+  const imagePreview = useObjectUrlPreview();
 
   const [form, setForm] = useState({
     title: "",
@@ -844,7 +846,7 @@ export function BugTrackerPage() {
                           if (!accessToken) return;
                           void defectApi
                             .fetchAttachmentBlobUrl(accessToken, att.id)
-                            .then((url) => setImagePreview({ title: att.original_filename, url }));
+                            .then((url) => imagePreview.showImage(att.original_filename, url));
                         }}
                       >
                         {att.original_filename}
@@ -953,23 +955,7 @@ export function BugTrackerPage() {
         )}
       </Modal>
 
-      <Modal
-        open={Boolean(imagePreview)}
-        onClose={() => {
-          if (imagePreview) URL.revokeObjectURL(imagePreview.url);
-          setImagePreview(null);
-        }}
-        title={imagePreview?.title ?? "Screenshot"}
-        className="max-w-4xl"
-      >
-        {imagePreview && (
-          <img
-            src={imagePreview.url}
-            alt={imagePreview.title}
-            className="max-h-[70vh] w-full rounded-md border border-border object-contain"
-          />
-        )}
-      </Modal>
+      <ScreenshotPreviewModal preview={imagePreview.preview} onClose={imagePreview.close} />
     </div>
   );
 }

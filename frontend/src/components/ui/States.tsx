@@ -108,7 +108,7 @@ export function ErrorState({
     >
       <AlertCircle className="mb-2.5 h-6 w-6 text-status-fail" aria-hidden="true" />
       <p className="text-sm font-medium text-text">{title}</p>
-      <p className="mt-1 max-w-md font-mono text-xs text-text-secondary">{message}</p>
+      <p className="mt-1 max-w-md font-mono text-xs text-text-secondary tf-wrap">{message}</p>
       {onRetry && (
         <Button
           variant="secondary"
@@ -126,7 +126,7 @@ export function ErrorState({
 
 export function PreviewDataBanner({
   moduleName,
-  phase = "Phase 3+",
+  phase = "live APIs",
 }: {
   moduleName: string;
   phase?: string;
@@ -136,10 +136,8 @@ export function PreviewDataBanner({
       <div className="flex items-center gap-2">
         <Database className="h-3.5 w-3.5 shrink-0 text-status-warn" aria-hidden="true" />
         <span>
-          <strong className="font-medium text-text">Temporary Preview Data:</strong> {moduleName}{" "}
-          uses isolated mock data from{" "}
-          <code className="font-mono text-text">src/mocks/mockData.ts</code> until backend APIs ship
-          in {phase}.
+          <strong className="font-medium text-text">Preview Data:</strong> {moduleName} uses
+          isolated sample data until {phase} connect.
         </span>
       </div>
     </div>

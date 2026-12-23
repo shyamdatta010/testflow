@@ -127,3 +127,34 @@
 - Shared UI primitives barrel: [`frontend/src/components/ui/index.ts`](../frontend/src/components/ui/index.ts)
 - Shared layout shell: [`frontend/src/components/layout/AppShell.tsx`](../frontend/src/components/layout/AppShell.tsx)
 - Dashboard layout: [`frontend/src/features/dashboard/DashboardPage.tsx`](../frontend/src/features/dashboard/DashboardPage.tsx)
+
+---
+
+## 8. Cycle 2 Visual, Accessibility & Blob-Cleanup Hardening (2026-12-23)
+
+All refinements strictly preserve the locked dark monochrome palette (`#09090B`, `#18181A`, `#28282A`, `#27272A`, `#FAFAFA`, `#A1A1AA`, `#71717A`, `#22A04F`, `#E9A119`, `#D02C2B`, `#2063EF`), sidebar identity, typography, and flat border-driven layout philosophy.
+
+### 8.1 Reusable Primitive & Usability Improvements
+- **Blob URL Cleanup (`useObjectUrlPreview.ts`):** Centralizes object-URL lifecycle management for image/artifact previews, guaranteeing `URL.revokeObjectURL()` on preview replacement, modal close, and component unmount. Wired into `BugTrackerPage.tsx`, `TestExecutionPage.tsx`, and `WebAutomationPage.tsx` (eliminating leak paths when replacing open previews or unmounting pages). Download helpers (`analyticsApi.ts`, `requirementsApi.ts`, `TestCaseExchangeModal.tsx`, `TestCasesPage.tsx`, `TestSuitesPage.tsx`) already revoke immediately after click.
+- **Screenshot Preview Interactions (`ScreenshotPreviewModal.tsx`):** Reusable zoomable lightbox supporting Fit / `100%–250%` zoom controls, keyboard shortcuts (`+`, `-`, `0`, `Escape`), scroll-contained inspection, and one-click download across failure screenshots, manual evidence, defect attachments, and web automation step captures.
+- **Modal Accessibility (`Modal.tsx`):** Replaced hardcoded `tf-modal-title` with unique `useId()` IDs (`aria-labelledby`, `aria-describedby`), added focus restoration to the triggering control on close, constrained outer height (`max-h-[calc(100vh-2rem)]`) with a scrollable inner body and sticky header/footer, and enabled safe header title truncation + wrapped descriptions (`tf-wrap`).
+- **Notifications (`Notification.tsx`):** Tracked auto-dismiss timers in a `Map` cleared on manual dismiss and provider unmount; mapped `fail` toasts to `role="alert"` / `aria-live="assertive"` (with subtle `border-status-fail/45`) and non-error toasts to `role="status"` / `aria-live="polite"`; improved dismiss button contrast (`text-text-secondary`) and long-text wrapping (`tf-wrap`).
+- **Data Tables (`DataTable.tsx`):** Added dynamic `aria-sort` (`ascending`, `descending`, `none`) on sortable column headers and staggered skeleton row widths (`w-3/4`, `w-1/2`, `w-2/3`, `w-4/5`).
+- **Dropdowns (`Dropdown.tsx`):** Added `ArrowDown`, `ArrowUp`, `Home`, and `End` roving keyboard focus across enabled `[role="menuitem"]` entries while keeping `Escape` dismiss.
+- **Copy, Wrapping & Anchor Clearance (`RunsBarChart.tsx`, `States.tsx`, `index.css`):** Removed stale `"PostgreSQL"` / `"Phase 3+"` placeholder strings from empty/preview states, added `scroll-padding-top: var(--topbar-height)` for sticky-header keyboard focus clearance, and added `.tf-wrap` (`overflow-wrap: anywhere; word-break: break-word`) for long URLs, IDs, and error strings.
+
+### 8.2 Verification Summary
+- **Unit & A11y Regression Tests:** `frontend/src/__tests__/UiPrimitivesA11y.test.tsx` (5 tests covering blob URL revocation on replace/close/unmount, unique nested Modal ARIA IDs + `aria-describedby`, `DataTable` `aria-sort`, assertive vs. polite toasts, and `ScreenshotPreviewModal` zoom). Full suite: **11/11 test files, 33/33 Vitest tests passed**; Prettier, ESLint, `tsc -b --noEmit`, and `vite build` (`5.35s`) all green.
+- **Responsive Browser Audit (`after` build):** Zero page errors (`PAGE_ERRORS: []`) and zero horizontal overflows (`OVERFLOWS: []`) at Desktop (`1440×900`), Laptop (`1280×720`), Tablet (`768×1024`), and Mobile (`390×844`).
+
+### 8.3 Before & After Screenshots
+| View / Viewport | Before | After |
+| :--- | :---: | :---: |
+| Dashboard — Desktop (`1440×900`) | [before/dashboard_desktop.png](assets/ux/before/dashboard_desktop.png) | [after/dashboard_desktop.png](assets/ux/after/dashboard_desktop.png) |
+| Dashboard — Laptop (`1280×720`) | [before/dashboard_laptop.png](assets/ux/before/dashboard_laptop.png) | [after/dashboard_laptop.png](assets/ux/after/dashboard_laptop.png) |
+| Dashboard — Tablet (`768×1024`) | [before/dashboard_tablet.png](assets/ux/before/dashboard_tablet.png) | [after/dashboard_tablet.png](assets/ux/after/dashboard_tablet.png) |
+| Dashboard — Mobile (`390×844`) | [before/dashboard_mobile.png](assets/ux/before/dashboard_mobile.png) | [after/dashboard_mobile.png](assets/ux/after/dashboard_mobile.png) |
+| Test Execution (`1440×900`) | [before/test_execution_desktop.png](assets/ux/before/test_execution_desktop.png) | [after/test_execution_desktop.png](assets/ux/after/test_execution_desktop.png) |
+| Scheduled Tests (`1440×900`) | [before/schedules_desktop.png](assets/ux/before/schedules_desktop.png) | [after/schedules_desktop.png](assets/ux/after/schedules_desktop.png) |
+| AI Test Generator (`1440×900`) | [before/ai_generator_desktop.png](assets/ux/before/ai_generator_desktop.png) | [after/ai_generator_desktop.png](assets/ux/after/ai_generator_desktop.png) |
+| Bug Tracker (`1440×900`) | [before/bug_tracker_desktop.png](assets/ux/before/bug_tracker_desktop.png) | [after/bug_tracker_desktop.png](assets/ux/after/bug_tracker_desktop.png) |

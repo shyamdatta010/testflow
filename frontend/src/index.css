@@ -59,6 +59,7 @@
     background-color: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-sans);
+    scroll-padding-top: var(--topbar-height);
   }
 
   *:focus-visible {
@@ -83,4 +84,9 @@
 
 .tf-overlay-shadow {
   box-shadow: var(--shadow-overlay);
+}
+
+.tf-wrap {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }

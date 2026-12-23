@@ -32,9 +32,11 @@ import {
   KpiCard,
   Modal,
   Pagination,
+  ScreenshotPreviewModal,
   Select,
   Textarea,
   useNotification,
+  useObjectUrlPreview,
   type BadgeTone,
   type TableColumn,
 } from "../../components/ui";
@@ -115,11 +117,7 @@ export function TestExecutionPage() {
 
   const [selectedRun, setSelectedRun] = useState<ApiTestRun | null>(null);
   const [results, setResults] = useState<ApiTestResult[]>([]);
-  const [artifactPreview, setArtifactPreview] = useState<{
-    kind: "image" | "text";
-    title: string;
-    content: string;
-  } | null>(null);
+  const artifactPreview = useObjectUrlPreview();
   const [defectDraft, setDefectDraft] = useState<DefectDraftFromResultDTO | null>(null);
   const [attachShots, setAttachShots] = useState(true);
   const [filingDefect, setFilingDefect] = useState(false);
@@ -826,20 +824,20 @@ export function TestExecutionPage() {
                             void executionApi
                               .fetchArtifactBlobUrl(accessToken, art.id)
                               .then((url) =>
-                                setArtifactPreview({
-                                  kind: "image",
-                                  title: `Failure Screenshot (${res.test_case_code})`,
-                                  content: url,
-                                }),
+                                artifactPreview.showImage(
+                                  `Failure Screenshot (${res.test_case_code})`,
+                                  url,
+                                ),
                               );
                           } else {
-                            void executionApi.fetchArtifactText(accessToken, art.id).then((text) =>
-                              setArtifactPreview({
-                                kind: "text",
-                                title: `${art.type} (${res.test_case_code})`,
-                                content: text,
-                              }),
-                            );
+                            void executionApi
+                              .fetchArtifactText(accessToken, art.id)
+                              .then((text) =>
+                                artifactPreview.showText(
+                                  `${art.type} (${res.test_case_code})`,
+                                  text,
+                                ),
+                              );
                           }
                         }}
                       >
@@ -1141,11 +1139,7 @@ export function TestExecutionPage() {
                                 void manualExecutionApi
                                   .fetchEvidenceBlobUrl(accessToken, ev.id)
                                   .then((url) =>
-                                    setArtifactPreview({
-                                      kind: "image",
-                                      title: ev.original_filename,
-                                      content: url,
-                                    }),
+                                    artifactPreview.showImage(ev.original_filename, url),
                                   );
                               }}
                             >
@@ -1230,27 +1224,7 @@ export function TestExecutionPage() {
         )}
       </Modal>
 
-      <Modal
-        open={Boolean(artifactPreview)}
-        onClose={() => {
-          if (artifactPreview?.kind === "image") URL.revokeObjectURL(artifactPreview.content);
-          setArtifactPreview(null);
-        }}
-        title={artifactPreview?.title ?? "Artifact"}
-        className="max-w-3xl"
-      >
-        {artifactPreview?.kind === "image" ? (
-          <img
-            src={artifactPreview.content}
-            alt={artifactPreview.title}
-            className="max-h-[65vh] w-full rounded-md border border-border object-contain"
-          />
-        ) : (
-          <pre className="max-h-[60vh] overflow-auto rounded-md border border-border bg-surface p-3 font-mono text-[11px] text-text">
-            {artifactPreview?.content}
-          </pre>
-        )}
-      </Modal>
+      <ScreenshotPreviewModal preview={artifactPreview.preview} onClose={artifactPreview.close} />
 
       <Modal
         open={Boolean(defectDraft)}

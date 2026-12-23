@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { cn } from "./cn";
 
@@ -33,8 +41,14 @@ function ToastIcon({ tone }: { tone: NotificationTone }) {
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<NotificationItem[]>([]);
+  const timersRef = useRef<Map<string, number>>(new Map());
 
   const dismiss = useCallback((id: string) => {
+    const timerId = timersRef.current.get(id);
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+      timersRef.current.delete(id);
+    }
     setItems((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
@@ -42,12 +56,21 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     (item: Omit<NotificationItem, "id">) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       setItems((prev) => [...prev.slice(-3), { ...item, id }]);
-      window.setTimeout(() => {
+      const timerId = window.setTimeout(() => {
         dismiss(id);
       }, 4500);
+      timersRef.current.set(id, timerId);
     },
     [dismiss],
   );
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+      timers.clear();
+    };
+  }, []);
 
   return (
     <NotificationContext.Provider value={{ notify, dismiss }}>
@@ -56,31 +79,38 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
         className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2"
       >
-        {items.map((item) => (
-          <div
-            key={item.id}
-            role="status"
-            className={cn(
-              "tf-overlay-shadow pointer-events-auto flex items-start gap-2.5 rounded-md border border-border bg-surface px-3 py-2.5",
-            )}
-          >
-            <ToastIcon tone={item.tone} />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-text">{item.title}</p>
-              {item.description && (
-                <p className="mt-0.5 text-[11px] text-text-secondary">{item.description}</p>
+        {items.map((item) => {
+          const isError = item.tone === "fail";
+          return (
+            <div
+              key={item.id}
+              role={isError ? "alert" : "status"}
+              aria-live={isError ? "assertive" : "polite"}
+              className={cn(
+                "tf-overlay-shadow pointer-events-auto flex items-start gap-2.5 rounded-md border border-border bg-surface px-3 py-2.5",
+                isError && "border-status-fail/45",
               )}
-            </div>
-            <button
-              type="button"
-              onClick={() => dismiss(item.id)}
-              aria-label="Dismiss notification"
-              className="rounded p-0.5 text-text-muted hover:bg-surface-active hover:text-text"
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ))}
+              <ToastIcon tone={item.tone} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-text tf-wrap">{item.title}</p>
+                {item.description && (
+                  <p className="mt-0.5 text-[11px] text-text-secondary tf-wrap">
+                    {item.description}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => dismiss(item.id)}
+                aria-label="Dismiss notification"
+                className="rounded p-0.5 text-text-secondary hover:bg-surface-active hover:text-text"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </NotificationContext.Provider>
   );

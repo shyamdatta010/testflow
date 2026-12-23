@@ -45,10 +45,18 @@ export function DataTable<T>({
             <tr>
               {columns.map((col) => {
                 const isSorted = sortKey === col.key;
+                const ariaSort = col.sortable
+                  ? isSorted
+                    ? sortDirection === "asc"
+                      ? "ascending"
+                      : "descending"
+                    : "none"
+                  : undefined;
                 return (
                   <th
                     key={col.key}
                     scope="col"
+                    aria-sort={ariaSort}
                     className={cn(
                       "px-4 py-2.5 text-xs font-medium text-text-secondary whitespace-nowrap",
                       col.className,
@@ -82,10 +90,10 @@ export function DataTable<T>({
 
           <tbody className="divide-y divide-border bg-bg">
             {loading ? (
-              Array.from({ length: 3 }).map((_, idx) => (
+              ["w-3/4", "w-1/2", "w-2/3", "w-4/5"].map((width, idx) => (
                 <tr key={`skeleton-${idx}`}>
                   <td colSpan={columns.length} className="px-4 py-3.5">
-                    <div className="h-4 w-2/3 animate-pulse rounded bg-surface" />
+                    <div className={cn("h-4 animate-pulse rounded bg-surface", width)} />
                   </td>
                 </tr>
               ))

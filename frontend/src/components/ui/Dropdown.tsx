@@ -33,7 +33,21 @@ export function Dropdown({ trigger, items, align = "right", menuClassName }: Dro
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpen(false);
+        return;
       }
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+      const itemsEl = Array.from(
+        containerRef.current?.querySelectorAll<HTMLButtonElement>(
+          '[role="menuitem"]:not(:disabled)',
+        ) ?? [],
+      );
+      if (itemsEl.length === 0) return;
+      event.preventDefault();
+      const idx = itemsEl.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === "Home") itemsEl[0].focus();
+      else if (event.key === "End") itemsEl[itemsEl.length - 1].focus();
+      else if (event.key === "ArrowDown") itemsEl[(idx + 1) % itemsEl.length].focus();
+      else itemsEl[(idx - 1 + itemsEl.length) % itemsEl.length].focus();
     }
 
     document.addEventListener("mousedown", handleClickOutside);
